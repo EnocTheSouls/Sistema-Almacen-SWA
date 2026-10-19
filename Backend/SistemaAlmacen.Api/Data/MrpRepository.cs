@@ -12,12 +12,11 @@ public sealed class MrpRepository
         _connectionFactory;
 
     public MrpRepository(
-        MySqlConnectionFactory connectionFactory)
+     MySqlConnectionFactory connectionFactory)
     {
         _connectionFactory =
             connectionFactory;
     }
-
     // Guarda una importación semanal completa.
     // Si ocurre un error, revierte toda la operación.
     public async Task<long> ImportarSemanaAsync(
@@ -1146,9 +1145,9 @@ public sealed class MrpRepository
         }
         if (!string.IsNullOrWhiteSpace(
                 tiposMaterial))
-            {
-                condiciones.Add(
-                    """
+        {
+            condiciones.Add(
+                """
                     FIND_IN_SET(
                         UPPER(
                             TRIM(r.tipo_material)
@@ -1156,11 +1155,11 @@ public sealed class MrpRepository
                         @tiposMaterial
                     ) > 0
                     """
-                );
-            }
+            );
+        }
 
 
-                    if (fechaDesde.HasValue)
+        if (fechaDesde.HasValue)
         {
             condiciones.Add(
                 "r.fecha_eta >= @fechaDesde"
@@ -1634,102 +1633,102 @@ public sealed class MrpRepository
         return resultado;
     }
     // Agrega los parámetros utilizados
-// por las consultas de filtros.
-private static void
-    AgregarParametrosFiltro(
-        MySqlCommand command,
-        string? busqueda,
-        string? proyecto,
-        string? familia,
-        string? tiposMaterial,
-        DateTime? fechaDesde,
-        DateTime? fechaHasta)
-{
-    if (!string.IsNullOrWhiteSpace(
-        busqueda))
+    // por las consultas de filtros.
+    private static void
+        AgregarParametrosFiltro(
+            MySqlCommand command,
+            string? busqueda,
+            string? proyecto,
+            string? familia,
+            string? tiposMaterial,
+            DateTime? fechaDesde,
+            DateTime? fechaHasta)
     {
-        command.Parameters.AddWithValue(
-            "@busqueda",
-            $"%{busqueda.Trim()}%"
-        );
-    }
-
-    if (!string.IsNullOrWhiteSpace(
-        proyecto))
-    {
-        command.Parameters.AddWithValue(
-            "@proyecto",
-            proyecto.Trim()
-        );
-    }
-
-    if (!string.IsNullOrWhiteSpace(
-        familia))
-    {
-        command.Parameters.AddWithValue(
-            "@familia",
-            familia.Trim()
-        );
-    }
-
-    if (!string.IsNullOrWhiteSpace(
-        tiposMaterial))
-    {
-        var tiposNormalizados =
-            string.Join(
-                ",",
-                tiposMaterial
-                    .Split(
-                        ',',
-                        StringSplitOptions
-                            .RemoveEmptyEntries |
-                        StringSplitOptions
-                            .TrimEntries
-                    )
-                    .Select(
-                        tipo =>
-                            tipo
-                                .Trim()
-                                .ToUpperInvariant()
-                    )
-                    .Where(
-                        tipo =>
-                            tipo == "C" ||
-                            tipo == "P" ||
-                            tipo == "S" ||
-                            tipo == "W"
-                    )
-                    .Distinct()
+        if (!string.IsNullOrWhiteSpace(
+            busqueda))
+        {
+            command.Parameters.AddWithValue(
+                "@busqueda",
+                $"%{busqueda.Trim()}%"
             );
+        }
 
-        command.Parameters.AddWithValue(
-            "@tiposMaterial",
-            tiposNormalizados
-        );
+        if (!string.IsNullOrWhiteSpace(
+            proyecto))
+        {
+            command.Parameters.AddWithValue(
+                "@proyecto",
+                proyecto.Trim()
+            );
+        }
+
+        if (!string.IsNullOrWhiteSpace(
+            familia))
+        {
+            command.Parameters.AddWithValue(
+                "@familia",
+                familia.Trim()
+            );
+        }
+
+        if (!string.IsNullOrWhiteSpace(
+            tiposMaterial))
+        {
+            var tiposNormalizados =
+                string.Join(
+                    ",",
+                    tiposMaterial
+                        .Split(
+                            ',',
+                            StringSplitOptions
+                                .RemoveEmptyEntries |
+                            StringSplitOptions
+                                .TrimEntries
+                        )
+                        .Select(
+                            tipo =>
+                                tipo
+                                    .Trim()
+                                    .ToUpperInvariant()
+                        )
+                        .Where(
+                            tipo =>
+                                tipo == "C" ||
+                                tipo == "P" ||
+                                tipo == "S" ||
+                                tipo == "W"
+                        )
+                        .Distinct()
+                );
+
+            command.Parameters.AddWithValue(
+                "@tiposMaterial",
+                tiposNormalizados
+            );
+        }
+
+        if (fechaDesde.HasValue)
+        {
+            command.Parameters.AddWithValue(
+                "@fechaDesde",
+                fechaDesde.Value.Date
+            );
+        }
+
+        if (fechaHasta.HasValue)
+        {
+            command.Parameters.AddWithValue(
+                "@fechaHasta",
+                fechaHasta.Value.Date
+            );
+        }
     }
 
-    if (fechaDesde.HasValue)
-    {
-        command.Parameters.AddWithValue(
-            "@fechaDesde",
-            fechaDesde.Value.Date
-        );
-    }
-
-    if (fechaHasta.HasValue)
-    {
-        command.Parameters.AddWithValue(
-            "@fechaHasta",
-            fechaHasta.Value.Date
-        );
-    }
-}
 
 
 
 
 
-    
     private static object ValorODbNull(
         string? valor)
     {
@@ -1791,5 +1790,263 @@ private static void
                 posicion
             );
     }
+    // Obtiene automáticamente la semana
+    // que contiene la fecha ETA más reciente.
+    public async Task<object?>
+        ObtenerCalendarioAsync(
+            DateTime? fechaReferencia)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        WITH periodo AS (
+            SELECT
+                COALESCE(
+                    @fechaReferencia,
+                    MAX(
+                        DATE(r.fecha_eta)
+                    )
+                ) AS fecha_referencia
+
+            FROM requerimientos_mrp AS r
+
+            INNER JOIN importaciones_mrp AS i
+                ON i.id_importacion =
+                   r.id_importacion
+
+            WHERE i.vigente = TRUE
+        ),
+
+        semana AS (
+            SELECT
+                DATE_SUB(
+                    fecha_referencia,
+                    INTERVAL WEEKDAY(
+                        fecha_referencia
+                    ) DAY
+                ) AS fecha_inicio,
+
+                fecha_referencia AS fecha_fin
+
+            FROM periodo
+        )
+
+        SELECT
+            DATE(r.fecha_eta) AS fecha,
+
+            COUNT(
+                DISTINCT COALESCE(
+                    NULLIF(
+                        TRIM(r.numero_requisicion),
+                        ''
+                    ),
+                    CONCAT(
+                        'SIN-REQ-',
+                        r.id_requerimiento
+                    )
+                )
+            ) AS total_requisiciones,
+
+            COUNT(
+                DISTINCT CASE
+                    WHEN REGEXP_REPLACE(
+                        UPPER(
+                            TRIM(r.proyecto)
+                        ),
+                        '[^A-Z0-9]',
+                        ''
+                    ) IN (
+                        'RIV',
+                        'RIV1',
+                        'RIV2',
+                        'RIVIAN'
+                    )
+                    THEN 'RIVIAN'
+
+                    ELSE UPPER(
+                        TRIM(r.proyecto)
+                    )
+                END
+            ) AS total_proyectos,
+
+            COUNT(
+                DISTINCT CONCAT(
+                    CASE
+                        WHEN REGEXP_REPLACE(
+                            UPPER(
+                                TRIM(r.proyecto)
+                            ),
+                            '[^A-Z0-9]',
+                            ''
+                        ) IN (
+                            'RIV',
+                            'RIV1',
+                            'RIV2',
+                            'RIVIAN'
+                        )
+                        THEN 'RIVIAN'
+
+                        ELSE UPPER(
+                            TRIM(r.proyecto)
+                        )
+                    END,
+
+                    '|',
+
+                    UPPER(
+                        TRIM(r.familia)
+                    )
+                )
+            ) AS total_familias,
+
+            COUNT(*) AS total_materiales
+
+        FROM requerimientos_mrp AS r
+
+        INNER JOIN importaciones_mrp AS i
+            ON i.id_importacion =
+               r.id_importacion
+
+        CROSS JOIN semana AS s
+
+        WHERE i.vigente = TRUE
+
+          AND s.fecha_inicio IS NOT NULL
+
+          AND DATE(r.fecha_eta)
+              BETWEEN s.fecha_inicio
+              AND s.fecha_fin
+
+        GROUP BY
+            DATE(r.fecha_eta)
+
+        ORDER BY
+            fecha;
+        """;
+
+        command.Parameters.Add(
+            "@fechaReferencia",
+            MySqlDbType.Date
+        ).Value =
+            fechaReferencia.HasValue
+                ? fechaReferencia.Value.Date
+                : DBNull.Value;
+
+        var dias =
+            new List<object>();
+
+        var fechas =
+            new List<string>();
+
+        long totalRequisiciones = 0;
+        long totalMateriales = 0;
+        long totalFamilias = 0;
+        long totalProyectosMayor = 0;
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            var fecha =
+                reader
+                    .GetDateTime(
+                        "fecha"
+                    )
+                    .ToString(
+                        "yyyy-MM-dd"
+                    );
+
+            var requisiciones =
+                reader.GetInt64(
+                    "total_requisiciones"
+                );
+
+            var proyectos =
+                reader.GetInt64(
+                    "total_proyectos"
+                );
+
+            var familias =
+                reader.GetInt64(
+                    "total_familias"
+                );
+
+            var materiales =
+                reader.GetInt64(
+                    "total_materiales"
+                );
+
+            fechas.Add(
+                fecha
+            );
+
+            totalRequisiciones +=
+                requisiciones;
+
+            totalMateriales +=
+                materiales;
+
+            totalFamilias +=
+                familias;
+
+            totalProyectosMayor =
+                Math.Max(
+                    totalProyectosMayor,
+                    proyectos
+                );
+
+            dias.Add(
+                new
+                {
+                    fecha,
+
+                    totalRequisiciones =
+                        requisiciones,
+
+                    totalProyectos =
+                        proyectos,
+
+                    totalFamilias =
+                        familias,
+
+                    totalMateriales =
+                        materiales
+                }
+            );
+        }
+
+        if (dias.Count == 0)
+        {
+            return null;
+        }
+
+        return new
+        {
+            fechaInicio =
+                fechas.First(),
+
+            fechaFin =
+                fechas.Last(),
+
+            totalRequisiciones,
+
+            totalProyectos =
+                totalProyectosMayor,
+
+            totalFamilias,
+
+            totalMateriales,
+
+            dias
+        };
+    }
+
 
 }

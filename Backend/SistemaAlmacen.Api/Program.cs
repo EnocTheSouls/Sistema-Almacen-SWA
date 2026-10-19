@@ -60,8 +60,8 @@ builder.Services.AddCors(options =>
         {
             policy
                 .WithOrigins(
-                    "http://172.30.83.26:5173",
-                    "http://172.30.83.26:5174",
+                    "http://172.30.83.28:5173",
+                    "http://172.30.83.28:5174",
                     "http://localhost:5173",
                     "http://localhost:5174"
                 )

@@ -526,21 +526,6 @@ export function Sidebar({
                 Materiales
               </Link>
             )}
-
-            {(
-              puedeVerModulosAdministrativos ||
-              esSurtidor
-            ) && (
-                <Link
-                  to="/inventario"
-                  onClick={cerrarMenuMovil}
-                  style={linkStyle(
-                    "/inventario"
-                  )}
-                >
-                MRP
-                </Link>
-              )}
             {(
               puedeVerModulosAdministrativos ||
               esSurtidor
@@ -552,7 +537,7 @@ export function Sidebar({
                     "/surtido-mrp"
                   )}
                 >
-                   Plan Surtido
+                   Plan Surtido MRP
                 </Link>
               )}
             {puedeVerModulosAdministrativos && (

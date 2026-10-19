@@ -43,6 +43,8 @@ import {
 const SURTIDO_MRP_FILTROS_KEY =
     "surtido_mrp_filtros";
 
+    
+
 interface FiltrosGuardadosSurtidoMrp {
     fecha: string;
     proyecto: string;
@@ -3486,8 +3488,7 @@ export function SurtidoMrpPage() {
                                     />
 
                                     <small style={helpTextStyle}>
-                                        El archivo debe contener
-                                        PICSFR010 o PICSFR010_1.
+                                        El archivo debe tener formato .XLSX
                                     </small>
                                 </div>
 

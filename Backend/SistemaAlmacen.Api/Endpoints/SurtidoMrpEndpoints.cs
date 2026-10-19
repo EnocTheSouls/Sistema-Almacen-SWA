@@ -88,12 +88,13 @@ public static class SurtidoMrpEndpoints
             connection.CreateCommand();
 
         command.CommandText = """
-        SELECT DISTINCT
-            fecha_eta
-        FROM vista_surtido_mrp_diario
-        ORDER BY
-            fecha_eta;
-        """;
+            SELECT DISTINCT
+                DATE(fecha_eta) AS fecha_eta
+            FROM vista_surtido_mrp_diario
+            WHERE fecha_eta IS NOT NULL
+            ORDER BY
+                fecha_eta;
+            """;
 
         var fechas =
             new List<string>();
@@ -138,16 +139,27 @@ public static class SurtidoMrpEndpoints
 
         await using var command =
             connection.CreateCommand();
-
         command.CommandText = """
-    SELECT DISTINCT
-        proyecto
-    FROM vista_surtido_mrp_diario
-    WHERE fecha_eta =
-          @fecha
-    ORDER BY
-        proyecto;
-    """;
+            SELECT DISTINCT
+                CASE
+                    WHEN UPPER(TRIM(proyecto)) IN (
+                        'RIV',
+                        'RIV2',
+                        'RIVIAN'
+                    )
+                    THEN 'RIVIAN'
+
+                    ELSE TRIM(proyecto)
+                END AS proyecto
+
+            FROM vista_surtido_mrp_diario
+
+            WHERE DATE(fecha_eta) =
+                @fecha
+
+            ORDER BY
+                proyecto;
+            """;
 
         command.Parameters.Add(
             "@fecha",
@@ -201,19 +213,32 @@ public static class SurtidoMrpEndpoints
             connection.CreateCommand();
 
         command.CommandText = """
-                SELECT DISTINCT
-                    familia
-                FROM vista_surtido_mrp_diario
-                WHERE fecha_eta =
-                    @fecha
-                AND (
+            SELECT DISTINCT
+                TRIM(familia) AS familia
+
+            FROM vista_surtido_mrp_diario
+
+            WHERE DATE(fecha_eta) =
+                @fecha
+
+            AND (
                 @proyecto = ''
-                OR UPPER(
-                    TRIM(proyecto)
-                ) = UPPER(
-                    @proyecto
-                )
+
+                OR CASE
+                    WHEN UPPER(TRIM(proyecto)) IN (
+                        'RIV',
+                        'RIV2',
+                        'RIVIAN'
+                    )
+                    THEN 'RIVIAN'
+
+                    ELSE UPPER(TRIM(proyecto))
+                END = UPPER(TRIM(@proyecto))
             )
+
+            AND familia IS NOT NULL
+            AND TRIM(familia) <> ''
+
             ORDER BY
                 familia;
             """;
@@ -312,14 +337,20 @@ public static class SurtidoMrpEndpoints
 
             FROM vista_surtido_mrp_diario
 
-            WHERE fecha_eta =
+            WHERE DATE(fecha_eta) =
                 @fecha
 
-            AND UPPER(
-                TRIM(proyecto)
-            ) = UPPER(
-                @proyecto
-            )
+
+            AND CASE
+                WHEN UPPER(TRIM(proyecto)) IN (
+                    'RIV',
+                    'RIV2',
+                    'RIVIAN'
+                )
+                THEN 'RIVIAN'
+
+                ELSE UPPER(TRIM(proyecto))
+            END = UPPER(TRIM(@proyecto))
 
             AND UPPER(
                 TRIM(familia)
@@ -586,16 +617,23 @@ public static class SurtidoMrpEndpoints
 
           FROM vista_surtido_mrp_acumulado AS mrp
 
-          WHERE mrp.fecha_eta =
+          WHERE DATE(mrp.fecha_eta) =
                 @fecha
 
-            AND (
+
+           AND (
                 @proyecto = ''
-                OR UPPER(
-                    TRIM(mrp.proyecto)
-                ) = UPPER(
-                    @proyecto
-                )
+
+                OR CASE
+                    WHEN UPPER(TRIM(mrp.proyecto)) IN (
+                        'RIV',
+                        'RIV2',
+                        'RIVIAN'
+                    )
+                    THEN 'RIVIAN'
+
+                    ELSE UPPER(TRIM(mrp.proyecto))
+                END = UPPER(TRIM(@proyecto))
             )
 
             AND (
@@ -755,85 +793,88 @@ public static class SurtidoMrpEndpoints
         await using var command =
             connection.CreateCommand();
 
-        command.CommandText = """
-    SELECT
-        mk.id_material_kit,
+                command.CommandText = """
+            SELECT
+                mk.id_material_kit,
 
-        TRIM(
-            mk.numero_material_origen
-        ) AS numero_material,
+                TRIM(
+                    mk.numero_material_origen
+                ) AS numero_material,
 
-        mrp.nombre_material,
-        mrp.tipo_material,
+                mrp.nombre_material,
+                mrp.tipo_material,
 
-        mk.serial_caja,
-        mk.numero_asn,
-        mk.numero_camion,
-        mk.numero_pallet,
+                mk.serial_caja,
+                mk.numero_asn,
+                mk.numero_camion,
+                mk.numero_pallet,
 
-        mk.cantidad_inicial,
-        mk.cantidad_disponible,
+                mk.cantidad_inicial,
+                mk.cantidad_disponible,
 
-        mk.estado_origen,
-        mk.estado_kit,
+                mk.estado_origen,
+                mk.estado_kit,
 
-        mk.localidad,
-        mk.rack,
-        mk.ship_from,
+                mk.localidad,
+                mk.rack,
+                mk.ship_from,
 
-        mk.fecha_importacion,
-        mk.fecha_actualizacion
+                mk.fecha_importacion,
+                mk.fecha_actualizacion
 
-    FROM material_kit AS mk
+            FROM material_kit AS mk
 
-    INNER JOIN importacion_pics AS ip
-        ON ip.id_importacion_pics =
-           mk.id_importacion_pics
+            INNER JOIN importacion_pics AS ip
+                ON ip.id_importacion_pics =
+                mk.id_importacion_pics
 
-    INNER JOIN (
-        SELECT DISTINCT
-            numero_material,
-            nombre_material,
-            tipo_material
+            INNER JOIN (
+                SELECT DISTINCT
+                    numero_material,
+                    nombre_material,
+                    tipo_material
 
-        FROM vista_surtido_mrp_acumulado
+                FROM vista_surtido_mrp_acumulado
 
-        WHERE fecha_eta =
-              @fecha
+                WHERE DATE(fecha_eta) =
+                    @fecha
 
-          AND (
-              @proyecto = ''
-              OR UPPER(
-                  TRIM(proyecto)
-              ) = UPPER(
-                  @proyecto
-              )
-          )
+                AND (
+                    @proyecto = ''
 
-          AND (
-              @familia = ''
-              OR UPPER(
-                  TRIM(familia)
-              ) = UPPER(
-                  @familia
-              )
-          )
-    ) AS mrp
-        ON UPPER(
-            TRIM(mrp.numero_material)
-        ) = UPPER(
-            TRIM(
-                mk.numero_material_origen
-            )
-        )
+                    OR CASE
+                        WHEN UPPER(TRIM(proyecto)) IN (
+                            'RIV',
+                            'RIV2',
+                            'RIVIAN'
+                        )
+                        THEN 'RIVIAN'
 
-    WHERE mk.activo = TRUE
-      AND ip.activo = TRUE
+                        ELSE UPPER(TRIM(proyecto))
+                    END = UPPER(TRIM(@proyecto))
+                )
 
-    ORDER BY
-        numero_material,
-        mk.serial_caja;
-    """;
+                AND (
+                    @familia = ''
+
+                    OR UPPER(TRIM(familia)) =
+                        UPPER(TRIM(@familia))
+                )
+            ) AS mrp
+                ON UPPER(
+                    TRIM(mrp.numero_material)
+                ) = UPPER(
+                    TRIM(mk.numero_material_origen)
+                )
+
+            WHERE mk.activo = TRUE
+            AND ip.activo = TRUE
+
+            ORDER BY
+                numero_material,
+                mk.serial_caja;
+            """;
+
 
         command.Parameters.Add(
             "@fecha",

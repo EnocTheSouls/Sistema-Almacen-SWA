@@ -132,3 +132,90 @@ export async function obtenerFiltrosMrp():
 
   return respuesta.data;
 }
+
+export interface DiaCalendarioMrp {
+  fecha: string;
+  totalRequisiciones: number;
+  totalProyectos: number;
+  totalFamilias: number;
+  totalMateriales: number;
+}
+
+export interface CalendarioMrp {
+  fechaInicio: string;
+  fechaFin: string;
+  totalRequisiciones: number;
+  totalProyectos: number;
+  totalFamilias: number;
+  totalMateriales: number;
+  dias: DiaCalendarioMrp[];
+}
+
+export type NivelSincronizacion =
+  | "CORRECTO"
+  | "ADVERTENCIA"
+  | "BLOQUEADO"
+  | "SIN_MRP"
+  | "SIN_PICS"
+  | "MRP_VENCIDO"
+  | "PICS_DESACTUALIZADO";
+
+export interface EstadoImportacionMrp {
+  idImportacion: number;
+  nombreArchivo: string;
+  fechaInicio: string;
+  fechaFin: string;
+  fechaImportacion: string;
+}
+
+export interface EstadoImportacionPics {
+  idImportacion: number;
+  nombreArchivo: string;
+  periodoInicio: string;
+  periodoFin: string;
+  fechaImportacion: string;
+}
+
+export interface EstadoSincronizacion {
+  compatible: boolean;
+  nivel: NivelSincronizacion;
+  mensaje: string;
+  requiereNuevoMrp: boolean;
+  requiereNuevoPics: boolean;
+}
+
+export interface EstadoImportaciones {
+  mrp: EstadoImportacionMrp | null;
+  pics: EstadoImportacionPics | null;
+  sincronizacion: EstadoSincronizacion;
+}
+
+
+// Obtiene la semana MRP más reciente,
+// resumida por día.
+export async function obtenerCalendarioMrp(
+  fechaReferencia?: string
+): Promise<CalendarioMrp> {
+  const respuesta =
+    await apiClient.get<CalendarioMrp>(
+      "/mrp/calendario",
+      {
+        params: {
+          fechaReferencia,
+        },
+      }
+    );
+
+  return respuesta.data;
+}
+
+// Compara la vigencia de MRP y PICS.
+export async function obtenerEstadoImportaciones():
+  Promise<EstadoImportaciones> {
+  const respuesta =
+    await apiClient.get<EstadoImportaciones>(
+      "/mrp/estado-importaciones"
+    );
+
+  return respuesta.data;
+}

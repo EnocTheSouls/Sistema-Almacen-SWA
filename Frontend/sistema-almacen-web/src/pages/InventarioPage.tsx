@@ -4,6 +4,10 @@ import {
   useState,
 } from "react";
 
+import {
+  useNavigate,
+} from "react-router-dom";
+
 import axios from "axios";
 
 import {
@@ -16,20 +20,18 @@ import {
 
 import {
   importarArchivoMrp,
-  obtenerFiltrosMrp,
-  obtenerRequerimientosMrp,
+  obtenerCalendarioMrp,
 } from "../services/mrpService";
 
 import type {
-  FiltrosMrp,
-  RequerimientoMrp,
+  CalendarioMrp,
+  DiaCalendarioMrp,
 } from "../services/mrpService";
 
-type TipoPeriodo =
-  | "DIA"
-  | "SEMANA";
-
 export function InventarioPage() {
+  const navigate =
+    useNavigate();
+
   const usuarioActual =
     obtenerUsuarioActual();
 
@@ -48,83 +50,17 @@ export function InventarioPage() {
       null
     );
 
-  const inputFechaRef =
-    useRef<HTMLInputElement | null>(
-      null
-    );
-  const filtroTiposRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
   const [
-    registros,
-    setRegistros,
-  ] = useState<RequerimientoMrp[]>(
-    []
-  );
-
-  const [
-    filtrosDisponibles,
-    setFiltrosDisponibles,
-  ] = useState<FiltrosMrp>({
-    proyectos: [],
-    familias: [],
-    fechaMinima: null,
-    fechaMaxima: null,
-  });
-
-  const [
-    busqueda,
-    setBusqueda,
-  ] = useState("");
-
-  const [
-    proyecto,
-    setProyecto,
-  ] = useState("");
-
-  const [
-    familia,
-    setFamilia,
-  ] = useState("");
-
-  const [
-    tiposMaterial,
-    setTiposMaterial,
-  ] = useState<string[]>([]);
-
-  const [
-    mostrarTiposMaterial,
-    setMostrarTiposMaterial,
-  ] = useState(false);
-
-  const [
-    tipoPeriodo,
-    setTipoPeriodo,
-  ] = useState<TipoPeriodo>(
-    "SEMANA"
+    calendario,
+    setCalendario,
+  ] = useState<CalendarioMrp | null>(
+    null
   );
 
   const [
     fechaSeleccionada,
     setFechaSeleccionada,
   ] = useState("");
-
-  const [
-    pagina,
-    setPagina,
-  ] = useState(1);
-
-  const [
-    totalRegistros,
-    setTotalRegistros,
-  ] = useState(0);
-
-  const [
-    totalPaginas,
-    setTotalPaginas,
-  ] = useState(0);
 
   const [
     cargando,
@@ -146,120 +82,57 @@ export function InventarioPage() {
     setMensajeExito,
   ] = useState("");
 
-  const tamanoPagina = 10;
-
-  // Obtiene los valores disponibles para los filtros.
-  const cargarFiltros =
-    async () => {
-      try {
-        const datos =
-          await obtenerFiltrosMrp();
-
-        setFiltrosDisponibles(
-          datos
-        );
-
-        // Inicia siempre en el día actual.
-        // La fecha seleccionada representa el día de surtido.
-        setFechaSeleccionada(
-          (fechaActual) =>
-            fechaActual ||
-            obtenerFechaSurtido(
-              datos.fechaMinima
-            ) ||
-            obtenerFechaLocal()
-        );
-
-      } catch (errorFiltros) {
-        console.error(
-          "Error al cargar filtros MRP:",
-          errorFiltros
-        );
-
-        setError(
-          obtenerMensajeError(
-            errorFiltros,
-            "No se pudieron cargar los filtros del plan ."
-          )
-        );
-      }
-    };
-
-  // Consulta los requerimientos del periodo seleccionado.
-  const cargarRequerimientos =
+  // Carga automáticamente la semana
+  // ETA más reciente disponible.
+  const cargarCalendario =
     async (
-      numeroPagina = pagina
+      fechaReferencia?: string
     ) => {
       try {
         setCargando(true);
         setError("");
 
-        const periodo =
-          obtenerRangoPeriodo(
-            fechaSeleccionada,
-            tipoPeriodo
+        const resultado =
+          await obtenerCalendarioMrp(
+            fechaReferencia
           );
 
-        const resultado =
-          await obtenerRequerimientosMrp({
-            busqueda:
-              busqueda.trim() ||
-              undefined,
-
-            proyecto:
-              proyecto ||
-              undefined,
-
-            familia:
-              familia ||
-              undefined,
-
-            tiposMaterial:
-              tiposMaterial.length > 0
-                ? tiposMaterial
-                : undefined,
-
-            fechaDesde:
-              periodo.fechaDesde,
-
-            fechaHasta:
-              periodo.fechaHasta,
-
-            pagina:
-              numeroPagina,
-
-            tamanoPagina,
-          });
-
-        setRegistros(
-          resultado.registros
+        setCalendario(
+          resultado
         );
 
-        setPagina(
-          resultado.pagina
-        );
+        setFechaSeleccionada(
+          (fechaActual) => {
+            const fechaExiste =
+              resultado.dias.some(
+                (dia) =>
+                  dia.fecha ===
+                  fechaActual
+              );
 
-        setTotalRegistros(
-          resultado.totalRegistros
-        );
+            if (fechaExiste) {
+              return fechaActual;
+            }
 
-        setTotalPaginas(
-          resultado.totalPaginas
+            return (
+              resultado.dias[0]
+                ?.fecha ?? ""
+            );
+          }
         );
       } catch (errorCarga) {
         console.error(
-          "Error al cargar MRP:",
+          "Error al cargar calendario MRP:",
           errorCarga
         );
 
-        setRegistros([]);
-        setTotalRegistros(0);
-        setTotalPaginas(0);
+        setCalendario(null);
+        setFechaSeleccionada("");
 
         setError(
           obtenerMensajeError(
             errorCarga,
-            "No se pudo cargar el plan de surtido."
+            "No se pudo cargar el calendario MRP."
           )
         );
       } finally {
@@ -268,107 +141,17 @@ export function InventarioPage() {
     };
 
   useEffect(() => {
-    cargarFiltros();
+    cargarCalendario();
   }, []);
-
-  useEffect(() => {
-    const cerrarFiltroTipos = (
-      event: MouseEvent
-    ) => {
-      const elemento =
-        event.target as Node;
-
-      if (
-        filtroTiposRef.current &&
-        !filtroTiposRef.current.contains(
-          elemento
-        )
-      ) {
-        setMostrarTiposMaterial(false);
-      }
-    };
-
-    document.addEventListener(
-      "mousedown",
-      cerrarFiltroTipos
-    );
-
-    return () => {
-      document.removeEventListener(
-        "mousedown",
-        cerrarFiltroTipos
-      );
-    };
-  }, []);
-
-
-  useEffect(() => {
-    if (!fechaSeleccionada) {
-      return;
-    }
-
-    cargarRequerimientos(1);
-  }, [
-    fechaSeleccionada,
-    tipoPeriodo,
-    proyecto,
-    familia,
-    tiposMaterial,
-  ]);
-
-  const manejarBusqueda = () => {
-    setPagina(1);
-    cargarRequerimientos(1);
-  };
-
-  const alternarTipoMaterial = (
-    tipo: string
-  ) => {
-    setTiposMaterial(
-      (tiposActuales) => {
-        if (
-          tiposActuales.includes(tipo)
-        ) {
-          return tiposActuales.filter(
-            (valor) => valor !== tipo
-          );
-        }
-
-        return [
-          ...tiposActuales,
-          tipo,
-        ];
-      }
-    );
-
-    setPagina(1);
-  };
-
-
-  const limpiarFiltros = () => {
-    setBusqueda("");
-    setProyecto("");
-    setFamilia("");
-    setTiposMaterial([]);
-    setTipoPeriodo("SEMANA");
-
-    setFechaSeleccionada(
-      obtenerFechaSurtido(
-        filtrosDisponibles.fechaMinima
-      ) ||
-      obtenerFechaLocal()
-    );
-
-    setPagina(1);
-  };
 
   const manejarArchivo = async (
     archivo: File
   ) => {
     if (!puedeImportar) {
       setError(
-        "Solo Administrador o Supervisor puede importar el archivo ."
+        "Solo Administrador o Supervisor puede importar el archivo."
       );
+
       return;
     }
 
@@ -382,6 +165,7 @@ export function InventarioPage() {
       setError(
         "Selecciona un archivo Excel con extensión .xlsx."
       );
+
       return;
     }
 
@@ -419,24 +203,10 @@ export function InventarioPage() {
         )} rechazados.`
       );
 
-      await cargarFiltros();
-
-      setFechaSeleccionada(
-        obtenerFechaSurtido(
-          resultado.fechaInicio
-        ) ||
-        obtenerFechaLocal()
-      );
-
-      setTipoPeriodo(
-        "SEMANA"
-      );
-
-      setPagina(1);
-
-      await cargarRequerimientos(
-        1
-      );
+      // Después de importar no se envía una fecha.
+      // El backend buscará MAX(fecha_eta) y abrirá
+      // automáticamente la semana más reciente.
+      await cargarCalendario();
     } catch (errorImportacion) {
       console.error(
         "Error al importar MRP:",
@@ -446,7 +216,7 @@ export function InventarioPage() {
       setError(
         obtenerMensajeError(
           errorImportacion,
-          "No se pudo importar el archivo ."
+          "No se pudo importar el archivo MRP."
         )
       );
     } finally {
@@ -459,11 +229,20 @@ export function InventarioPage() {
     }
   };
 
-  const rangoActual =
-    obtenerRangoPeriodo(
-      fechaSeleccionada,
-      tipoPeriodo
+  const abrirPlanSurtido = (
+    fecha: string
+  ) => {
+    navigate(
+      `/surtido-mrp?fecha=${fecha}`
     );
+  };
+
+  const diaSeleccionado =
+    calendario?.dias.find(
+      (dia) =>
+        dia.fecha ===
+        fechaSeleccionada
+    ) ?? null;
 
   return (
     <Layout>
@@ -471,14 +250,18 @@ export function InventarioPage() {
         <section style={cardStyle}>
           <header style={headerStyle}>
             <div>
+              <span style={eyebrowStyle}>
+                Planeación semanal
+              </span>
+
               <h1 style={titleStyle}>
-                Plan de surtido
+                Calendario MRP
               </h1>
 
               <p style={descriptionStyle}>
-                Consulta los requerimientos MRP
-                por material, proyecto, familia,
-                día o semana.
+                Consulta la carga diaria de
+                requisiciones y abre el plan de
+                surtido del día seleccionado.
               </p>
             </div>
 
@@ -525,7 +308,7 @@ export function InventarioPage() {
                 >
                   {importando
                     ? "Importando..."
-                    : "Importar archivo"}
+                    : "Importar MRP"}
                 </button>
               </>
             )}
@@ -546,624 +329,429 @@ export function InventarioPage() {
             </div>
           )}
 
-          <div style={periodStyle}>
-            <strong>
-              {tipoPeriodo === "DIA"
-                ? "Fecha de surtido:"
-                : "Semana seleccionada:"}
-            </strong>
-
-            <span>
-              {formatearFecha(
-                fechaSeleccionada
-              )}
-            </span>
-
-            <strong>
-              {tipoPeriodo === "DIA"
-                ? "ETA de producción:"
-                : "Periodo ETA consultado:"}
-            </strong>
-
-            <span>
-              {formatearFecha(
-                rangoActual.fechaDesde
-              )}
-
-              {rangoActual.fechaDesde !==
-                rangoActual.fechaHasta && (
-                  <>
-                    {" "}al{" "}
-                    {formatearFecha(
-                      rangoActual.fechaHasta
-                    )}
-                  </>
-                )}
-            </span>
-          </div>
-
-          <div style={filtersStyle}>
-            <div style={formGroupStyle}>
-              <label
-                htmlFor="busquedaMrp"
-                style={labelStyle}
-              >
-                Material
-              </label>
-
-              <input
-                id="busquedaMrp"
-                type="text"
-                value={busqueda}
-                onChange={(event) =>
-                  setBusqueda(
-                    event.target.value
-                  )
-                }
-                onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter"
-                  ) {
-                    manejarBusqueda();
-                  }
-                }}
-                placeholder="Número o nombre del material"
-                style={inputStyle}
-              />
-            </div>
-
-            <div style={formGroupStyle}>
-              <label
-                htmlFor="proyectoMrp"
-                style={labelStyle}
-              >
-                Proyecto
-              </label>
-
-              <select
-                id="proyectoMrp"
-                value={proyecto}
-                onChange={(event) => {
-                  setProyecto(
-                    event.target.value
-                  );
-
-                  setPagina(1);
-                }}
-                style={inputStyle}
-              >
-                <option value="">
-                  Todos
-                </option>
-
-                {filtrosDisponibles
-                  .proyectos
-                  .map((valor) => (
-                    <option
-                      key={valor}
-                      value={valor}
-                    >
-                      {valor}
-                    </option>
-                  ))}
-              </select>
-            </div>
-
-            <div style={formGroupStyle}>
-              <label
-                htmlFor="familiaMrp"
-                style={labelStyle}
-              >
-                Familia
-              </label>
-
-              <select
-                id="familiaMrp"
-                value={familia}
-                onChange={(event) => {
-                  setFamilia(
-                    event.target.value
-                  );
-
-                  setPagina(1);
-                }}
-                style={inputStyle}
-              >
-                <option value="">
-                  Todas
-                </option>
-
-                {filtrosDisponibles
-                  .familias
-                  .map((valor) => (
-                    <option
-                      key={valor}
-                      value={valor}
-                    >
-                      {valor}
-                    </option>
-                  ))}
-              </select>
-            </div>
-            <div style={formGroupStyle}>
-              <div
-                ref={filtroTiposRef}
-                style={multiSelectContainerStyle}
-              >
-                <span style={labelStyle}>
-                  Tipo de material
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMostrarTiposMaterial(
-                      (valorActual) =>
-                        !valorActual
-                    );
-                  }}
-                  aria-haspopup="listbox"
-                  aria-expanded={
-                    mostrarTiposMaterial
-                  }
-                  style={multiSelectButtonStyle}
-                >
-                  <span>
-                    {tiposMaterial.length === 0
-                      ? "Todos"
-                      : tiposMaterial.length === 4
-                        ? "Todos los tipos"
-                        : tiposMaterial.join(", ")}
-                  </span>
-
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      ...multiSelectArrowStyle,
-
-                      transform:
-                        mostrarTiposMaterial
-                          ? "rotate(180deg)"
-                          : "rotate(0deg)",
-                    }}
-                  >
-                    ▼
-                  </span>
-                </button>
-
-                {mostrarTiposMaterial && (
-                  <div
-                    role="listbox"
-                    aria-multiselectable="true"
-                    style={multiSelectMenuStyle}
-                  >
-                    <label
-                      style={multiSelectOptionStyle}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={
-                          tiposMaterial.length === 0
-                        }
-                        onChange={() => {
-                          setTiposMaterial([]);
-                          setPagina(1);
-                        }}
-                      />
-
-                      <span>Todos</span>
-                    </label>
-
-                    <div
-                      style={
-                        multiSelectSeparatorStyle
-                      }
-                    />
-
-                    {["C", "P", "S", "W"].map(
-                      (tipo) => (
-                        <label
-                          key={tipo}
-                          style={
-                            multiSelectOptionStyle
-                          }
-                        >
-                          <input
-                            type="checkbox"
-                            checked={
-                              tiposMaterial.includes(
-                                tipo
-                              )
-                            }
-                            onChange={() => {
-                              alternarTipoMaterial(
-                                tipo
-                              );
-                            }}
-                          />
-
-                          <span>{tipo}</span>
-                        </label>
-                      )
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-            <div style={formGroupStyle}>
-              <label
-                htmlFor="periodoMrp"
-                style={labelStyle}
-              >
-                Periodo
-              </label>
-
-              <select
-                id="periodoMrp"
-                value={tipoPeriodo}
-                onChange={(event) => {
-                  setTipoPeriodo(
-                    event.target
-                      .value as TipoPeriodo
-                  );
-
-                  setPagina(1);
-                }}
-                style={inputStyle}
-              >
-                <option value="DIA">
-                  Día
-                </option>
-
-                <option value="SEMANA">
-                  Semana
-                </option>
-              </select>
-            </div>
-            <div style={formGroupStyle}>
-              <label
-                htmlFor="fechaMrpVisible"
-                style={labelStyle}
-              >
-                {tipoPeriodo === "DIA"
-                  ? "Fecha de surtido"
-                  : "Semana de surtido"}
-              </label>
-
-              <div style={dateFieldStyle}>
-                <input
-                  id="fechaMrpVisible"
-                  type="text"
-                  value={formatearFechaInput(
-                    fechaSeleccionada
-                  )}
-                  readOnly
-                  onClick={() => {
-                    inputFechaRef.current
-                      ?.showPicker();
-                  }}
-                  aria-label="Fecha de surtido"
-                  style={dateTextInputStyle}
-                />
-
-                <button
-                  type="button"
-                  aria-label="Abrir calendario"
-                  title="Abrir calendario"
-                  onClick={() => {
-                    inputFechaRef.current
-                      ?.showPicker();
-                  }}
-                  style={calendarButtonStyle}
-                >
-                  <span aria-hidden="true">
-                    📅
-                  </span>
-                </button>
-
-                <input
-                  ref={inputFechaRef}
-                  id="fechaMrp"
-                  type="date"
-                  lang="es-MX"
-                  value={fechaSeleccionada}
-                  onChange={(event) => {
-                    setFechaSeleccionada(
-                      event.target.value
-                    );
-
-                    setPagina(1);
-                  }}
-                  min={
-                    obtenerFechaSurtido(
-                      filtrosDisponibles
-                        .fechaMinima
-                    ) || undefined
-                  }
-                  max={
-                    obtenerFechaSurtido(
-                      filtrosDisponibles
-                        .fechaMaxima
-                    ) || undefined
-                  }
-                  style={hiddenDateInputStyle}
-                  tabIndex={-1}
-                />
-              </div>
-            </div>
-
-            <div style={filterActionsStyle}>
-              <button
-                type="button"
-                onClick={manejarBusqueda}
-                style={searchButtonStyle}
-              >
-                Buscar
-              </button>
-
-              <button
-                type="button"
-                onClick={limpiarFiltros}
-                style={secondaryButtonStyle}
-              >
-                Limpiar
-              </button>
-            </div>
-          </div>
-          <div style={resultsHeaderStyle}>
-            <div>
-              <h2 style={sectionTitleStyle}>
-                Requerimientos
-              </h2>
-
-              <p style={resultsDescriptionStyle}>
-                Los registros corresponden a
-                la importación vigente.
-              </p>
-            </div>
-
-            <span style={counterStyle}>
-              {totalRegistros.toLocaleString(
-                "es-MX"
-              )}{" "}
-              registros
-            </span>
-          </div>
-
           {cargando ? (
             <div style={emptyStyle}>
-              Cargando plan semanal...
+              Cargando la semana MRP más
+              reciente...
             </div>
-          ) : registros.length === 0 ? (
+          ) : !calendario ? (
             <div style={emptyStyle}>
-              No hay requerimientos que
-              coincidan con los filtros.
+              No existe información MRP
+              disponible.
             </div>
           ) : (
-            <div style={tableContainerStyle}>
-              <table style={tableStyle}>
-                <thead>
-                  <tr style={tableHeaderStyle}>
-                    <th style={thStyle}>
-                      Material
-                    </th>
+            <>
+              <section
+                style={periodBannerStyle}
+              >
+                <div>
+                  <span
+                    style={
+                      periodCaptionStyle
+                    }
+                  >
+                    Semana ETA más reciente
+                  </span>
 
-                    <th style={thStyle}>
-                      Nombre
-                    </th>
+                  <strong
+                    style={periodTitleStyle}
+                  >
+                    {formatearPeriodo(
+                      calendario.fechaInicio,
+                      calendario.fechaFin
+                    )}
+                  </strong>
+                </div>
 
-                    <th style={thStyle}>
-                      Tipo
-                    </th>
+                <div style={currentBadgeStyle}>
+                  Periodo vigente
+                </div>
+              </section>
 
-                    <th style={thStyle}>
-                      Familia
-                    </th>
-                    <th style={thStyle}>
-                      Proyecto
-                    </th>
+              <section
+                style={summaryGridStyle}
+              >
+                <ResumenCard
+                  etiqueta="Requisiciones"
+                  valor={
+                    calendario
+                      .totalRequisiciones
+                  }
+                  detalle="Requisiciones únicas de la semana"
+                  color="#1d4ed8"
+                  fondo="#eff6ff"
+                />
 
-                    <th style={thStyle}>
-                      ETA
-                    </th>
+                <ResumenCard
+                  etiqueta="Proyectos"
+                  valor={
+                    calendario
+                      .totalProyectos
+                  }
+                  detalle="Proyectos con actividad"
+                  color="#047857"
+                  fondo="#ecfdf5"
+                />
 
-                    <th style={numericThStyle}>
-                      Requerido
-                    </th>
+                <ResumenCard
+                  etiqueta="Grupos de surtido"
+                  valor={
+                    calendario
+                      .totalFamilias
+                  }
+                  detalle="Combinaciones de proyecto y familia"
+                  color="#7c3aed"
+                  fondo="#f5f3ff"
+                />
 
-                    <th style={numericThStyle}>
-                      Pack Size
-                    </th>
+                <ResumenCard
+                  etiqueta="Renglones MRP"
+                  valor={
+                    calendario
+                      .totalMateriales
+                  }
+                  detalle="Necesidades registradas"
+                  color="#b45309"
+                  fondo="#fffbeb"
+                />
+              </section>
 
-                    <th style={numericThStyle}>
-                      Bolsas
-                    </th>
-                  </tr>
-                </thead>
+              <section
+                style={calendarSectionStyle}
+              >
+                <div
+                  style={
+                    sectionHeaderStyle
+                  }
+                >
+                  <div>
+                    <h2
+                      style={
+                        sectionTitleStyle
+                      }
+                    >
+                      Selecciona un día
+                    </h2>
 
-                <tbody>
-                  {registros.map(
-                    (registro) => (
-                      <tr
-                        key={
-                          registro.idRequerimiento
+                    <p
+                      style={
+                        sectionDescriptionStyle
+                      }
+                    >
+                      Cada tarjeta muestra la
+                      carga registrada para la
+                      fecha ETA.
+                    </p>
+                  </div>
+
+                  <span style={daysBadgeStyle}>
+                    {calendario.dias.length}{" "}
+                    días con actividad
+                  </span>
+                </div>
+
+                <div
+                  style={daysGridStyle}
+                >
+                  {calendario.dias.map(
+                    (dia) => (
+                      <DiaCalendarioCard
+                        key={dia.fecha}
+                        dia={dia}
+                        seleccionado={
+                          fechaSeleccionada ===
+                          dia.fecha
                         }
-                      >
-                        <td style={tdStyle}>
-                          <strong>
-                            {
-                              registro.numeroMaterial
-                            }
-                          </strong>
-                        </td>
-
-                        <td style={tdStyle}>
-                          {registro.nombreMaterial ??
-                            "Sin descripción"}
-                        </td>
-                        <td style={tdStyle}>
-                          <span
-                            style={{
-                              ...materialTypeStyle,
-
-                              background:
-                                obtenerColorTipo(
-                                  registro.tipoMaterial
-                                ).fondo,
-
-                              color:
-                                obtenerColorTipo(
-                                  registro.tipoMaterial
-                                ).texto,
-                            }}
-                          >
-                            {registro.tipoMaterial ??
-                              "Pendiente"}
-                          </span>
-                        </td>
-
-                        <td style={tdStyle}>
-                          {registro.familia ??
-                            "Selecciona un filtro"}
-                        </td>
-
-                        <td style={tdStyle}>
-                          {registro.proyecto ??
-                            "Selecciona un filtro"}
-                        </td>
-
-                        <td style={tdStyle}>
-                          {formatearFecha(
-                            registro.fechaEta
-                          )}
-                        </td>
-
-                        <td style={numericTdStyle}>
-                          {formatearCantidad(
-                            registro.cantidadRequerida
-                          )}
-                        </td>
-
-                        <td style={numericTdStyle}>
-                          {formatearCantidad(
-                            registro.packSize
-                          )}
-                        </td>
-
-                        <td style={numericTdStyle}>
-                          <span style={bagsStyle}>
-                            {
-                              registro.bolsasNecesarias
-                            }
-                          </span>
-                        </td>
-                      </tr>
+                        onSeleccionar={() =>
+                          setFechaSeleccionada(
+                            dia.fecha
+                          )
+                        }
+                        onAbrir={() =>
+                          abrirPlanSurtido(
+                            dia.fecha
+                          )
+                        }
+                      />
                     )
                   )}
-                </tbody>
-              </table>
-            </div>
+                </div>
+              </section>
+
+              {diaSeleccionado && (
+                <section
+                  style={
+                    selectedDayStyle
+                  }
+                >
+                  <div>
+                    <span
+                      style={
+                        selectedCaptionStyle
+                      }
+                    >
+                      Día seleccionado
+                    </span>
+
+                    <h3
+                      style={
+                        selectedTitleStyle
+                      }
+                    >
+                      {formatearFechaLarga(
+                        diaSeleccionado.fecha
+                      )}
+                    </h3>
+
+                    <p
+                      style={
+                        selectedDescriptionStyle
+                      }
+                    >
+                      El Plan de surtido abrirá
+                      directamente con esta
+                      fecha.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      abrirPlanSurtido(
+                        diaSeleccionado.fecha
+                      )
+                    }
+                    style={
+                      openPlanButtonStyle
+                    }
+                  >
+                    Abrir Plan de surtido
+                  </button>
+                </section>
+              )}
+            </>
           )}
-
-          <div style={paginationStyle}>
-            <button
-              type="button"
-              onClick={() =>
-                cargarRequerimientos(
-                  pagina - 1
-                )
-              }
-              disabled={
-                cargando ||
-                pagina <= 1
-              }
-              style={paginationButtonStyle}
-            >
-              Anterior
-            </button>
-
-            <span style={paginationTextStyle}>
-              Página {pagina} de{" "}
-              {totalPaginas || 1}
-            </span>
-
-            <button
-              type="button"
-              onClick={() =>
-                cargarRequerimientos(
-                  pagina + 1
-                )
-              }
-              disabled={
-                cargando ||
-                totalPaginas === 0 ||
-                pagina >= totalPaginas
-              }
-              style={paginationButtonStyle}
-            >
-              Siguiente
-            </button>
-          </div>
         </section>
       </div>
     </Layout>
   );
 }
-function obtenerRangoPeriodo(
-  fecha: string,
-  tipoPeriodo: TipoPeriodo
-) {
-  if (!fecha) {
-    return {
-      fechaDesde: undefined,
-      fechaHasta: undefined,
-    };
-  }
 
-  const fechaSurtido =
-    crearFechaLocal(fecha);
+interface ResumenCardProps {
+  etiqueta: string;
+  valor: number;
+  detalle: string;
+  color: string;
+  fondo: string;
+}
 
-  // Para el MRP usamos directamente la fecha ETA.
-  if (tipoPeriodo === "DIA") {
-    const fechaEta =
-      fechaAInput(fechaSurtido);
+function ResumenCard({
+  etiqueta,
+  valor,
+  detalle,
+  color,
+  fondo,
+}: ResumenCardProps) {
+  return (
+    <article
+      style={{
+        ...summaryCardStyle,
+        background: fondo,
+      }}
+    >
+      <span
+        style={{
+          ...summaryLabelStyle,
+          color,
+        }}
+      >
+        {etiqueta}
+      </span>
 
-    return {
-      fechaDesde: fechaEta,
-      fechaHasta: fechaEta,
-    };
-  }
+      <strong
+        style={{
+          ...summaryValueStyle,
+          color,
+        }}
+      >
+        {valor.toLocaleString(
+          "es-MX"
+        )}
+      </strong>
 
-  const diaSemana =
-    fechaSurtido.getDay();
-
-  const diasDesdeLunes =
-    diaSemana === 0
-      ? 6
-      : diaSemana - 1;
-
-  const lunesSurtido =
-    new Date(fechaSurtido);
-
-  lunesSurtido.setDate(
-    fechaSurtido.getDate() -
-    diasDesdeLunes
+      <span style={summaryDetailStyle}>
+        {detalle}
+      </span>
+    </article>
   );
+}
 
-  const domingoSurtido =
-    new Date(lunesSurtido);
+interface DiaCalendarioCardProps {
+  dia: DiaCalendarioMrp;
+  seleccionado: boolean;
+  onSeleccionar: () => void;
+  onAbrir: () => void;
+}
 
-  domingoSurtido.setDate(
-    lunesSurtido.getDate() + 6
+function DiaCalendarioCard({
+  dia,
+  seleccionado,
+  onSeleccionar,
+  onAbrir,
+}: DiaCalendarioCardProps) {
+  const fecha =
+    crearFechaLocal(
+      dia.fecha
+    );
+
+  const nombreDia =
+    fecha
+      .toLocaleDateString(
+        "es-MX",
+        {
+          weekday: "long",
+        }
+      )
+      .toUpperCase();
+
+  const nombreMes =
+    fecha
+      .toLocaleDateString(
+        "es-MX",
+        {
+          month: "long",
+        }
+      )
+      .toUpperCase();
+
+  return (
+    <article
+      onClick={onSeleccionar}
+      style={{
+        ...dayCardStyle,
+
+        borderColor:
+          seleccionado
+            ? "#1d4ed8"
+            : "#dbe3ef",
+
+        background:
+          seleccionado
+            ? "#eff6ff"
+            : "#ffffff",
+
+        boxShadow:
+          seleccionado
+            ? "0 12px 30px rgba(29, 78, 216, 0.16)"
+            : "0 5px 16px rgba(15, 23, 42, 0.06)",
+      }}
+    >
+      <div style={dayHeadingStyle}>
+        <span
+          style={{
+            ...weekdayStyle,
+
+            color:
+              seleccionado
+                ? "#1d4ed8"
+                : "#64748b",
+          }}
+        >
+          {nombreDia}
+        </span>
+
+        {seleccionado && (
+          <span
+            style={
+              selectedBadgeStyle
+            }
+          >
+            Seleccionado
+          </span>
+        )}
+      </div>
+
+      <div style={dateBlockStyle}>
+        <strong style={dayNumberStyle}>
+          {fecha.getDate()}
+        </strong>
+
+        <span style={monthStyle}>
+          {nombreMes}
+        </span>
+      </div>
+
+      <div style={dayMetricsStyle}>
+        <MetricaDia
+          etiqueta="Requisiciones"
+          valor={
+            dia.totalRequisiciones
+          }
+        />
+
+        <MetricaDia
+          etiqueta="Proyectos"
+          valor={
+            dia.totalProyectos
+          }
+        />
+
+        <MetricaDia
+          etiqueta="Familias"
+          valor={
+            dia.totalFamilias
+          }
+        />
+
+        <MetricaDia
+          etiqueta="Renglones MRP"
+          valor={
+            dia.totalMateriales
+          }
+        />
+      </div>
+
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onAbrir();
+        }}
+        style={{
+          ...dayButtonStyle,
+
+          background:
+            seleccionado
+              ? "#1d4ed8"
+              : "#102957",
+        }}
+      >
+        Ver plan del día
+      </button>
+    </article>
   );
+}
 
-  return {
-    fechaDesde:
-      fechaAInput(lunesSurtido),
+interface MetricaDiaProps {
+  etiqueta: string;
+  valor: number;
+}
 
-    fechaHasta:
-      fechaAInput(domingoSurtido),
-  };
+function MetricaDia({
+  etiqueta,
+  valor,
+}: MetricaDiaProps) {
+  return (
+    <div style={metricRowStyle}>
+      <span>{etiqueta}</span>
+
+      <strong>
+        {valor.toLocaleString(
+          "es-MX"
+        )}
+      </strong>
+    </div>
+  );
 }
 
 function crearFechaLocal(
@@ -1185,105 +773,63 @@ function crearFechaLocal(
   );
 }
 
-function fechaAInput(
-  fecha: Date
-) {
-  const anio =
-    fecha.getFullYear();
-
-  const mes =
-    String(
-      fecha.getMonth() + 1
-    ).padStart(
-      2,
-      "0"
-    );
-
-  const dia =
-    String(
-      fecha.getDate()
-    ).padStart(
-      2,
-      "0"
-    );
-
-  return `${anio}-${mes}-${dia}`;
-}
-
-
-function formatearFechaInput(
+function formatearFechaLarga(
   fecha: string
 ) {
-  if (!fecha) {
-    return "";
-  }
-
-  const [
-    anio,
-    mes,
-    dia,
-  ] = fecha
-    .slice(0, 10)
-    .split("-");
-
-  return `${dia}/${mes}/${anio}`;
-}
-
-function obtenerFechaSurtido(
-  fecha: string | null
-) {
-  if (!fecha) {
-    return "";
-  }
-
-  const fechaProduccion =
-    crearFechaLocal(
-      fecha.slice(0, 10)
-    );
-
-  // El surtido se realiza un día antes
-  // de la fecha requerida por producción.
-  fechaProduccion.setDate(
-    fechaProduccion.getDate() - 1
-  );
-
-  return fechaAInput(
-    fechaProduccion
-  );
-}
-
-function obtenerFechaLocal() {
-  return fechaAInput(
-    new Date()
-  );
-}
-
-function formatearFecha(
-  fecha?: string
-) {
-  if (!fecha) {
-    return "Sin fecha";
-  }
-
-  const fechaConvertida =
-    crearFechaLocal(
-      fecha.slice(0, 10)
-    );
-
-  return fechaConvertida
-    .toLocaleDateString(
-      "es-MX"
-    );
-}
-
-function formatearCantidad(
-  cantidad: number
-) {
-  return cantidad.toLocaleString(
+  return crearFechaLocal(
+    fecha
+  ).toLocaleDateString(
     "es-MX",
     {
-      maximumFractionDigits: 2,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
     }
+  );
+}
+
+function formatearPeriodo(
+  fechaInicio: string,
+  fechaFin: string
+) {
+  const inicio =
+    crearFechaLocal(
+      fechaInicio
+    );
+
+  const fin =
+    crearFechaLocal(
+      fechaFin
+    );
+
+  const mismoMes =
+    inicio.getMonth() ===
+    fin.getMonth() &&
+    inicio.getFullYear() ===
+    fin.getFullYear();
+
+  if (mismoMes) {
+    return (
+      `${inicio.getDate()} al ` +
+      `${fin.getDate()} de ` +
+      `${fin.toLocaleDateString(
+        "es-MX",
+        {
+          month: "long",
+          year: "numeric",
+        }
+      )}`
+    );
+  }
+
+  return (
+    `${inicio.toLocaleDateString(
+      "es-MX"
+    )} al ` +
+    fin.toLocaleDateString(
+      "es-MX"
+    )
   );
 }
 
@@ -1343,42 +889,6 @@ function obtenerMensajeError(
   return mensajePredeterminado;
 }
 
-function obtenerColorTipo(
-  tipo: string | null
-) {
-  switch (tipo) {
-    case "C":
-      return {
-        fondo: "#dbeafe",
-        texto: "#1d4ed8",
-      };
-
-    case "P":
-      return {
-        fondo: "#fef3c7",
-        texto: "#92400e",
-      };
-
-    case "S":
-      return {
-        fondo: "#dcfce7",
-        texto: "#166534",
-      };
-
-    case "W":
-      return {
-        fondo: "#f3e8ff",
-        texto: "#7e22ce",
-      };
-
-    default:
-      return {
-        fondo: "#f1f5f9",
-        texto: "#64748b",
-      };
-  }
-}
-
 const pageContainerStyle = {
   width: "100%",
   maxWidth: "1450px",
@@ -1398,25 +908,36 @@ const headerStyle = {
   alignItems: "flex-start",
   justifyContent: "space-between",
   flexWrap: "wrap" as const,
-  gap: "16px",
-  marginBottom: "20px",
+  gap: "18px",
+  marginBottom: "22px",
+};
+
+const eyebrowStyle = {
+  display: "block",
+  marginBottom: "6px",
+  color: "#2563eb",
+  fontSize: "12px",
+  fontWeight: "900",
+  letterSpacing: "0.08em",
+  textTransform: "uppercase" as const,
 };
 
 const titleStyle = {
   margin: 0,
   color: "#102957",
-  fontSize: "29px",
+  fontSize: "30px",
 };
 
 const descriptionStyle = {
-  margin: "7px 0 0",
+  maxWidth: "620px",
+  margin: "8px 0 0",
   color: "#64748b",
-  lineHeight: 1.5,
+  lineHeight: 1.55,
 };
 
 const primaryButtonStyle = {
   minHeight: "44px",
-  padding: "10px 17px",
+  padding: "10px 18px",
   border: "none",
   borderRadius: "9px",
   background: "#102957",
@@ -1444,316 +965,249 @@ const errorStyle = {
   fontWeight: "700",
 };
 
-const periodStyle = {
-  display: "flex",
-  flexWrap: "wrap" as const,
-  gap: "7px",
-  marginBottom: "15px",
-  padding: "11px 14px",
-  borderRadius: "8px",
-  background: "#eff6ff",
-  color: "#1e3a8a",
-  fontSize: "13px",
-};
-
-const filtersStyle = {
-  display: "grid",
-  gridTemplateColumns:
-    "repeat(auto-fit, minmax(180px, 1fr))",
-  alignItems: "end",
-  gap: "12px",
-  marginBottom: "23px",
-  padding: "16px",
-  border: "1px solid #e2e8f0",
-  borderRadius: "11px",
+const emptyStyle = {
+  padding: "50px 24px",
+  border: "1px dashed #cbd5e1",
+  borderRadius: "12px",
   background: "#f8fafc",
+  color: "#64748b",
+  textAlign: "center" as const,
 };
 
-const formGroupStyle = {
+const periodBannerStyle = {
   display: "flex",
-  flexDirection: "column" as const,
-  gap: "6px",
-  minWidth: 0,
+  alignItems: "center",
+  justifyContent: "space-between",
+  flexWrap: "wrap" as const,
+  gap: "14px",
+  marginBottom: "18px",
+  padding: "18px 20px",
+  border: "1px solid #bfdbfe",
+  borderRadius: "12px",
+  background:
+    "linear-gradient(135deg, #eff6ff 0%, #ffffff 100%)",
 };
 
-const labelStyle = {
-  color: "#17335f",
+const periodCaptionStyle = {
+  display: "block",
+  marginBottom: "4px",
+  color: "#64748b",
   fontSize: "12px",
   fontWeight: "800",
+  textTransform: "uppercase" as const,
 };
 
-const inputStyle = {
-  width: "100%",
-  minWidth: 0,
-  minHeight: "42px",
-  boxSizing: "border-box" as const,
-  padding: "8px 10px",
-  border: "1px solid #cbd5e1",
-  borderRadius: "8px",
-  background: "#ffffff",
+const periodTitleStyle = {
+  display: "block",
   color: "#102957",
-  fontSize: "13px",
+  fontSize: "23px",
+  textTransform: "capitalize" as const,
 };
 
-const filterActionsStyle = {
+const currentBadgeStyle = {
+  padding: "8px 13px",
+  borderRadius: "999px",
+  background: "#dcfce7",
+  color: "#166534",
+  fontSize: "12px",
+  fontWeight: "900",
+};
+
+const summaryGridStyle = {
+  display: "grid",
+  gridTemplateColumns:
+    "repeat(auto-fit, minmax(190px, 1fr))",
+  gap: "13px",
+  marginBottom: "28px",
+};
+
+const summaryCardStyle = {
   display: "flex",
-  gap: "7px",
+  flexDirection: "column" as const,
+  minHeight: "125px",
+  boxSizing: "border-box" as const,
+  padding: "17px",
+  borderRadius: "12px",
 };
 
-const searchButtonStyle = {
-  minHeight: "42px",
-  padding: "8px 15px",
-  border: "none",
-  borderRadius: "8px",
-  background: "#1d4ed8",
-  color: "#ffffff",
-  fontWeight: "800",
-  cursor: "pointer",
+const summaryLabelStyle = {
+  fontSize: "12px",
+  fontWeight: "900",
+  textTransform: "uppercase" as const,
 };
 
-const secondaryButtonStyle = {
-  minHeight: "42px",
-  padding: "8px 15px",
-  border: "1px solid #cbd5e1",
-  borderRadius: "8px",
-  background: "#ffffff",
-  color: "#334155",
-  fontWeight: "800",
-  cursor: "pointer",
+const summaryValueStyle = {
+  marginTop: "8px",
+  fontSize: "29px",
+  lineHeight: 1,
 };
 
-const resultsHeaderStyle = {
+const summaryDetailStyle = {
+  marginTop: "10px",
+  color: "#64748b",
+  fontSize: "12px",
+  lineHeight: 1.4,
+};
+
+const calendarSectionStyle = {
+  marginTop: "4px",
+};
+
+const sectionHeaderStyle = {
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
   flexWrap: "wrap" as const,
   gap: "12px",
-  marginBottom: "12px",
+  marginBottom: "14px",
 };
 
 const sectionTitleStyle = {
   margin: 0,
   color: "#102957",
-  fontSize: "20px",
+  fontSize: "21px",
 };
 
-const resultsDescriptionStyle = {
-  margin: "4px 0 0",
+const sectionDescriptionStyle = {
+  margin: "5px 0 0",
   color: "#64748b",
   fontSize: "13px",
 };
 
-const counterStyle = {
+const daysBadgeStyle = {
   padding: "7px 12px",
   borderRadius: "999px",
-  background: "#dbeafe",
-  color: "#1d4ed8",
-  fontSize: "12px",
-  fontWeight: "800",
-};
-
-const tableContainerStyle = {
-  width: "100%",
-  overflowX: "auto" as const,
-  border: "1px solid #e2e8f0",
-  borderRadius: "10px",
-};
-
-const tableStyle = {
-  width: "100%",
-  minWidth: "980px",
-  borderCollapse: "collapse" as const,
-};
-
-const tableHeaderStyle = {
   background: "#f1f5f9",
-};
-
-const thStyle = {
-  padding: "11px",
-  borderBottom: "2px solid #cbd5e1",
-  color: "#102957",
-  fontSize: "12px",
-  textAlign: "left" as const,
-  whiteSpace: "nowrap" as const,
-};
-
-const numericThStyle = {
-  ...thStyle,
-  textAlign: "right" as const,
-};
-
-const tdStyle = {
-  padding: "11px",
-  borderBottom: "1px solid #e2e8f0",
-  color: "#334155",
-  fontSize: "13px",
-};
-
-const numericTdStyle = {
-  ...tdStyle,
-  textAlign: "right" as const,
-  whiteSpace: "nowrap" as const,
-};
-
-const bagsStyle = {
-  display: "inline-block",
-  minWidth: "38px",
-  padding: "5px 8px",
-  borderRadius: "999px",
-  background: "#fef3c7",
-  color: "#92400e",
-  fontWeight: "900",
-  textAlign: "center" as const,
-};
-
-const emptyStyle = {
-  padding: "35px",
-  border: "1px dashed #cbd5e1",
-  borderRadius: "10px",
-  background: "#f8fafc",
-  color: "#64748b",
-  textAlign: "center" as const,
-};
-
-const paginationStyle = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  flexWrap: "wrap" as const,
-  gap: "12px",
-  marginTop: "18px",
-};
-
-const paginationButtonStyle = {
-  minHeight: "38px",
-  padding: "7px 14px",
-  border: "1px solid #cbd5e1",
-  borderRadius: "8px",
-  background: "#ffffff",
-  color: "#102957",
-  fontWeight: "800",
-  cursor: "pointer",
-};
-
-const paginationTextStyle = {
   color: "#475569",
-  fontSize: "13px",
-  fontWeight: "700",
+  fontSize: "12px",
+  fontWeight: "800",
 };
 
-const materialTypeStyle = {
-  display: "inline-block",
-  minWidth: "30px",
-  padding: "5px 8px",
-  borderRadius: "999px",
-  fontSize: "11px",
-  fontWeight: "900",
-  textAlign: "center" as const,
-};
-const dateFieldStyle = {
-  position: "relative" as const,
-  display: "flex",
-  width: "100%",
+const daysGridStyle = {
+  display: "grid",
+  gridTemplateColumns:
+    "repeat(auto-fit, minmax(230px, 1fr))",
+  gap: "15px",
 };
 
-const dateTextInputStyle = {
-  ...inputStyle,
-  paddingRight: "44px",
+const dayCardStyle = {
+  padding: "18px",
+  border: "2px solid",
+  borderRadius: "14px",
   cursor: "pointer",
+  transition:
+    "border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease",
 };
 
-const calendarButtonStyle = {
-  position: "absolute" as const,
-  top: "50%",
-  right: "5px",
-  width: "34px",
-  height: "34px",
-  padding: 0,
-  border: "none",
-  borderRadius: "6px",
-  background: "transparent",
-  color: "#102957",
-  fontSize: "16px",
-  cursor: "pointer",
-  transform: "translateY(-50%)",
-};
-
-const hiddenDateInputStyle = {
-  position: "absolute" as const,
-  right: "5px",
-  top: "50%",
-  width: "34px",
-  height: "34px",
-  opacity: 0,
-  cursor: "pointer",
-  transform: "translateY(-50%)",
-};
-
-const multiSelectContainerStyle = {
-  position: "relative" as const,
-  display: "flex",
-  flexDirection: "column" as const,
-  gap: "6px",
-  minWidth: 0,
-};
-
-const multiSelectButtonStyle = {
+const dayHeadingStyle = {
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  gap: "10px",
-  width: "100%",
-  minHeight: "42px",
-  boxSizing: "border-box" as const,
-  padding: "8px 10px",
-  border: "1px solid #cbd5e1",
-  borderRadius: "8px",
-  background: "#ffffff",
+  gap: "8px",
+};
+
+const weekdayStyle = {
+  fontSize: "12px",
+  fontWeight: "900",
+  letterSpacing: "0.07em",
+};
+
+const selectedBadgeStyle = {
+  padding: "5px 8px",
+  borderRadius: "999px",
+  background: "#dbeafe",
+  color: "#1d4ed8",
+  fontSize: "10px",
+  fontWeight: "900",
+};
+
+const dateBlockStyle = {
+  display: "flex",
+  alignItems: "baseline",
+  gap: "9px",
+  margin: "15px 0 18px",
+};
+
+const dayNumberStyle = {
   color: "#102957",
+  fontSize: "44px",
+  lineHeight: 1,
+};
+
+const monthStyle = {
+  color: "#64748b",
   fontSize: "13px",
-  textAlign: "left" as const,
+  fontWeight: "900",
+};
+
+const dayMetricsStyle = {
+  display: "flex",
+  flexDirection: "column" as const,
+  gap: "9px",
+  marginBottom: "17px",
+};
+
+const metricRowStyle = {
+  display: "flex",
+  justifyContent: "space-between",
+  gap: "12px",
+  paddingBottom: "8px",
+  borderBottom: "1px solid #e2e8f0",
+  color: "#475569",
+  fontSize: "13px",
+};
+
+const dayButtonStyle = {
+  width: "100%",
+  minHeight: "40px",
+  padding: "9px 12px",
+  border: "none",
+  borderRadius: "8px",
+  color: "#ffffff",
+  fontWeight: "800",
   cursor: "pointer",
 };
 
-const multiSelectArrowStyle = {
-  display: "inline-block",
-  color: "#475569",
-  fontSize: "10px",
-  transition: "transform 0.15s ease",
-};
-
-const multiSelectMenuStyle = {
-  position: "absolute" as const,
-  top: "calc(100% + 5px)",
-  left: 0,
-  zIndex: 50,
-  width: "100%",
-  minWidth: "160px",
-  boxSizing: "border-box" as const,
-  padding: "7px",
-  border: "1px solid #cbd5e1",
-  borderRadius: "8px",
-  background: "#ffffff",
-  boxShadow:
-    "0 10px 24px rgba(15, 23, 42, 0.16)",
-};
-
-const multiSelectOptionStyle = {
+const selectedDayStyle = {
   display: "flex",
   alignItems: "center",
-  gap: "8px",
-  width: "100%",
-  boxSizing: "border-box" as const,
-  padding: "7px 8px",
-  borderRadius: "6px",
-  color: "#102957",
-  fontSize: "13px",
-  cursor: "pointer",
+  justifyContent: "space-between",
+  flexWrap: "wrap" as const,
+  gap: "18px",
+  marginTop: "22px",
+  padding: "20px",
+  borderRadius: "13px",
+  background: "#102957",
 };
 
-const multiSelectSeparatorStyle = {
-  height: "1px",
-  margin: "4px 0",
-  background: "#e2e8f0",
+const selectedCaptionStyle = {
+  display: "block",
+  color: "#bfdbfe",
+  fontSize: "11px",
+  fontWeight: "900",
+  textTransform: "uppercase" as const,
+};
+
+const selectedTitleStyle = {
+  margin: "5px 0 0",
+  color: "#ffffff",
+  fontSize: "21px",
+  textTransform: "capitalize" as const,
+};
+
+const selectedDescriptionStyle = {
+  margin: "6px 0 0",
+  color: "#cbd5e1",
+  fontSize: "13px",
+};
+
+const openPlanButtonStyle = {
+  minHeight: "44px",
+  padding: "10px 18px",
+  border: "none",
+  borderRadius: "9px",
+  background: "#ffffff",
+  color: "#102957",
+  fontWeight: "900",
+  cursor: "pointer",
 };
