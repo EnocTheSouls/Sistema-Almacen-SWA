@@ -9,15 +9,15 @@ import {
     cambiarEstadoSolicitud,
     eliminarMaterialSolicitud,
     surtirMaterialSolicitud,
-} from "../../services/solicitudService";
+} from "../../../services/solicitudService";
 
 import type {
     Solicitud,
-} from "../../types/solicitud";
+} from "../../../types/solicitud";
 
 import {
     obtenerUsuarioActual,
-} from "../../auth/userSession"; 
+} from "../../../auth/userSession"; 
 
 interface SolicitudDetalleModalProps {
     solicitud: Solicitud;

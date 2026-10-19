@@ -13,8 +13,8 @@ import {
 } from "../components/notificationContext";
 
 import {
-  SolicitudDetalleModal,
-} from "../components/solicitudes/SolicitudDetalleModal";
+    SolicitudDetalleModal,
+} from "../features/solicitudes/components/SolicitudDetalleModal";
 
 import {
   obtenerDashboard,

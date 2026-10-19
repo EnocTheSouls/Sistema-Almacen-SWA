@@ -13,49 +13,49 @@ import axios from "axios";
 
 import {
   obtenerProyectos,
-} from "../../services/proyectoService";
+} from "../../../services/proyectoService";
 
 import {
   obtenerFamilias,
-} from "../../services/familiaService";
+} from "../../../services/familiaService";
 
 import {
   obtenerEstaciones,
-} from "../../services/estacionService";
+} from "../../../services/estacionService";
 
 import {
   obtenerContextoMaterialEstacion,
   obtenerMateriales,
   validarMaterialQr,
-} from "../../services/materialService";
+} from "../../../services/materialService";
 
 import type {
   MaterialQrContexto,
-} from "../../services/materialService";
+} from "../../../services/materialService";
 
 import {
   crearSolicitud,
-} from "../../services/solicitudService";
+} from "../../../services/solicitudService";
 
 import type {
   Proyecto,
-} from "../../types/proyecto";
+} from "../../../types/proyecto";
 
 import type {
   Familia,
-} from "../../types/familia";
+} from "../../../types/familia";
 
 import type {
   Estacion,
-} from "../../types/estacion";
+} from "../../../types/estacion";
 
 import type {
   MaterialCatalogo,
-} from "../../types/material";
+} from "../../../types/material";
 
 import type {
   Solicitud,
-} from "../../types/solicitud";
+} from "../../../types/solicitud";
 
 
 interface NuevaSolicitudModalProps {

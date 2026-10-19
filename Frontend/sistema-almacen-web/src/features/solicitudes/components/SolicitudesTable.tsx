@@ -5,7 +5,7 @@ import {
 
 import type {
   Solicitud,
-} from "../../types/solicitud";
+} from "../../../types/solicitud";
 
 interface SolicitudesTableProps {
   solicitudes: Solicitud[];
