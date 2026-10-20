@@ -41,8 +41,7 @@ import {
 
 import {
   useNotifications,
-} from "../components/notificationContext";
-
+} from "../notifications/hooks/useNotifications";
 import {
   SolicitudDetalleModal,
 } from "../features/solicitudes/components/SolicitudDetalleModal";
@@ -484,7 +483,7 @@ export function DashboardPage() {
   ]);
 
 
-  
+
   const solicitudesPendientes =
     useMemo(() => {
       const prioridadEstado = (

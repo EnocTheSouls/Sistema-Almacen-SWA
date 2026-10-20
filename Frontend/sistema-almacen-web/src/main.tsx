@@ -5,7 +5,7 @@ import App from "./App";
 import "./index.css";
 import {
   NotificationProvider,
-} from "./components/NotificationProvider";
+} from "./notifications/providers/NotificationProvider";
 
 
 createRoot(

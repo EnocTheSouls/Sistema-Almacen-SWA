@@ -331,6 +331,7 @@ export function ProyectosPage() {
     setMostrarConfirmacionEliminar,
   ] = useState(false);
 
+
   const cargarCatalogosProyectos =
     async () => {
       try {

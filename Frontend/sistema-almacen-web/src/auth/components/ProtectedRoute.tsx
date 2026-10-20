@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 
-import { obtenerToken } from "../auth/authService";
+import {
+  obtenerToken,
+} from "../authService";
 
 interface ProtectedRouteProps {
   children: ReactNode;

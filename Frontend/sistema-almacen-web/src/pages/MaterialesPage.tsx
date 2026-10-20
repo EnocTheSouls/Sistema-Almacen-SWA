@@ -1,18 +1,24 @@
 ﻿import Barcode from "react-barcode";
 
 import {
-    useEffect,
-    useMemo,
-    useState,
+  useEffect,
+  useMemo,
+  useState,
 } from "react";
 
 import type {
-    FormEvent,
+  FormEvent,
 } from "react";
 
 import axios from "axios";
 
-import { Layout } from "../layouts/app-layout/AppLayout";
+import {
+  Layout as AppLayout,
+} from "../layouts/app-layout/AppLayout";
+
+import {
+  obtenerToken,
+} from "../auth/authService";
 
 import {
   obtenerUsuarioActual,
@@ -81,6 +87,11 @@ import {
   descargarBomList,
 } from "../services/bomListService";
 
+import {
+  ROLES,
+  esAdministrador as validarAdministrador,
+  normalizarRol,
+} from "../auth/config/roles.config";
 
 type FiltroEstado =
   | "todos"
@@ -119,12 +130,7 @@ export function MaterialesPage() {
     setPaginaActual,
   ] = useState(1);
 
-  const currentUser =
-    obtenerUsuarioActual();
 
-
-  const esAdministrador =
-    currentUser?.role === "ADMIN";
 
   const [
     materiales,
@@ -331,6 +337,32 @@ export function MaterialesPage() {
   ] = useState<FormularioMaterial>(
     crearFormularioVacio
   );
+
+  const usuarioActual =
+    obtenerUsuarioActual();
+
+  const rolActual =
+    normalizarRol(
+      usuarioActual?.role
+    );
+
+  // Solo ADMIN y ADMINISTRADOR:
+  // crear, modificar, eliminar,
+  // cambiar estado y administrar estaciones.
+  const puedeAdministrarMateriales =
+    validarAdministrador(
+      rolActual
+    );
+
+  // ADMIN y SUPERVISOR:
+  // importar 5MF, importar BOM
+  // y generar BOM List.
+  const puedeImportarMateriales =
+    puedeAdministrarMateriales ||
+    rolActual === ROLES.SUPERVISOR;
+
+
+
   const cargarMateriales = async () => {
     try {
       setCargando(true);
@@ -726,6 +758,10 @@ export function MaterialesPage() {
   // Abre el selector para agregar
   // una estacion al material.
   const abrirAgregarEstacion = async () => {
+    if (!puedeAdministrarMateriales) {
+      return;
+    }
+
     try {
       setMostrarAgregarEstacion(true);
       setIdEstacionNueva(0);
@@ -764,7 +800,10 @@ export function MaterialesPage() {
   ) => {
     event.preventDefault();
 
-    if (!materialDetalle) {
+    if (
+      !puedeAdministrarMateriales ||
+      !materialDetalle
+    ) {
       return;
     }
 
@@ -821,13 +860,16 @@ export function MaterialesPage() {
   const quitarEstacionMaterial = async (
     relacion: MaterialEstacionRelacion
   ) => {
-    if (!materialDetalle) {
+    if (
+      !puedeAdministrarMateriales ||
+      !materialDetalle
+    ) {
       return;
     }
 
     const continuar =
       window.confirm(
-        `Â¿Quitar la estacion "${relacion.estacion}" del material?`
+        `¿Quitar la estación "${relacion.estacion}" del material?`
       );
 
     if (!continuar) {
@@ -868,6 +910,10 @@ export function MaterialesPage() {
   };
 
   const abrirNuevoMaterial = () => {
+    if (!puedeAdministrarMateriales) {
+      return;
+    }
+
     setMaterialEnEdicion(null);
 
     setFormulario(
@@ -882,7 +928,7 @@ export function MaterialesPage() {
   const abrirEdicionMaterial = (
     material: MaterialCatalogo
   ) => {
-    if (!esAdministrador) {
+    if (!puedeAdministrarMateriales) {
       return;
     }
 
@@ -942,7 +988,7 @@ export function MaterialesPage() {
   ) => {
     event.preventDefault();
 
-    if (!esAdministrador) {
+    if (!puedeAdministrarMateriales) {
       setErrorFormulario(
         "Solo un Administrador puede registrar o modificar materiales."
       );
@@ -972,6 +1018,8 @@ export function MaterialesPage() {
       formulario.tipoEmpaque
         .trim()
         .toUpperCase();
+
+
 
     if (!numeroParte) {
       setErrorFormulario(
@@ -1158,7 +1206,7 @@ export function MaterialesPage() {
   const manejarCambioEstado = async (
     material: MaterialCatalogo
   ) => {
-    if (!esAdministrador) {
+    if (!puedeAdministrarMateriales) {
       return;
     }
 
@@ -1206,7 +1254,7 @@ export function MaterialesPage() {
   const solicitarEliminacion = (
     material: MaterialCatalogo
   ) => {
-    if (!esAdministrador) {
+    if (!puedeAdministrarMateriales) {
       return;
     }
 
@@ -1235,7 +1283,7 @@ export function MaterialesPage() {
   const confirmarEliminacion =
     async () => {
       if (
-        !esAdministrador ||
+        !puedeAdministrarMateriales ||
         !materialAEliminar
       ) {
         return;
@@ -1290,6 +1338,10 @@ export function MaterialesPage() {
 
 
   const abrirImportacionFiveMf = () => {
+    if (!puedeImportarMateriales) {
+      return;
+    }
+
     setArchivoFiveMf(null);
     setResultadoFiveMf(null);
     setErrorFormulario("");
@@ -1319,6 +1371,14 @@ export function MaterialesPage() {
       event: FormEvent<HTMLFormElement>
     ) => {
       event.preventDefault();
+
+      if (!puedeImportarMateriales) {
+        setErrorFormulario(
+          "No tienes permiso para importar 5MF."
+        );
+
+        return;
+      }
 
       if (!archivoFiveMf) {
         setErrorFormulario(
@@ -1365,6 +1425,9 @@ export function MaterialesPage() {
       proyecto:
         "RIV" | "WS" | "DT"
     ) => {
+      if (!puedeImportarMateriales) {
+        return;
+      }
       try {
         setDescargandoBomList(
           proyecto
@@ -1399,10 +1462,15 @@ export function MaterialesPage() {
       }
     };
 
-  
+
 
 
   const abrirImportacionBom = () => {
+
+    if (!puedeImportarMateriales) {
+      return;
+    }
+
     setArchivoBom(null);
     setResultadoImportacion(null);
     setErrorFormulario("");
@@ -1426,6 +1494,14 @@ export function MaterialesPage() {
     event: FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
+
+    if (!puedeImportarMateriales) {
+      setErrorFormulario(
+        "No tienes permiso para importar BOM."
+      );
+
+      return;
+    }
 
     if (!archivoBom) {
       setErrorFormulario(
@@ -1471,12 +1547,15 @@ export function MaterialesPage() {
 
   // Descarga el Excel con todos los codigos QR.
   const exportarCodigosCsv = async () => {
+    if (!puedeAdministrarMateriales) {
+      return;
+    }
     try {
       setErrorCarga("");
       setMensajeExito("");
 
       const token =
-        localStorage.getItem("token");
+        obtenerToken();
 
       const respuesta =
         await fetch(
@@ -1507,7 +1586,7 @@ export function MaterialesPage() {
 
       if (archivo.size === 0) {
         throw new Error(
-          "El archivo Excel generado esta vaci­o."
+          "El archivo Excel generado está vacío."
         );
       }
 
@@ -1562,7 +1641,7 @@ export function MaterialesPage() {
 
 
   return (
-    <Layout>
+    <AppLayout>
 
 
       <div style={pageContainerStyle}>
@@ -1573,44 +1652,56 @@ export function MaterialesPage() {
                 Materiales
               </h1>
               <br />
-              {esAdministrador && (
-                <div style={headerActionsStyle}>
-                  <div style={importActionsStyle}>
-                    <button
-                      type="button"
-                      onClick={abrirImportacionFiveMf}
-                      style={importButtonStyle}
-                    >
-                      Importar 5MF
-                    </button>
-                    <button
-                      type="button"
-                      onClick={abrirImportacionBom}
-                      style={importButtonStyle}
-                    >
-                      Importar BOM
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMostrarBomList(true);
-                      }}
-                      style={importButtonStyle}
-                    >
-                      Generar BOM List
-                    </button>
+              {(
+                puedeImportarMateriales ||
+                puedeAdministrarMateriales
+              ) && (
+                  <div style={headerActionsStyle}>
+                    {puedeImportarMateriales && (
+                      <div style={importActionsStyle}>
+                        <button
+                          type="button"
+                          onClick={
+                            abrirImportacionFiveMf
+                          }
+                          style={importButtonStyle}
+                        >
+                          Importar 5MF
+                        </button>
 
+                        <button
+                          type="button"
+                          onClick={
+                            abrirImportacionBom
+                          }
+                          style={importButtonStyle}
+                        >
+                          Importar BOM
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMostrarBomList(true);
+                          }}
+                          style={importButtonStyle}
+                        >
+                          Generar BOM List
+                        </button>
+                      </div>
+                    )}
+
+                    {puedeAdministrarMateriales && (
+                      <button
+                        type="button"
+                        onClick={abrirNuevoMaterial}
+                        style={primaryButtonStyle}
+                      >
+                        + Nuevo material
+                      </button>
+                    )}
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={abrirNuevoMaterial}
-                    style={primaryButtonStyle}
-                  >
-                    + Nuevo material
-                  </button>
-                </div>
-              )}
+                )}
 
 
 
@@ -1910,7 +2001,7 @@ export function MaterialesPage() {
                       Estado
                     </th>
 
-                    {esAdministrador && (
+                    {puedeAdministrarMateriales && (
                       <th
                         style={{
                           ...thStyle,
@@ -2068,7 +2159,7 @@ export function MaterialesPage() {
                         <button
                           type="button"
                           disabled={
-                            !esAdministrador
+                            !puedeAdministrarMateriales
                           }
                           onClick={(event) => {
                             event.stopPropagation();
@@ -2093,7 +2184,7 @@ export function MaterialesPage() {
 
 
                       </td>
-                      {esAdministrador && (
+                      {puedeAdministrarMateriales && (
                         <td
                           style={{
                             ...tdStyle,
@@ -2286,7 +2377,7 @@ export function MaterialesPage() {
                 Estaciones del material
               </h3>
 
-              {esAdministrador && (
+              {puedeAdministrarMateriales && (
                 <button
                   type="button"
                   onClick={abrirAgregarEstacion}
@@ -2343,7 +2434,7 @@ export function MaterialesPage() {
                           </div>
                         </div>
 
-                        {esAdministrador && (
+                        {puedeAdministrarMateriales && (
                           <button
                             type="button"
                             onClick={() => {
@@ -2596,7 +2687,7 @@ export function MaterialesPage() {
       )}
 
       {mostrarFormulario &&
-        esAdministrador && (
+        puedeAdministrarMateriales && (
           <div style={modalOverlayStyle}>
             <section style={modalStyle}>
               <div style={modalHeaderStyle}>
@@ -3004,103 +3095,104 @@ export function MaterialesPage() {
             </section>
           </div>
         )}
-      {mostrarBomList && (
-        <div style={modalOverlayStyle}>
-          <section
-            style={{
-              ...modalStyle,
-              maxWidth: "500px",
-            }}
-          >
-            <div style={modalHeaderStyle}>
-              <div>
-                <h2 style={modalTitleStyle}>
-                  Generar BOM List
-                </h2>
+      {mostrarBomList &&
+        puedeImportarMateriales && (
+          <div style={modalOverlayStyle}>
+            <section
+              style={{
+                ...modalStyle,
+                maxWidth: "500px",
+              }}
+            >
+              <div style={modalHeaderStyle}>
+                <div>
+                  <h2 style={modalTitleStyle}>
+                    Generar BOM List
+                  </h2>
 
-                <p style={modalDescriptionStyle}>
-                  Selecciona el proyecto que deseas exportar.
-                </p>
+                  <p style={modalDescriptionStyle}>
+                    Selecciona el proyecto que deseas exportar.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!descargandoBomList) {
+                      setMostrarBomList(false);
+                    }
+                  }}
+                  disabled={
+                    descargandoBomList !== null
+                  }
+                  aria-label="Cerrar"
+                  style={closeButtonStyle}
+                >
+                  i—
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (!descargandoBomList) {
-                    setMostrarBomList(false);
-                  }
-                }}
-                disabled={
-                  descargandoBomList !== null
-                }
-                aria-label="Cerrar"
-                style={closeButtonStyle}
-              >
-                i—
-              </button>
-            </div>
+              <div style={bomListOptionsStyle}>
+                {(
+                  [
+                    "RIV",
+                    "WS",
+                    "DT",
+                  ] as const
+                ).map((proyecto) => (
+                  <button
+                    key={proyecto}
+                    type="button"
+                    disabled={
+                      descargandoBomList !== null
+                    }
+                    onClick={async () => {
+                      await manejarDescargaBomList(
+                        proyecto
+                      );
 
-            <div style={bomListOptionsStyle}>
-              {(
-                [
-                  "RIV",
-                  "WS",
-                  "DT",
-                ] as const
-              ).map((proyecto) => (
+                      setMostrarBomList(false);
+                    }}
+                    style={{
+                      ...bomListProjectButtonStyle,
+
+                      opacity:
+                        descargandoBomList !== null
+                          ? 0.65
+                          : 1,
+
+                      cursor:
+                        descargandoBomList !== null
+                          ? "not-allowed"
+                          : "pointer",
+                    }}
+                  >
+                    {descargandoBomList === proyecto
+                      ? `Generando ${proyecto}...`
+                      : `BOM List ${proyecto}`}
+                  </button>
+                ))}
+              </div>
+
+              <div style={modalActionsStyle}>
                 <button
-                  key={proyecto}
                   type="button"
                   disabled={
                     descargandoBomList !== null
                   }
-                  onClick={async () => {
-                    await manejarDescargaBomList(
-                      proyecto
-                    );
-
+                  onClick={() => {
                     setMostrarBomList(false);
                   }}
-                  style={{
-                    ...bomListProjectButtonStyle,
-
-                    opacity:
-                      descargandoBomList !== null
-                        ? 0.65
-                        : 1,
-
-                    cursor:
-                      descargandoBomList !== null
-                        ? "not-allowed"
-                        : "pointer",
-                  }}
+                  style={secondaryButtonStyle}
                 >
-                  {descargandoBomList === proyecto
-                    ? `Generando ${proyecto}...`
-                    : `BOM List ${proyecto}`}
+                  Cancelar
                 </button>
-              ))}
-            </div>
-
-            <div style={modalActionsStyle}>
-              <button
-                type="button"
-                disabled={
-                  descargandoBomList !== null
-                }
-                onClick={() => {
-                  setMostrarBomList(false);
-                }}
-                style={secondaryButtonStyle}
-              >
-                Cancelar
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+              </div>
+            </section>
+          </div>
+        )}
       {mostrarImportacionFiveMf &&
-        esAdministrador && (
+        puedeImportarMateriales && (
           <div style={modalOverlayStyle}>
             <section style={modalStyle}>
               <div style={modalHeaderStyle}>
@@ -3272,7 +3364,7 @@ export function MaterialesPage() {
           </div>
         )}
       {mostrarImportacionBom &&
-        esAdministrador && (
+        puedeImportarMateriales && (
           <div style={modalOverlayStyle}>
             <section style={modalStyle}>
               <div style={modalHeaderStyle}>
@@ -3634,12 +3726,9 @@ export function MaterialesPage() {
             </section>
           </div>
         )}
-
-
-
-
       {mostrarConfirmacionEliminar &&
-        materialAEliminar && (
+        materialAEliminar &&
+        puedeAdministrarMateriales && (
           <div style={modalOverlayStyle}>
             <section
               style={{
@@ -3649,7 +3738,7 @@ export function MaterialesPage() {
               }}
             >
               <div style={warningCircleStyle}>
-                i—
+                ×
               </div>
 
               <h2 style={modalTitleStyle}>
@@ -3661,7 +3750,7 @@ export function MaterialesPage() {
                   modalDescriptionStyle
                 }
               >
-                Â¿Estas seguro de eliminar
+                ¿Estas seguro de eliminar
                 el material{" "}
                 <strong>
                   {
@@ -3724,7 +3813,7 @@ export function MaterialesPage() {
             </section>
           </div>
         )}
-    </Layout>
+    </AppLayout>
   );
 }
 

@@ -215,7 +215,7 @@ export const menuButtonStyle = {
 };
 
 export const mobileOverlayStyle = {
-  position: "fixed" as  const,
+  position: "fixed" as const,
   inset: 0,
   zIndex: 2990,
   padding: 0,

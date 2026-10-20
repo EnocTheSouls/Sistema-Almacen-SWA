@@ -1,8 +1,16 @@
+import {
+  ROLES_ADMIN,
+  ROLES_BITACORA,
+  ROLES_INICIO,
+  ROLES_MATERIALES,
+  ROLES_PROYECTOS,
+  ROLES_SURTIDO_MRP,
+} from "../../auth/config/roles.config";
+
 export interface NavigationItem {
   etiqueta: string;
   ruta: string;
-  rolesPermitidos?: string[];
-  rolesExcluidos?: string[];
+  rolesPermitidos?: readonly string[];
 }
 
 export const navigationItems:
@@ -10,28 +18,20 @@ export const navigationItems:
   {
     etiqueta: "Inicio",
     ruta: "/dashboard",
-    rolesPermitidos: [
-      "ADMIN",
-      "ADMINISTRADOR",
-      "SUPERVISOR",
-    ],
+    rolesPermitidos:
+      ROLES_INICIO,
   },
   {
     etiqueta: "Usuarios",
     ruta: "/usuarios",
-    rolesPermitidos: [
-      "ADMIN",
-      "ADMINISTRADOR",
-    ],
+    rolesPermitidos:
+      ROLES_ADMIN,
   },
   {
     etiqueta: "Proyectos",
     ruta: "/proyectos",
-    rolesPermitidos: [
-      "ADMIN",
-      "ADMINISTRADOR",
-      "SUPERVISOR",
-    ],
+    rolesPermitidos:
+      ROLES_PROYECTOS,
   },
   {
     etiqueta: "Requisiciones",
@@ -40,45 +40,27 @@ export const navigationItems:
   {
     etiqueta: "Materiales",
     ruta: "/materiales",
-    rolesExcluidos: [
-      "PRODUCCION",
-    ],
+    rolesPermitidos:
+      ROLES_MATERIALES,
   },
   {
     etiqueta: "Plan Surtido MRP",
     ruta: "/surtido-mrp",
-    rolesPermitidos: [
-      "ADMIN",
-      "ADMINISTRADOR",
-      "SUPERVISOR",
-      "SURTIDOR",
-    ],
+    rolesPermitidos:
+      ROLES_SURTIDO_MRP,
   },
   {
     etiqueta: "Bitácora",
     ruta: "/kardex",
-    rolesPermitidos: [
-      "ADMIN",
-      "ADMINISTRADOR",
-      "SUPERVISOR",
-    ],
+    rolesPermitidos:
+      ROLES_BITACORA,
   },
 ];
 
-// Indica si una opción puede mostrarse
-// para el rol autenticado.
 export function puedeVerOpcion(
   opcion: NavigationItem,
   rol: string
 ) {
-  if (
-    opcion.rolesExcluidos?.includes(
-      rol
-    )
-  ) {
-    return false;
-  }
-
   if (
     opcion.rolesPermitidos &&
     !opcion.rolesPermitidos.includes(

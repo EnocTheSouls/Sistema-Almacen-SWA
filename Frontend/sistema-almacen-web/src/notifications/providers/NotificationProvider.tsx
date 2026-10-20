@@ -1,5 +1,6 @@
 import sonidoNuevaSolicitud
-  from "../sounds/nueva-solicitud.mp3";
+  from "../../sounds/nueva-solicitud.mp3";
+
 import {
   useEffect,
   useMemo,
@@ -9,7 +10,7 @@ import {
 
 import {
   NotificationContext,
-} from "./notificationContext";
+} from "../context/NotificationContext";
 
 import type {
   ReactNode,
@@ -21,22 +22,20 @@ import type {
 
 import {
   obtenerToken,
-} from "../auth/authService";
+} from "../../auth/authService";
 
 import {
   obtenerUsuarioActual,
-} from "../auth/userSession";
+} from "../../auth/userSession";
 
 import {
   crearConexionNotificaciones,
   iniciarConexion,
-} from "../services/notificacionService";
+} from "../../services/notificacionService";
 
 import type {
   SolicitudNotificacion,
-} from "../services/notificacionService";
-
-
+} from "../../services/notificacionService";
 interface NotificationProviderProps {
   children: ReactNode;
 }
