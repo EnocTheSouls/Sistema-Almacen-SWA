@@ -38,13 +38,6 @@ export function EncabezadoSurtidoMrp({
             </div>
 
             <div style={headerActionsStyle}>
-                <button
-                    type="button"
-                    onClick={onImportarPics}
-                    style={importKitsButtonStyle}
-                >
-                    Importar PICS
-                </button>
 
                 {puedeImportarMrp && (
                     <button
@@ -70,6 +63,14 @@ export function EncabezadoSurtidoMrp({
                             : "Importar MRP"}
                     </button>
                 )}
+                <button
+                    type="button"
+                    onClick={onImportarPics}
+                    style={importKitsButtonStyle}
+                >
+                    Importar PICS
+                </button>
+
             </div>
         </header>
     );
