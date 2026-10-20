@@ -1,4 +1,4 @@
-import {
+﻿import {
   useEffect,
   useMemo,
   useState,
@@ -6,7 +6,7 @@ import {
 
 import axios from "axios";
 
-import { Layout } from "../components/Layout";
+import { Layout } from "../layouts/app-layout/AppLayout";
 
 import {
   NuevaSolicitudModal,
@@ -118,7 +118,7 @@ export function SolicitudesPage() {
     setFiltroEstado,
   ] = useState("Todos");
 
-  // Detecta la vista móvil para ajustar la página.
+  // Detecta la vista movil para ajustar la pagina.
   const [
     modoMovil,
     setModoMovil,
@@ -305,7 +305,7 @@ export function SolicitudesPage() {
       filtroEstado,
     ]);
   // Obtiene todas las solicitudes pendientes y parciales,
-  // ordenadas desde la más antigua hasta la más reciente.
+  // ordenadas desde la mas antigua hasta la mas reciente.
   const peticionesActivas = useMemo(() => {
     return [...solicitudes]
       .filter((solicitud) => {
@@ -359,7 +359,7 @@ export function SolicitudesPage() {
     setMostrarNuevaSolicitud(false);
 
     setMensajeExito(
-      `La solicitud #${solicitud.idSolicitud} se registró correctamente con estado ${solicitud.nombreEstado}.`
+      `La solicitud #${solicitud.idSolicitud} se registro correctamente con estado ${solicitud.nombreEstado}.`
     );
   };
 
@@ -377,7 +377,7 @@ export function SolicitudesPage() {
     );
   };
 
-  // Actualiza la solicitud en la tabla después de cambiar su estado.
+  // Actualiza la solicitud en la tabla despues de cambiar su estado.
   const manejarSolicitudActualizada = (
     solicitudActualizada: Solicitud,
     mensaje: string
@@ -594,3 +594,4 @@ function obtenerMensajeError(
 
   return mensajePredeterminado;
 }
+

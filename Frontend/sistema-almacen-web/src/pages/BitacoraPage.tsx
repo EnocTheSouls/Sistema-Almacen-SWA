@@ -1,12 +1,12 @@
-import { Layout } from "../components/Layout";
+﻿import { Layout } from "../layouts/app-layout/AppLayout";
 
 export function BitacoraPage() {
   return (
     <Layout>
-      <h1>Bitácora</h1>
+      <h1>Bitacora</h1>
 
       <p>
-        Historial de movimientos del almacén.
+        Historial de movimientos del almacen.
       </p>
     </Layout>
   );

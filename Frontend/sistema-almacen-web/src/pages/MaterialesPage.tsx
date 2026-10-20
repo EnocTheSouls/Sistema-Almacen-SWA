@@ -1,4 +1,4 @@
-import Barcode from "react-barcode";
+﻿import Barcode from "react-barcode";
 
 import {
     useEffect,
@@ -12,7 +12,7 @@ import type {
 
 import axios from "axios";
 
-import { Layout } from "../components/Layout";
+import { Layout } from "../layouts/app-layout/AppLayout";
 
 import {
   obtenerUsuarioActual,
@@ -586,7 +586,7 @@ export function MaterialesPage() {
                     !filtroEstacion ||
                     (
                       filtroEstacion ===
-                        "SIN ESTACIÓN"
+                        "SIN ESTACION"
                         ? relacion.idEstacion === null
                         : relacion.estacion ===
                         filtroEstacion
@@ -724,7 +724,7 @@ export function MaterialesPage() {
   };
 
   // Abre el selector para agregar
-  // una estación al material.
+  // una estacion al material.
   const abrirAgregarEstacion = async () => {
     try {
       setMostrarAgregarEstacion(true);
@@ -758,7 +758,7 @@ export function MaterialesPage() {
     }
   };
 
-  // Relaciona la estación seleccionada.
+  // Relaciona la estacion seleccionada.
   const guardarEstacionMaterial = async (
     event: FormEvent<HTMLFormElement>
   ) => {
@@ -770,7 +770,7 @@ export function MaterialesPage() {
 
     if (idEstacionNueva <= 0) {
       setErrorCambioEstacion(
-        "Selecciona una estación."
+        "Selecciona una estacion."
       );
 
       return;
@@ -809,7 +809,7 @@ export function MaterialesPage() {
       setErrorCambioEstacion(
         obtenerMensajeError(
           error,
-          "No se pudo relacionar la estación."
+          "No se pudo relacionar la estacion."
         )
       );
     } finally {
@@ -817,7 +817,7 @@ export function MaterialesPage() {
     }
   };
 
-  // Quita una estación del material.
+  // Quita una estacion del material.
   const quitarEstacionMaterial = async (
     relacion: MaterialEstacionRelacion
   ) => {
@@ -827,7 +827,7 @@ export function MaterialesPage() {
 
     const continuar =
       window.confirm(
-        `¿Quitar la estación "${relacion.estacion}" del material?`
+        `Â¿Quitar la estacion "${relacion.estacion}" del material?`
       );
 
     if (!continuar) {
@@ -853,13 +853,13 @@ export function MaterialesPage() {
       );
 
       setMensajeExito(
-        `La estación "${relacion.estacion}" fue retirada del material.`
+        `La estacion "${relacion.estacion}" fue retirada del material.`
       );
     } catch (error) {
       setErrorRelaciones(
         obtenerMensajeError(
           error,
-          "No se pudo quitar la estación."
+          "No se pudo quitar la estacion."
         )
       );
     } finally {
@@ -975,7 +975,7 @@ export function MaterialesPage() {
 
     if (!numeroParte) {
       setErrorFormulario(
-        "El número de parte es obligatorio."
+        "El numero de parte es obligatorio."
       );
 
       return;
@@ -983,7 +983,7 @@ export function MaterialesPage() {
 
     if (numeroParte.length > 100) {
       setErrorFormulario(
-        "El número de parte no puede exceder 100 caracteres."
+        "El numero de parte no puede exceder 100 caracteres."
       );
 
       return;
@@ -991,7 +991,7 @@ export function MaterialesPage() {
 
     if (!descripcion) {
       setErrorFormulario(
-        "La descripción es obligatoria."
+        "La descripcion es obligatoria."
       );
 
       return;
@@ -999,7 +999,7 @@ export function MaterialesPage() {
 
     if (descripcion.length > 255) {
       setErrorFormulario(
-        "La descripción no puede exceder 255 caracteres."
+        "La descripcion no puede exceder 255 caracteres."
       );
 
       return;
@@ -1014,7 +1014,7 @@ export function MaterialesPage() {
       ].includes(genericCode)
     ) {
       setErrorFormulario(
-        "Selecciona un Generic Code válido."
+        "Selecciona un Generic Code valido."
       );
 
       return;
@@ -1035,7 +1035,7 @@ export function MaterialesPage() {
       )
     ) {
       setErrorFormulario(
-        "El STD Pack debe ser un número mayor que cero."
+        "El STD Pack debe ser un numero mayor que cero."
       );
 
       return;
@@ -1110,7 +1110,7 @@ export function MaterialesPage() {
         );
 
         setMensajeExito(
-          `El material "${materialActualizado.numeroParteMaterial}" se actualizó correctamente.`
+          `El material "${materialActualizado.numeroParteMaterial}" se actualizo correctamente.`
         );
       } else {
         const materialCreado =
@@ -1126,7 +1126,7 @@ export function MaterialesPage() {
         );
 
         setMensajeExito(
-          `El material "${materialCreado.numeroParteMaterial}" se registró correctamente.`
+          `El material "${materialCreado.numeroParteMaterial}" se registro correctamente.`
         );
       }
 
@@ -1378,11 +1378,11 @@ export function MaterialesPage() {
         );
 
         setMensajeExito(
-          `BOM_LIST_${proyecto}.csv se generó correctamente.`
+          `BOM_LIST_${proyecto}.csv se genero correctamente.`
         );
       } catch (error) {
         console.error(
-          "No se descargó el BOM List:",
+          "No se descargo el BOM List:",
           error
         );
 
@@ -1465,11 +1465,11 @@ export function MaterialesPage() {
 
   const mostrarAvisoEscaneo = () => {
     window.alert(
-      "La función para escanear el material se habilitará en una siguiente etapa."
+      "La funcion para escanear el material se habilitara en una siguiente etapa."
     );
   };
 
-  // Descarga el Excel con todos los códigos QR.
+  // Descarga el Excel con todos los codigos QR.
   const exportarCodigosCsv = async () => {
     try {
       setErrorCarga("");
@@ -1498,7 +1498,7 @@ export function MaterialesPage() {
 
         throw new Error(
           contenido ||
-          `No fue posible generar el Excel. Código ${respuesta.status}.`
+          `No fue posible generar el Excel. Codigo ${respuesta.status}.`
         );
       }
 
@@ -1507,7 +1507,7 @@ export function MaterialesPage() {
 
       if (archivo.size === 0) {
         throw new Error(
-          "El archivo Excel generado está vacío."
+          "El archivo Excel generado esta vaci­o."
         );
       }
 
@@ -1543,18 +1543,18 @@ export function MaterialesPage() {
       }, 1000);
 
       setMensajeExito(
-        "El Excel con los códigos de QR se generó correctamente."
+        "El Excel con los codigos de QR se genero correctamente."
       );
     } catch (error) {
       console.error(
-        "Error al exportar códigos QR:",
+        "Error al exportar codigos QR:",
         error
       );
 
       setErrorCarga(
         error instanceof Error
           ? error.message
-          : "No fue posible exportar los códigos de QR."
+          : "No fue posible exportar los codigos de QR."
       );
     }
   };
@@ -1648,7 +1648,7 @@ export function MaterialesPage() {
                     event.target.value
                   );
                 }}
-                placeholder="Número de parte o descripción"
+                placeholder="Numero de parte o descripcion"
                 style={inputStyle}
               />
             </div>
@@ -1765,7 +1765,7 @@ export function MaterialesPage() {
                 htmlFor="filtroEstacion"
                 style={labelStyle}
               >
-                Estación
+                Estacion
               </label>
 
               <select
@@ -1782,8 +1782,8 @@ export function MaterialesPage() {
                   Todas las estaciones
                 </option>
 
-                <option value="SIN ESTACIÓN">
-                  Sin estación
+                <option value="SIN ESTACION">
+                  Sin estacion
                 </option>
 
                 {estacionesDisponibles.map(
@@ -1845,7 +1845,7 @@ export function MaterialesPage() {
 
           <div style={resultsHeaderStyle}>
             <h2 style={sectionTitleStyle}>
-              Catálogo de materiales
+              Catalogo de materiales
             </h2>
             <span style={counterStyle}>
               Mostrando{" "}
@@ -1879,15 +1879,15 @@ export function MaterialesPage() {
                         minWidth: "60px",
                       }}
                     >
-                      N.º
+                      N.Oº
                     </th>
 
                     <th style={thStyle}>
-                      Número de parte
+                      Numero de parte
                     </th>
 
                     <th style={thStyle}>
-                      Descripción
+                      Descripcion
                     </th>
 
                     <th style={thStyle}>
@@ -1934,8 +1934,8 @@ export function MaterialesPage() {
                             type="button"
                             onClick={exportarCodigosCsv}
                             disabled={materiales.length === 0}
-                            title="Exportar todos los códigos QR"
-                            aria-label="Exportar todos los códigos QR"
+                            title="Exportar todos los codigos QR"
+                            aria-label="Exportar todos los codigos QR"
                             style={{
                               position: "absolute",
                               right: 0,
@@ -2168,7 +2168,7 @@ export function MaterialesPage() {
           </button>
 
           <span style={paginationInfoStyle}>
-            Página {paginaActual} de{" "}
+            Pagina {paginaActual} de{" "}
             {totalPaginas}
           </span>
 
@@ -2219,7 +2219,7 @@ export function MaterialesPage() {
                 </h2>
 
                 <p style={modalDescriptionStyle}>
-                  Información general y estaciones
+                  Informacion general y estaciones
                   relacionadas.
                 </p>
               </div>
@@ -2234,14 +2234,14 @@ export function MaterialesPage() {
                 aria-label="Cerrar"
                 style={closeButtonStyle}
               >
-                ×
+                i—
               </button>
             </div>
 
             <div style={materialDetailGridStyle}>
               <div style={materialDetailItemStyle}>
                 <span style={materialDetailLabelStyle}>
-                  Número de parte
+                  Numero de parte
                 </span>
 
                 <strong>
@@ -2251,7 +2251,7 @@ export function MaterialesPage() {
 
               <div style={materialDetailItemStyle}>
                 <span style={materialDetailLabelStyle}>
-                  Descripción
+                  Descripcion
                 </span>
 
                 <strong>
@@ -2296,7 +2296,7 @@ export function MaterialesPage() {
                   }
                   style={primaryButtonStyle}
                 >
-                  + Agregar estación
+                  + Agregar estacion
                 </button>
               )}
             </div>
@@ -2375,7 +2375,7 @@ export function MaterialesPage() {
                     htmlFor="idEstacionMaterial"
                     style={labelStyle}
                   >
-                    Nueva estación
+                    Nueva estacion
                   </label>
 
                   <select
@@ -2401,7 +2401,7 @@ export function MaterialesPage() {
                     style={inputStyle}
                   >
                     <option value="">
-                      Selecciona una estación
+                      Selecciona una estacion
                     </option>
 
                     {estacionesDisponiblesRelacion.map(
@@ -2465,7 +2465,7 @@ export function MaterialesPage() {
                   >
                     {guardandoEstacion
                       ? "Guardando..."
-                      : "Agregar estación"}
+                      : "Agregar estacion"}
                   </button>
                 </div>
               </form>
@@ -2500,7 +2500,7 @@ export function MaterialesPage() {
                 </h2>
 
                 <p style={modalDescriptionStyle}>
-                  Vista previa del código escaneable.
+                  Vista previa del codigo escaneable.
                 </p>
               </div>
 
@@ -2512,7 +2512,7 @@ export function MaterialesPage() {
                 aria-label="Cerrar etiqueta"
                 style={closeButtonStyle}
               >
-                ×
+                i—
               </button>
             </div>
 
@@ -2627,7 +2627,7 @@ export function MaterialesPage() {
                   aria-label="Cerrar"
                   style={closeButtonStyle}
                 >
-                  ×
+                  i—
                 </button>
               </div>
 
@@ -2646,7 +2646,7 @@ export function MaterialesPage() {
                       htmlFor="numeroParte"
                       style={labelStyle}
                     >
-                      Número de parte *
+                      Numero de parte *
                     </label>
 
                     <input
@@ -2684,7 +2684,7 @@ export function MaterialesPage() {
                       htmlFor="descripcion"
                       style={labelStyle}
                     >
-                      Descripción *
+                      Descripcion *
                     </label>
 
                     <textarea
@@ -2706,7 +2706,7 @@ export function MaterialesPage() {
                       }}
                       maxLength={255}
                       disabled={guardando}
-                      placeholder="Descripción del material"
+                      placeholder="Descripcion del material"
                       style={textareaStyle}
                     />
 
@@ -3036,7 +3036,7 @@ export function MaterialesPage() {
                 aria-label="Cerrar"
                 style={closeButtonStyle}
               >
-                ×
+                i—
               </button>
             </div>
 
@@ -3121,7 +3121,7 @@ export function MaterialesPage() {
                   aria-label="Cerrar"
                   style={closeButtonStyle}
                 >
-                  ×
+                  i—
                 </button>
               </div>
 
@@ -3293,7 +3293,7 @@ export function MaterialesPage() {
                   aria-label="Cerrar"
                   style={closeButtonStyle}
                 >
-                  ×
+                  i—
                 </button>
               </div>
 
@@ -3335,7 +3335,7 @@ export function MaterialesPage() {
                     />
 
                     <small style={helpTextStyle}>
-                      Solo archivos con extensión
+                      Solo archivos con extension
                       .xlsx
                     </small>
                   </div>
@@ -3363,7 +3363,7 @@ export function MaterialesPage() {
                         importResultTitleStyle
                       }
                     >
-                      Resultado de la importación
+                      Resultado de la importacion
                     </h3>
 
                     <div
@@ -3649,7 +3649,7 @@ export function MaterialesPage() {
               }}
             >
               <div style={warningCircleStyle}>
-                ×
+                i—
               </div>
 
               <h2 style={modalTitleStyle}>
@@ -3661,7 +3661,7 @@ export function MaterialesPage() {
                   modalDescriptionStyle
                 }
               >
-                ¿Estás seguro de eliminar
+                Â¿Estas seguro de eliminar
                 el material{" "}
                 <strong>
                   {
@@ -3673,10 +3673,10 @@ export function MaterialesPage() {
               </p>
 
               <p style={warningTextStyle}>
-                Solo podrá eliminarse si no
+                Solo podra eliminarse si no
                 tiene inventario, historial,
                 movimientos o BOM relacionados.
-                En caso contrario, deberás
+                En caso contrario, deberas
                 marcarlo como inactivo.
               </p>
 

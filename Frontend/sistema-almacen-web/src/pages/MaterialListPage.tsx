@@ -1,5 +1,5 @@
-import { useNavigate } from "react-router-dom";
-import { Layout } from "../components/Layout";
+﻿import { useNavigate } from "react-router-dom";
+import { Layout } from "../layouts/app-layout/AppLayout";
 
 export function MaterialListPage() {
   const navigate = useNavigate();
@@ -52,8 +52,8 @@ export function MaterialListPage() {
         <thead>
           <tr>
             <th>Material</th>
-            <th>Descripción</th>
-            <th>Ubicación</th>
+            <th>Descripcion</th>
+            <th>Ubicacion</th>
             <th>Stock</th>
             <th>Estado</th>
           </tr>

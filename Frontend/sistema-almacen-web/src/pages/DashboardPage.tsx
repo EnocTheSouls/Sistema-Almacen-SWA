@@ -1,4 +1,4 @@
-import {
+﻿import {
   useCallback,
   useEffect,
   useMemo,
@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 
-import { Layout } from "../components/Layout";
+import { Layout } from "../layouts/app-layout/AppLayout";
 
 import {
   EncabezadoDashboard,
@@ -142,7 +142,7 @@ export function DashboardPage() {
   const consultaEnProceso =
     useRef(false);
 
-  // Elemento que entrará en modo de monitoreo.
+  // Elemento que entrara en modo de monitoreo.
   const dashboardRef =
     useRef<HTMLElement | null>(
       null
@@ -219,7 +219,7 @@ export function DashboardPage() {
 
 
 
-  // Detecta pantallas móviles.
+  // Detecta pantallas moviles.
   const [
     modoMovil,
     setModoMovil,
@@ -238,7 +238,7 @@ export function DashboardPage() {
     async (
       mostrarIndicadorPrincipal = false
     ) => {
-      // No inicia otra consulta si todavía existe una activa.
+      // No inicia otra consulta si todavi­a existe una activa.
       if (consultaEnProceso.current) {
         return;
       }
@@ -253,7 +253,7 @@ export function DashboardPage() {
         }
 
         setErrorCarga("");
-        // Producción no consulta indicadores administrativos.
+        // Produccion no consulta indicadores administrativos.
         if (esProduccion) {
           const solicitudesData =
             await obtenerSolicitudes();
@@ -316,7 +316,7 @@ export function DashboardPage() {
   }, [cargarDatos]);
 
   // Recarga el Dashboard cuando SignalR
-  // informa que se creó una solicitud.
+  // informa que se creo una solicitud.
   useEffect(() => {
     const ultimaNotificacion =
       notificaciones[0];
@@ -356,7 +356,7 @@ export function DashboardPage() {
     cargarDatos,
   ]);
 
-  // Oculta el aviso visual después
+  // Oculta el aviso visual despues
   // de siete segundos.
   useEffect(() => {
     if (!mensajeExito) {
@@ -453,7 +453,7 @@ export function DashboardPage() {
     };
   }, []);
 
-  // Actualiza automáticamente el Dashboard.
+  // Actualiza automaticamente el Dashboard.
   useEffect(() => {
     if (
       !configuracion.actualizacionAutomatica
@@ -636,7 +636,7 @@ export function DashboardPage() {
     );
   };
 
-  // Actualiza la solicitud después de modificarla.
+  // Actualiza la solicitud despues de modificarla.
   const manejarSolicitudActualizada = (
     solicitudActualizada: Solicitud,
     mensaje: string
@@ -922,4 +922,5 @@ export function DashboardPage() {
     </Layout>
   );
 }
+
 

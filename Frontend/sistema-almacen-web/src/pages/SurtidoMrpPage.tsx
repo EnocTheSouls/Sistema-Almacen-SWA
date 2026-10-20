@@ -1,4 +1,4 @@
-import {
+﻿import {
     useEffect,
     useMemo,
     useRef,
@@ -15,7 +15,7 @@ import type {
 
 import {
     Layout,
-} from "../components/Layout";
+} from "../layouts/app-layout/AppLayout";
 
 import {
     obtenerFamiliasSurtidoMrp,
@@ -419,7 +419,7 @@ export function SurtidoMrpPage() {
     ] = useState("");
 
     // Importa el archivo MRP y actualiza
-    // automáticamente la semana disponible.
+    // automaticamente la semana disponible.
     const manejarArchivoMrp = async (
         archivo: File
     ) => {
@@ -439,7 +439,7 @@ export function SurtidoMrpPage() {
 
         if (extension !== "xlsx") {
             setErrorImportacionMrp(
-                "Selecciona un archivo Excel con extensión .xlsx."
+                "Selecciona un archivo Excel con extension .xlsx."
             );
 
             if (inputArchivoMrpRef.current) {
@@ -452,7 +452,7 @@ export function SurtidoMrpPage() {
 
         const confirmar =
             window.confirm(
-                `¿Importar el archivo ${archivo.name}?`
+                `Â¿Importar el archivo ${archivo.name}?`
             );
 
         if (!confirmar) {
@@ -485,7 +485,7 @@ export function SurtidoMrpPage() {
                 )} rechazados.`
             );
 
-            // Recupera las fechas del MRP recién importado.
+            // Recupera las fechas del MRP recien importado.
             const fechasActualizadas =
                 await obtenerFechasSurtidoMrp();
 
@@ -493,9 +493,9 @@ export function SurtidoMrpPage() {
                 fechasActualizadas
             );
 
-            // Conserva el día actual cuando está disponible.
-            // Si no existe, selecciona el primer día
-            // de la semana más reciente.
+            // Conserva el di­a actual cuando esta disponible.
+            // Si no existe, selecciona el primer di­a
+            // de la semana mas reciente.
             const fechaActual =
                 obtenerFechaActualLocal();
 
@@ -578,7 +578,7 @@ export function SurtidoMrpPage() {
         setErrorImportacionKits("");
         setMensajeImportacionKits("");
     };
-    // Envía el reporte PICSFR010 al backend.
+    // Envi­a el reporte PICSFR010 al backend.
     const ejecutarImportacionKits = async (
         event: FormEvent<HTMLFormElement>
     ) => {
@@ -611,7 +611,7 @@ export function SurtidoMrpPage() {
                 respuesta.mensaje
             );
 
-            // Actualiza las fechas después
+            // Actualiza las fechas despues
             // de importar el PICS nuevo.
             const fechasActualizadas =
                 await obtenerFechasSurtidoMrp();
@@ -669,7 +669,7 @@ export function SurtidoMrpPage() {
     };
 
     // Conserva los filtros al navegar
-    // entre páginas del sistema.
+    // entre paginas del sistema.
     useEffect(() => {
         const filtros:
             FiltrosGuardadosSurtidoMrp = {
@@ -726,7 +726,7 @@ export function SurtidoMrpPage() {
                                 obtenerFechaActualLocal();
 
                             // Conserva la fecha guardada
-                            // si todavía está disponible.
+                            // si todavi­a esta disponible.
                             if (
                                 fechaGuardada &&
                                 datos.includes(
@@ -736,8 +736,8 @@ export function SurtidoMrpPage() {
                                 return fechaGuardada;
                             }
 
-                            // En una sesión nueva selecciona
-                            // automáticamente la fecha de hoy.
+                            // En una sesion nueva selecciona
+                            // automaticamente la fecha de hoy.
                             if (
                                 datos.includes(
                                     fechaActual
@@ -746,7 +746,7 @@ export function SurtidoMrpPage() {
                                 return fechaActual;
                             }
 
-                            // Si hoy no está disponible,
+                            // Si hoy no esta disponible,
                             // selecciona la primera fecha.
                             return [...datos].sort()[0];
                         }
@@ -852,7 +852,7 @@ export function SurtidoMrpPage() {
         // En las vistas normales se requiere
         // fecha y proyecto seleccionados.
         //
-        // En No recibido, proyecto vacío
+        // En No recibido, proyecto vaci­o
         // significa Todos los proyectos.
         if (
             !fecha ||
@@ -997,8 +997,8 @@ export function SurtidoMrpPage() {
 
 
 
-    // Carga únicamente los seriales que PICS
-    // todavía marca como no recibidos.
+    // Carga unicamente los seriales que PICS
+    // todavi­a marca como no recibidos.
     useEffect(() => {
         if (
             estado !== "NO_RECIBIDO" ||
@@ -1057,7 +1057,7 @@ export function SurtidoMrpPage() {
         familia,
     ]);
     // Carga todos los kits PICS
-    // separados por número de serie.
+    // separados por numero de serie.
     useEffect(() => {
         if (
             recepcionPics !==
@@ -1185,7 +1185,7 @@ export function SurtidoMrpPage() {
 
 
 
-    // Regresa a la primera página
+    // Regresa a la primera pagina
     // cuando cambia la lista de kits.
     useEffect(() => {
         setPaginaKitsIndividuales(1);
@@ -1206,7 +1206,7 @@ export function SurtidoMrpPage() {
     ]);
 
     // Agrupa los kits no recibidos
-    // por número de material.
+    // por numero de material.
     const materialesNoRecibidos =
         useMemo<
             MaterialNoRecibidoAgrupado[]
@@ -1295,7 +1295,7 @@ export function SurtidoMrpPage() {
         ]);
 
     // Filtra materiales no recibidos
-    // por búsqueda y tipo.
+    // por busqueda y tipo.
     const materialesNoRecibidosFiltrados =
         useMemo(() => {
             const texto =
@@ -1425,7 +1425,7 @@ export function SurtidoMrpPage() {
 
         ]);
 
-    // Regresa a la primera página
+    // Regresa a la primera pagina
     // cuando cambia un filtro.
     useEffect(() => {
         setPagina(1);
@@ -2054,3 +2054,4 @@ export function SurtidoMrpPage() {
         </Layout>
     );
 }
+

@@ -1,4 +1,4 @@
-import { Layout } from "../components/Layout";
+﻿import { Layout } from "../layouts/app-layout/AppLayout";
 
 export function CreateMaterialPage() {
   return (
@@ -21,12 +21,12 @@ export function CreateMaterialPage() {
 
         <input
           type="text"
-          placeholder="Descripción"
+          placeholder="Descripcion"
         />
 
         <input
           type="text"
-          placeholder="Ubicación"
+          placeholder="Ubicacion"
         />
 
         <input
@@ -36,12 +36,12 @@ export function CreateMaterialPage() {
 
         <input
           type="number"
-          placeholder="Stock Mínimo"
+          placeholder="Stock Mi­nimo"
         />
 
         <input
           type="text"
-          placeholder="Código QR"
+          placeholder="Codigo QR"
         />
 
         <button type="submit">
@@ -51,3 +51,4 @@ export function CreateMaterialPage() {
     </Layout>
   );
 }
+

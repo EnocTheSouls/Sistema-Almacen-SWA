@@ -1,4 +1,4 @@
-
+﻿
 import {
   useEffect,
   useMemo,
@@ -11,7 +11,7 @@ import type {
 
 import axios from "axios";
 
-import { Layout } from "../components/Layout";
+import { Layout } from "../layouts/app-layout/AppLayout";
 
 import {
   FamiliaFormModal,
@@ -194,7 +194,7 @@ export function ProyectosPage() {
 
 
 
-  // Controla la importación que asigna
+  // Controla la importacion que asigna
   // materiales del BOM a estaciones existentes.
   const [
     mostrarAsignacionMateriales,
@@ -364,12 +364,12 @@ export function ProyectosPage() {
 
       } catch (error) {
         console.error(
-          "Error al cargar los catálogos de proyectos:",
+          "Error al cargar los catalogos de proyectos:",
           error
         );
 
         setErrorCarga(
-          "No se pudo cargar la información."
+          "No se pudo cargar la informacion."
         );
       } finally {
         setCargando(false);
@@ -392,7 +392,7 @@ export function ProyectosPage() {
     filtroFamilia,
   ]);
 
-  // Normaliza texto para búsquedas sin distinguir mayúsculas.
+  // Normaliza texto para busquedas sin distinguir mayusculas.
   const normalizarTexto = (
     valor: string | null | undefined
   ) => {
@@ -436,7 +436,7 @@ export function ProyectosPage() {
       filtroProyecto,
     ]);
 
-  // Proyectos que coinciden con la búsqueda y el estado.
+  // Proyectos que coinciden con la busqueda y el estado.
   const proyectosFiltrados =
     useMemo(() => {
       const texto =
@@ -775,7 +775,7 @@ export function ProyectosPage() {
 
     if (descripcionLimpia.length > 255) {
       setErrorFormulario(
-        "La descripción no puede exceder 255 caracteres."
+        "La descripcion no puede exceder 255 caracteres."
       );
 
       return;
@@ -816,7 +816,7 @@ export function ProyectosPage() {
         );
 
         setMensajeExito(
-          `La familia "${familiaActualizada.nombre}" se actualizó correctamente.`
+          `La familia "${familiaActualizada.nombre}" se actualizo correctamente.`
         );
       } else {
         const familiaCreada =
@@ -839,7 +839,7 @@ export function ProyectosPage() {
         );
 
         setMensajeExito(
-          `La familia "${familiaCreada.nombre}" se registró correctamente.`
+          `La familia "${familiaCreada.nombre}" se registro correctamente.`
         );
       }
 
@@ -859,7 +859,7 @@ export function ProyectosPage() {
       setGuardando(false);
     }
   };
-  // Abre el formulario con la información de la familia.
+  // Abre el formulario con la informacion de la familia.
   const abrirEdicionFamilia = (
     familia: Familia
   ) => {
@@ -930,7 +930,7 @@ export function ProyectosPage() {
     }
   };
 
-  // Abre la confirmación antes de eliminar.
+  // Abre la confirmacion antes de eliminar.
   const solicitarEliminacionFamilia = (
     familia: Familia
   ) => {
@@ -943,7 +943,7 @@ export function ProyectosPage() {
     );
   };
 
-  // Cierra la confirmación de eliminación.
+  // Cierra la confirmacion de eliminacion.
   const cancelarEliminacionFamilia = () => {
     if (guardando) {
       return;
@@ -1004,7 +1004,7 @@ export function ProyectosPage() {
 
 
 
-  // Abre la asignación de materiales a estaciones.
+  // Abre la asignacion de materiales a estaciones.
   const abrirAsignacionMateriales = () => {
     limpiarMensajes();
 
@@ -1021,7 +1021,7 @@ export function ProyectosPage() {
     );
   };
 
-  // Cierra la ventana de asignación.
+  // Cierra la ventana de asignacion.
   const cerrarAsignacionMateriales = () => {
     if (asignandoMateriales) {
       return;
@@ -1043,7 +1043,7 @@ export function ProyectosPage() {
   };
 
   // Importa el Excel que relaciona
-  // arnés, material y estación.
+  // arnes, material y estacion.
   const ejecutarAsignacionMateriales =
     async (
       event: FormEvent<HTMLFormElement>
@@ -1052,7 +1052,7 @@ export function ProyectosPage() {
 
       if (!archivoAsignacionMateriales) {
         setErrorFormulario(
-          "Selecciona el archivo de asignación de materiales."
+          "Selecciona el archivo de asignacion de materiales."
         );
 
         return;
@@ -1080,8 +1080,8 @@ export function ProyectosPage() {
           respuesta.mensaje
         );
 
-        // Actualiza la información visible
-        // después de realizar las relaciones.
+        // Actualiza la informacion visible
+        // despues de realizar las relaciones.
         await cargarCatalogosProyectos();
       } catch (error) {
         mostrarErrorBackend(
@@ -1143,7 +1143,7 @@ export function ProyectosPage() {
 
     if (!nombreLimpio) {
       setErrorFormulario(
-        "El nombre de la estación es obligatorio."
+        "El nombre de la estacion es obligatorio."
       );
 
       return;
@@ -1187,7 +1187,7 @@ export function ProyectosPage() {
         );
 
         setMensajeExito(
-          `La estación "${estacionActualizada.nombre}" se actualizó correctamente.`
+          `La estacion "${estacionActualizada.nombre}" se actualizo correctamente.`
         );
       } else {
         const estacionCreada =
@@ -1206,7 +1206,7 @@ export function ProyectosPage() {
         );
 
         setMensajeExito(
-          `La estación "${estacionCreada.nombre}" se registró correctamente.`
+          `La estacion "${estacionCreada.nombre}" se registro correctamente.`
         );
       }
 
@@ -1219,8 +1219,8 @@ export function ProyectosPage() {
       mostrarErrorBackend(
         error,
         estacionEnEdicion
-          ? "No se pudo actualizar la estación."
-          : "No se pudo registrar la estación."
+          ? "No se pudo actualizar la estacion."
+          : "No se pudo registrar la estacion."
       );
     } finally {
       setGuardando(false);
@@ -1276,13 +1276,13 @@ export function ProyectosPage() {
 
       setMensajeExito(
         nuevoEstado
-          ? `La estación "${estacion.nombre}" fue activada.`
-          : `La estación "${estacion.nombre}" fue marcada como inactiva.`
+          ? `La estacion "${estacion.nombre}" fue activada.`
+          : `La estacion "${estacion.nombre}" fue marcada como inactiva.`
       );
     } catch (error) {
       mostrarErrorBackend(
         error,
-        "No se pudo cambiar el estado de la estación."
+        "No se pudo cambiar el estado de la estacion."
       );
     } finally {
       setGuardando(false);
@@ -1339,7 +1339,7 @@ export function ProyectosPage() {
         );
 
         setMensajeExito(
-          `La estación "${estacionAEliminar.nombre}" fue eliminada.`
+          `La estacion "${estacionAEliminar.nombre}" fue eliminada.`
         );
 
         setEstacionAEliminar(null);
@@ -1350,7 +1350,7 @@ export function ProyectosPage() {
       } catch (error) {
         mostrarErrorBackend(
           error,
-          "No se pudo eliminar la estación del catálogo."
+          "No se pudo eliminar la estacion del catalogo."
         );
       } finally {
         setGuardando(false);
@@ -1425,7 +1425,7 @@ export function ProyectosPage() {
 
     if (descripcionLimpia.length > 255) {
       setErrorFormulario(
-        "La descripción no puede exceder 255 caracteres."
+        "La descripcion no puede exceder 255 caracteres."
       );
 
       return;
@@ -1460,7 +1460,7 @@ export function ProyectosPage() {
         );
 
         setMensajeExito(
-          `El proyecto "${proyectoActualizado.nombre}" se actualizó correctamente.`
+          `El proyecto "${proyectoActualizado.nombre}" se actualizo correctamente.`
         );
       } else {
         const proyectoCreado =
@@ -1478,7 +1478,7 @@ export function ProyectosPage() {
         );
 
         setMensajeExito(
-          `El proyecto "${proyectoCreado.nombre}" se registró correctamente.`
+          `El proyecto "${proyectoCreado.nombre}" se registro correctamente.`
         );
       }
 
@@ -1648,7 +1648,7 @@ export function ProyectosPage() {
 
   return (
     <Layout>
-      ¡<div className="proyectos-page">
+      <div className="proyectos-page">
         <section className="proyectos-card">
           <EncabezadoProyectos
             tabActiva={
@@ -2007,8 +2007,8 @@ export function ProyectosPage() {
         nombreRegistro={
           proyectoAEliminar?.nombre ?? ""
         }
-        descripcion="¿Estás seguro de que deseas eliminar el proyecto"
-        advertencia="Solo podrá eliminarse si no tiene familias ni estaciones asociadas."
+        descripcion="Â¿Estas seguro de que deseas eliminar el proyecto"
+        advertencia="Solo podra eliminarse si no tiene familias ni estaciones asociadas."
         guardando={
           guardando
         }
@@ -2032,8 +2032,8 @@ export function ProyectosPage() {
         nombreRegistro={
           familiaAEliminar?.nombre ?? ""
         }
-        descripcion="¿Estás seguro de que deseas eliminar la familia"
-        advertencia="Solo podrá eliminarse si no tiene estaciones, arneses ni solicitudes asociadas."
+        descripcion="Â¿Estas seguro de que deseas eliminar la familia"
+        advertencia="Solo podra eliminarse si no tiene estaciones, arneses ni solicitudes asociadas."
         guardando={
           guardando
         }
@@ -2053,12 +2053,12 @@ export function ProyectosPage() {
           mostrarConfirmacionEliminarEstacion &&
           estacionAEliminar !== null
         }
-        titulo="Eliminar estación"
+        titulo="Eliminar estacion"
         nombreRegistro={
           estacionAEliminar?.nombre ?? ""
         }
-        descripcion="¿Estás seguro de que deseas eliminar la estación"
-        advertencia="La estación se eliminará del catálogo."
+        descripcion="Â¿Estas seguro de que deseas eliminar la estacion"
+        advertencia="La estacion se eliminara del catalogo."
         guardando={
           guardando
         }
@@ -2075,5 +2075,6 @@ export function ProyectosPage() {
     </Layout >
   );
 }
+
 
 

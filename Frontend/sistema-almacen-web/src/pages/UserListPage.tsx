@@ -1,4 +1,4 @@
-import {
+﻿import {
   useEffect,
   useMemo,
   useState,
@@ -12,7 +12,7 @@ import {
 
 import {
   Layout,
-} from "../components/Layout";
+} from "../layouts/app-layout/AppLayout";
 
 import {
   obtenerUsuarioActual,
@@ -328,7 +328,7 @@ export function UserListPage() {
         setUsuarioEditando(null);
 
         setMensajeExito(
-          `El usuario ${actualizado.nombreUsuario} se actualizó correctamente.`
+          `El usuario ${actualizado.nombreUsuario} se actualizo correctamente.`
         );
       } catch (errorActualizacion) {
         console.error(
@@ -351,7 +351,7 @@ export function UserListPage() {
   ) => {
     const confirmar =
       window.confirm(
-        `¿Restablecer contraseña de ${usuario.nombreUsuario}?`
+        `Â¿Restablecer contraseña de ${usuario.nombreUsuario}?`
       );
 
     if (!confirmar) {
@@ -415,7 +415,7 @@ export function UserListPage() {
 
       const confirmar =
         window.confirm(
-          `¿Deseas ${accion} al usuario ${usuario.nombreUsuario}?`
+          `Â¿Deseas ${accion} al usuario ${usuario.nombreUsuario}?`
         );
 
       if (!confirmar) {
@@ -456,7 +456,7 @@ export function UserListPage() {
         );
 
         setMensajeExito(
-          `El usuario ${actualizado.nombreUsuario} quedó ${actualizado.activo
+          `El usuario ${actualizado.nombreUsuario} quedo ${actualizado.activo
             ? "activo"
             : "inactivo"
           }.`
@@ -485,7 +485,7 @@ export function UserListPage() {
           <header style={headerStyle}>
             <div>
               <h1 style={titleStyle}>
-                Administración de usuarios
+                Administracion de usuarios
               </h1>
 
               <p style={descriptionStyle}>
@@ -580,7 +580,7 @@ export function UserListPage() {
                 </option>
 
                 <option value="PRODUCCION">
-                  Producción
+                  Produccion
                 </option>
 
                 <option value="SURTIDOR">
@@ -771,7 +771,7 @@ export function UserListPage() {
                 }
                 style={closeButtonStyle}
               >
-                ×
+                i—
               </button>
             </header>
 
@@ -855,7 +855,7 @@ export function UserListPage() {
                   </option>
 
                   <option value={4}>
-                    Producción
+                    Produccion
                   </option>
 
                   <option value={47}>
@@ -943,7 +943,7 @@ function obtenerMensajeError(
     if (
       error.response?.status === 403
     ) {
-      return "No tienes permiso para realizar esta operación.";
+      return "No tienes permiso para realizar esta operacion.";
     }
   }
 

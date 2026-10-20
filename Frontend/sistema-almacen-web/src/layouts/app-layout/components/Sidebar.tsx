@@ -10,11 +10,16 @@ import {
 
 import {
   cerrarSesion,
-} from "../auth/authService";
+} from "../../../auth/authService";
 
 import {
   obtenerUsuarioActual,
-} from "../auth/userSession";
+} from "../../../auth/userSession";
+
+import {
+  navigationItems,
+  puedeVerOpcion,
+} from "../../../app/config/navigation.config";
 
 const SIDEBAR_FIXED_KEY =
   "sidebar_fijado";
@@ -39,30 +44,24 @@ export function Sidebar({
   const currentUser =
     obtenerUsuarioActual();
 
-
   const rolActual =
     currentUser?.role
       ?.trim()
-      .toUpperCase() ?? "";
-  const esAdministrador =
-    rolActual === "ADMIN" ||
-    rolActual === "ADMINISTRADOR";
+      .toUpperCase()
+      .normalize("NFD")
+      .replace(
+        /[\u0300-\u036f]/g,
+        ""
+      ) ?? "";
 
-  const esSupervisor =
-    rolActual === "SUPERVISOR";
-
-  // Solo controla qué módulos son visibles.
-  const puedeVerModulosAdministrativos =
-    esAdministrador ||
-    esSupervisor;
-
-  const esProduccion =
-    rolActual === "PRODUCCION";
-
-  const esSurtidor =
-    rolActual === "SURTIDOR";
-
-
+  const opcionesVisibles =
+    navigationItems.filter(
+      (opcion) =>
+        puedeVerOpcion(
+          opcion,
+          rolActual
+        )
+    );
   // Recupera la preferencia guardada en el navegador.
   const [
     fijado,
@@ -374,22 +373,20 @@ export function Sidebar({
               >
                 <strong
                   style={{
-                    display: "center",
+                    display: "block",
                     overflow: "hidden",
                     color: "#ffffff",
                     fontSize: "14px",
                     fontWeight: "800",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
+                    textAlign: "center",
 
                   }}
                 >
                   MENU
                 </strong>
-
-
               </div>
-
               {!modoMovil && (
                 <button
                   type="button"
@@ -439,7 +436,6 @@ export function Sidebar({
               )}
             </div>
           </div>
-
           <nav
             style={{
               width:
@@ -461,97 +457,26 @@ export function Sidebar({
               overflow: "visible",
             }}
           >
-
-
-            <span
-              style={
-                sectionStyle
-              }
-            >
-              NAVEGACION
+            <span style={sectionStyle}>
+              NAVEGACIÓN
             </span>
-            {puedeVerModulosAdministrativos && (
-              <Link
-                to="/dashboard"
-                onClick={cerrarMenuMovil}
-                style={linkStyle(
-                  "/dashboard"
-                )}
-              >
-                Inicio
-              </Link>
-            )}
-            {esAdministrador && (
-              <Link
-                to="/usuarios"
-                onClick={cerrarMenuMovil}
-                style={linkStyle(
-                  "/usuarios"
-                )}
-              >
-                Usuarios
-              </Link>
-            )}
 
-            {puedeVerModulosAdministrativos && (
-              <Link
-                to="/proyectos"
-                onClick={cerrarMenuMovil}
-                style={linkStyle(
-                  "/proyectos"
-                )}
-              >
-                Proyectos
-              </Link>
-            )}
-
-            <Link
-              to="/solicitudes"
-              onClick={cerrarMenuMovil}
-              style={linkStyle(
-                "/solicitudes"
-              )}
-            >
-              Requisiciones
-            </Link>
-
-            {!esProduccion && (
-              <Link
-                to="/materiales"
-                onClick={cerrarMenuMovil}
-                style={linkStyle(
-                  "/materiales"
-                )}
-              >
-                Materiales
-              </Link>
-            )}
-            {(
-              puedeVerModulosAdministrativos ||
-              esSurtidor
-            ) && (
+            {opcionesVisibles.map(
+              (opcion) => (
                 <Link
-                  to="/surtido-mrp"
-                  onClick={cerrarMenuMovil}
+                  key={opcion.ruta}
+                  to={opcion.ruta}
+                  onClick={
+                    cerrarMenuMovil
+                  }
                   style={linkStyle(
-                    "/surtido-mrp"
+                    opcion.ruta
                   )}
                 >
-                   Plan Surtido MRP
+                  {opcion.etiqueta}
                 </Link>
-              )}
-            {puedeVerModulosAdministrativos && (
-              <Link
-                to="/kardex"
-                onClick={cerrarMenuMovil}
-                style={linkStyle(
-                  "/kardex"
-                )}
-              >
-                Bitácora
-              </Link>
+              )
             )}
-
           </nav>
 
           <div

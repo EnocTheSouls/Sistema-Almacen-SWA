@@ -1,4 +1,4 @@
-import {
+﻿import {
   useState,
 } from "react";
 
@@ -14,7 +14,7 @@ import {
 
 import {
   Layout,
-} from "../components/Layout";
+} from "../layouts/app-layout/AppLayout";
 
 import {
   crearUsuario,
@@ -129,7 +129,7 @@ export function CreateUserPage() {
       });
 
       setMensajeExito(
-        `El usuario ${usuarioLimpio} se creó correctamente.`
+        `El usuario ${usuarioLimpio} se crea correctamente.`
       );
 
       setNombre("");
@@ -219,7 +219,7 @@ export function CreateUserPage() {
 
                   setError("");
                 }}
-                placeholder="Ej. Usuario de Producción"
+                placeholder="Ej. Usuario de Produccion"
                 disabled={enviando}
                 maxLength={150}
                 autoFocus
@@ -273,7 +273,7 @@ export function CreateUserPage() {
 
                   setError("");
                 }}
-                placeholder="Mínimo 8 caracteres"
+                placeholder="Mi­nimo 8 caracteres"
                 disabled={enviando}
                 minLength={8}
                 autoComplete="new-password"
@@ -281,7 +281,7 @@ export function CreateUserPage() {
               />
 
               <small style={helpStyle}>
-                La contraseña será protegida por
+                La contraseña sera protegida por
                 el servidor antes de guardarse.
               </small>
             </div>
@@ -322,7 +322,7 @@ export function CreateUserPage() {
                 </option>
 
                 <option value={4}>
-                  Producción
+                  Produccion
                 </option>
 
                 <option value={47}>
@@ -391,7 +391,7 @@ function obtenerMensajeError(
     if (
       error.response?.status === 401
     ) {
-      return "La sesión no es válida. Vuelve a iniciar sesión.";
+      return "La sesiOn no es valida. Vuelve a iniciar sesion.";
     }
 
     if (
@@ -539,3 +539,4 @@ const errorStyle = {
   background: "#fef2f2",
   color: "#991b1b",
 };
+
