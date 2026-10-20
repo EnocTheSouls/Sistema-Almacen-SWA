@@ -37,8 +37,8 @@ import {
 } from "./pages/CreateUserPage";
 
 import {
-  EstructuraPage,
-} from "./pages/EstructuraPage";
+  ProyectosPage,
+} from "./pages/ProyectosPage";
 
 import {
   MaterialesPage,
@@ -47,10 +47,6 @@ import {
 import {
   SolicitudesPage,
 } from "./pages/SolicitudesPage";
-
-import {
-  InventarioPage,
-} from "./pages/InventarioPage";
 
 import {
   BitacoraPage,
@@ -115,7 +111,7 @@ export default function App() {
         element={
           <ProtectedRoute>
             <RutaAdministrativa>
-              <EstructuraPage />
+              <ProyectosPage />
             </RutaAdministrativa>
           </ProtectedRoute>
         }
@@ -137,16 +133,6 @@ export default function App() {
         element={
           <ProtectedRoute>
             <SolicitudesPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/inventario"
-        element={
-          <ProtectedRoute>
-            <RutaInventario>
-              <InventarioPage />
-            </RutaInventario>
           </ProtectedRoute>
         }
       />
@@ -195,9 +181,6 @@ interface RutaMaterialesProps {
   children: ReactNode;
 }
 
-interface RutaInventarioProps {
-  children: ReactNode;
-}
 interface RutaSurtidoMrpProps {
   children: ReactNode;
 }
@@ -259,36 +242,6 @@ function RutaMateriales({
 }
 
 
-// Permite Inventario a Administrador,
-// Supervisor y Surtidor.
-function RutaInventario({
-  children,
-}: RutaInventarioProps) {
-  const usuario =
-    obtenerUsuarioActual();
-
-  const rolActual =
-    normalizarRol(
-      usuario?.role
-    );
-
-  const tieneAccesoInventario =
-    rolActual === "ADMIN" ||
-    rolActual === "ADMINISTRADOR" ||
-    rolActual === "SUPERVISOR" ||
-    rolActual === "SURTIDOR";
-
-  if (!tieneAccesoInventario) {
-    return (
-      <Navigate
-        to="/solicitudes"
-        replace
-      />
-    );
-  }
-
-  return children;
-}
 // Permite el módulo de surtido MRP
 // a los roles responsables del almacén.
 function RutaSurtidoMrp({

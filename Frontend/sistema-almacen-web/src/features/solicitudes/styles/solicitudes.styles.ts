@@ -239,3 +239,196 @@ export const summaryLabelStyle = {
     letterSpacing: "0.2px",
     textAlign: "center" as const,
 };
+
+export const solicitudesHeaderStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "20px",
+    marginBottom: "24px",
+};
+
+export const solicitudesTitleStyle = {
+    margin: 0,
+    color: "#102957",
+    fontSize: "30px",
+};
+
+export const solicitudesDescriptionStyle = {
+    margin: "7px 0 0",
+    color: "#64748b",
+    fontSize: "16px",
+    lineHeight: 1.5,
+};
+
+export const solicitudesPrimaryButtonStyle = {
+    minHeight: "46px",
+    padding: "11px 18px",
+    border: "none",
+    borderRadius: "9px",
+    background: "#102957",
+    color: "#ffffff",
+    fontSize: "15px",
+    fontWeight: "700",
+    cursor: "pointer",
+    whiteSpace: "nowrap" as const,
+};
+export const solicitudesFiltersStyle = {
+    display: "grid",
+    alignItems: "end",
+    gap: "13px",
+    marginBottom: "25px",
+    padding: "17px",
+    border: "1px solid #e2e8f0",
+    borderRadius: "10px",
+    background: "#f8fafc",
+    width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
+    overflow: "hidden",
+    boxSizing: "border-box" as const,
+};
+
+export const solicitudesFilterGroupStyle = {
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "7px",
+    minWidth: 0,
+};
+
+export const solicitudesFilterLabelStyle = {
+    color: "#17335f",
+    fontSize: "15px",
+    fontWeight: "700",
+};
+
+export const solicitudesFilterInputStyle = {
+    width: "100%",
+    minWidth: 0,
+    minHeight: "46px",
+    boxSizing: "border-box" as const,
+    padding: "9px 12px",
+    border: "1px solid #cbd5e1",
+    borderRadius: "8px",
+    background: "#ffffff",
+    color: "#102957",
+    fontSize: "15px",
+    outline: "none",
+};
+
+export const solicitudesSecondaryButtonStyle = {
+    minHeight: "46px",
+    alignSelf: "flex-end",
+    padding: "10px 16px",
+    border: "1px solid #cbd5e1",
+    borderRadius: "9px",
+    background: "#ffffff",
+    color: "#334155",
+    fontSize: "15px",
+    fontWeight: "700",
+    cursor: "pointer",
+    whiteSpace: "nowrap" as const,
+};
+
+export const productionActiveSectionStyle = {
+    marginBottom: "24px",
+    padding: "18px",
+    border: "1px solid #cbd5e1",
+    borderRadius: "12px",
+    background: "#f8fafc",
+};
+
+export const productionResultsHeaderStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "15px",
+    marginBottom: "14px",
+};
+
+export const productionSectionTitleStyle = {
+    margin: 0,
+    color: "#102957",
+    fontSize: "22px",
+};
+
+export const productionDescriptionStyle = {
+    margin: "5px 0 0",
+    color: "#64748b",
+    fontSize: "15px",
+    lineHeight: 1.4,
+};
+
+export const productionCounterStyle = {
+    alignSelf: "flex-start",
+    padding: "8px 13px",
+    borderRadius: "999px",
+    background: "#fee2e2",
+    color: "#b91c1c",
+    fontSize: "14px",
+    fontWeight: "800",
+    whiteSpace: "nowrap" as const,
+};
+
+
+export const receivedResultsHeaderStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap" as const,
+    gap: "15px",
+    marginBottom: "14px",
+};
+
+export const receivedSectionTitleStyle = {
+    margin: 0,
+    color: "#102957",
+    fontSize: "22px",
+};
+
+export const receivedCounterStyle = {
+    padding: "8px 13px",
+    borderRadius: "999px",
+    background: "#eff6ff",
+    color: "#1d4ed8",
+    fontSize: "14px",
+    fontWeight: "700",
+    whiteSpace: "nowrap" as const,
+};
+
+
+export const solicitudesPageContainerStyle = {
+    width: "100%",
+    maxWidth: "1300px",
+    margin: "0 auto",
+};
+
+export const solicitudesCardStyle = {
+    padding: "30px",
+    borderRadius: "16px",
+    background: "#ffffff",
+    boxShadow:
+        "0 4px 15px rgba(0, 0, 0, 0.08)",
+};
+
+export const solicitudesErrorStyle = {
+    marginBottom: "18px",
+    padding: "14px 16px",
+    border: "1px solid #fecaca",
+    borderRadius: "10px",
+    background: "#fef2f2",
+    color: "#991b1b",
+    fontSize: "15px",
+    fontWeight: "700",
+};
+
+export const solicitudesSuccessStyle = {
+    marginBottom: "18px",
+    padding: "14px 16px",
+    border: "1px solid #bbf7d0",
+    borderRadius: "10px",
+    background: "#f0fdf4",
+    color: "#166534",
+    fontSize: "15px",
+    fontWeight: "700",
+};

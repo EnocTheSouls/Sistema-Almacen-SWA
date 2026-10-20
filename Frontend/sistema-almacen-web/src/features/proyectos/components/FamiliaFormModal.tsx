@@ -4,7 +4,7 @@ import type {
 
 import type {
   Proyecto,
-} from "../../types/proyecto";
+} from "../../../types/proyecto";
 
 interface FamiliaFormModalProps {
   proyectos: Proyecto[];
@@ -51,25 +51,25 @@ export function FamiliaFormModal({
     );
 
   return (
-    <div className="estructura-modal-overlay">
-      <section className="estructura-modal">
-        <h2 className="estructura-modal-title">
+    <div className="proyectos-modal-overlay">
+      <section className="proyectos-modal">
+        <h2 className="proyectos-modal-title">
           {esEdicion
             ? "Editar familia"
             : "Nueva familia"}
         </h2>
 
-        <p className="estructura-modal-description">
+        <p className="proyectos-modal-description">
           {esEdicion
             ? "Actualiza el proyecto, nombre o descripción de la familia."
             : "Registra una familia y asígnala obligatoriamente a un proyecto."}
         </p>
 
         <form onSubmit={onGuardar}>
-          <div className="estructura-form-group">
+          <div className="proyectos-form-group">
             <label
               htmlFor="familiaProyecto"
-              className="estructura-label"
+              className="proyectos-label"
             >
               Proyecto *
             </label>
@@ -89,7 +89,7 @@ export function FamiliaFormModal({
                 );
               }}
               disabled={guardando}
-              className="estructura-select"
+              className="proyectos-select"
             >
               <option value="">
                 Selecciona un proyecto
@@ -111,16 +111,16 @@ export function FamiliaFormModal({
               )}
             </select>
 
-            <small className="estructura-help-text">
+            <small className="proyectos-help-text">
               Solo se muestran proyectos
               activos.
             </small>
           </div>
 
-          <div className="estructura-form-group">
+          <div className="proyectos-form-group">
             <label
               htmlFor="nombreFamilia"
-              className="estructura-label"
+              className="proyectos-label"
             >
               Nombre de la familia *
             </label>
@@ -138,18 +138,18 @@ export function FamiliaFormModal({
               placeholder="Ejemplo: Familia DT"
               autoFocus
               disabled={guardando}
-              className="estructura-input"
+              className="proyectos-input"
             />
 
-            <small className="estructura-help-text">
+            <small className="proyectos-help-text">
               Máximo 100 caracteres.
             </small>
           </div>
 
-          <div className="estructura-form-group">
+          <div className="proyectos-form-group">
             <label
               htmlFor="descripcionFamilia"
-              className="estructura-label"
+              className="proyectos-label"
             >
               Descripción
             </label>
@@ -166,27 +166,27 @@ export function FamiliaFormModal({
               rows={4}
               placeholder="Descripción opcional de la familia"
               disabled={guardando}
-              className="estructura-textarea"
+              className="proyectos-textarea"
             />
 
-            <small className="estructura-help-text">
+            <small className="proyectos-help-text">
               {descripcion.length}/255
               caracteres
             </small>
           </div>
 
           {error && (
-            <div className="estructura-error">
+            <div className="proyectos-error">
               {error}
             </div>
           )}
 
-          <div className="estructura-modal-actions">
+          <div className="proyectos-modal-actions">
             <button
               type="button"
               onClick={onCancelar}
               disabled={guardando}
-              className="estructura-secondary-button"
+              className="proyectos-secondary-button"
             >
               Cancelar
             </button>
@@ -194,7 +194,7 @@ export function FamiliaFormModal({
             <button
               type="submit"
               disabled={guardando}
-              className="estructura-primary-button"
+              className="proyectos-primary-button"
             >
               {guardando
                 ? "Guardando..."

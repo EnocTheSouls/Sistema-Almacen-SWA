@@ -527,49 +527,49 @@ public static class MrpEndpoints
         MrpRepository repository) =>
     {
         if (
-                fechaDesde.HasValue &&
-                fechaHasta.HasValue &&
-                fechaDesde.Value.Date >
-                fechaHasta.Value.Date
-            )
+            fechaDesde.HasValue &&
+            fechaHasta.HasValue &&
+            fechaDesde.Value.Date >
+            fechaHasta.Value.Date
+        )
         {
             return Results.BadRequest(
-                    new
-                    {
-                        mensaje =
-                            "La fecha inicial no puede ser posterior a la fecha final."
-                    }
-                );
+                new
+                {
+                    mensaje =
+                        "La fecha inicial no puede ser posterior a la fecha final."
+                }
+            );
         }
 
         var resultado =
-                await repository
-                    .ObtenerRequerimientosAsync(
-                        busqueda,
-                        proyecto,
-                        familia,
-                        tiposMaterial,
-                        fechaDesde,
-                        fechaHasta,
-                        pagina ?? 1,
-                        tamanoPagina ?? 15
-                    );
+            await repository
+                .ObtenerRequerimientosAsync(
+                    busqueda,
+                    proyecto,
+                    familia,
+                    tiposMaterial,
+                    fechaDesde,
+                    fechaHasta,
+                    pagina ?? 1,
+                    tamanoPagina ?? 15
+                );
 
         return Results.Ok(
-                resultado
-            );
+            resultado
+        );
     }
-    )
-    .WithName("ObtenerRequerimientosMrp")
-    .RequireAuthorization(
-        policy =>
-            policy.RequireRole(
-                "Administrador",
-                "Supervisor",
-                "Materialista",
-                "Surtidor"
-            )
-    );
+)
+.WithName("ObtenerRequerimientosMrp")
+.RequireAuthorization(
+    policy =>
+        policy.RequireRole(
+            "Administrador",
+            "Supervisor",
+            "Materialista",
+            "Surtidor"
+        )
+);
 
 
 
@@ -592,48 +592,6 @@ public static class MrpEndpoints
             }
         )
         .WithName("ObtenerFiltrosMrp")
-        .RequireAuthorization(
-            policy =>
-                policy.RequireRole(
-                    "Administrador",
-                    "Supervisor",
-                    "Materialista",
-                    "Surtidor"
-                )
-        );
-        // Devuelve el resumen de la semana
-        // MRP más reciente.
-        grupo.MapGet(
-            "/calendario",
-            async (
-                DateTime? fechaReferencia,
-                MrpRepository repository) =>
-            {
-                var calendario =
-                    await repository
-                        .ObtenerCalendarioAsync(
-                            fechaReferencia
-                        );
-
-                if (calendario is null)
-                {
-                    return Results.NotFound(
-                        new
-                        {
-                            mensaje =
-                                "No existe una importación MRP vigente."
-                        }
-                    );
-                }
-
-                return Results.Ok(
-                    calendario
-                );
-            }
-        )
-        .WithName(
-            "ObtenerCalendarioMrp"
-        )
         .RequireAuthorization(
             policy =>
                 policy.RequireRole(

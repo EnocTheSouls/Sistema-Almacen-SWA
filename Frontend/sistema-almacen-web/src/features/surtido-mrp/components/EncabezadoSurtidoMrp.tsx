@@ -1,26 +1,32 @@
 import {
-    consultaBadgeStyle,
     descriptionStyle,
     headerActionsStyle,
-    headerStyle,
+    importButtonStyle,
     importKitsButtonStyle,
+    headerStyle,
     titleStyle,
 } from "../styles/surtidoMrp.styles";
 
 interface EncabezadoSurtidoMrpProps {
     onImportarPics: () => void;
+    onImportarMrp: () => void;
+    puedeImportarMrp: boolean;
+    importandoMrp: boolean;
 }
 
-// Muestra el título principal y
-// el acceso a la importación PICS.
+// Muestra el título y los accesos
+// para importar PICS y MRP.
 export function EncabezadoSurtidoMrp({
     onImportarPics,
+    onImportarMrp,
+    puedeImportarMrp,
+    importandoMrp,
 }: EncabezadoSurtidoMrpProps) {
     return (
         <header style={headerStyle}>
             <div>
                 <h1 style={titleStyle}>
-                    Surtido Plan Produccion
+                    Surtido Plan Producción
                 </h1>
 
                 <p style={descriptionStyle}>
@@ -32,10 +38,6 @@ export function EncabezadoSurtidoMrp({
             </div>
 
             <div style={headerActionsStyle}>
-                <span style={consultaBadgeStyle}>
-                    Consulta MRP + PICS
-                </span>
-
                 <button
                     type="button"
                     onClick={onImportarPics}
@@ -43,6 +45,31 @@ export function EncabezadoSurtidoMrp({
                 >
                     Importar PICS
                 </button>
+
+                {puedeImportarMrp && (
+                    <button
+                        type="button"
+                        onClick={onImportarMrp}
+                        disabled={importandoMrp}
+                        style={{
+                            ...importButtonStyle,
+
+                            opacity:
+                                importandoMrp
+                                    ? 0.65
+                                    : 1,
+
+                            cursor:
+                                importandoMrp
+                                    ? "not-allowed"
+                                    : "pointer",
+                        }}
+                    >
+                        {importandoMrp
+                            ? "Importando..."
+                            : "Importar MRP"}
+                    </button>
+                )}
             </div>
         </header>
     );

@@ -13,8 +13,6 @@ import type {
     ResultadoImportacionMaterialKit,
 } from "../services/materialKitService";
 
-import axios from "axios";
-
 import {
     Layout,
 } from "../components/Layout";
@@ -46,6 +44,10 @@ import {
 import {
     normalizarTexto,
 } from "../features/surtido-mrp/utils/formatosSurtidoMrp";
+
+import {
+    obtenerMensajeError,
+} from "../features/surtido-mrp/utils/obtenerMensajeError";
 
 import {
     DetalleKitModal,
@@ -88,99 +90,34 @@ import {
     FiltrosBasicosSurtido,
 } from "../features/surtido-mrp/components/FiltrosBasicosSurtido";
 
-const SURTIDO_MRP_FILTROS_KEY =
-    "surtido_mrp_filtros";
+import {
+    obtenerFiltrosGuardados,
+    SURTIDO_MRP_FILTROS_KEY,
+} from "../features/surtido-mrp/utils/filtrosGuardadosSurtidoMrp";
 
-interface FiltrosGuardadosSurtidoMrp {
-    fecha: string;
-    proyecto: string;
-    familia: string;
-    busqueda: string;
-    estado: EstadoAbastecimiento | "";
-    tiposMaterial: string[];
-    recepcionPics: string;
-}
+import type {
+    FiltrosGuardadosSurtidoMrp,
+} from "../features/surtido-mrp/utils/filtrosGuardadosSurtidoMrp";
 
 
-function obtenerFiltrosGuardados():
-    FiltrosGuardadosSurtidoMrp {
-    const filtrosPredeterminados:
-        FiltrosGuardadosSurtidoMrp = {
-        fecha: "",
-        proyecto: "",
-        familia: "",
-        busqueda: "",
-        estado: "",
-        tiposMaterial: [],
-        recepcionPics: "",
-    };
+import {
+    pageContainerStyle,
+    cardStyle,
+    errorStyle,
+    successStyle,
+    filtersStyle,
+    filterActionsStyle,
+    secondaryButtonStyle,
+} from "../features/surtido-mrp/styles/surtidoMrp.styles";
 
-    try {
-        const filtrosJson =
-            localStorage.getItem(
-                SURTIDO_MRP_FILTROS_KEY
-            );
+import {
+    obtenerUsuarioActual,
+} from "../auth/userSession";
 
-        if (!filtrosJson) {
-            return filtrosPredeterminados;
-        }
+import {
+    importarArchivoMrp,
+} from "../services/mrpService";
 
-        const filtros =
-            JSON.parse(
-                filtrosJson
-            ) as Partial<
-                FiltrosGuardadosSurtidoMrp
-            >;
-
-        return {
-            fecha:
-                typeof filtros.fecha === "string"
-                    ? filtros.fecha
-                    : "",
-
-            proyecto:
-                typeof filtros.proyecto === "string"
-                    ? filtros.proyecto
-                    : "",
-
-            familia:
-                typeof filtros.familia === "string"
-                    ? filtros.familia
-                    : "",
-
-            busqueda:
-                typeof filtros.busqueda === "string"
-                    ? filtros.busqueda
-                    : "",
-
-            estado:
-                typeof filtros.estado === "string"
-                    ? filtros.estado as
-                    | EstadoAbastecimiento
-                    | ""
-                    : "",
-
-            tiposMaterial:
-                Array.isArray(
-                    filtros.tiposMaterial
-                )
-                    ? filtros.tiposMaterial
-                    : [],
-
-            recepcionPics:
-                typeof filtros.recepcionPics ===
-                    "string"
-                    ? filtros.recepcionPics
-                    : "",
-        };
-    } catch {
-        localStorage.removeItem(
-            SURTIDO_MRP_FILTROS_KEY
-        );
-
-        return filtrosPredeterminados;
-    }
-}
 
 // Devuelve la fecha local en formato YYYY-MM-DD.
 function obtenerFechaActualLocal() {
@@ -204,6 +141,24 @@ function obtenerFechaActualLocal() {
 
 
 export function SurtidoMrpPage() {
+    const usuarioActual =
+        obtenerUsuarioActual();
+
+    const rolActual =
+        normalizarTexto(
+            usuarioActual?.role
+        );
+
+    const puedeImportarMrp =
+        rolActual === "ADMIN" ||
+        rolActual === "ADMINISTRADOR" ||
+        rolActual === "SUPERVISOR";
+
+    const inputArchivoMrpRef =
+        useRef<HTMLInputElement | null>(
+            null
+        );
+
 
     const filtrosGuardadosRef =
         useRef(
@@ -366,6 +321,21 @@ export function SurtidoMrpPage() {
     );
 
     const [
+        importandoMrp,
+        setImportandoMrp,
+    ] = useState(false);
+
+    const [
+        mensajeImportacionMrp,
+        setMensajeImportacionMrp,
+    ] = useState("");
+
+    const [
+        errorImportacionMrp,
+        setErrorImportacionMrp,
+    ] = useState("");
+
+    const [
         cargandoFechas,
         setCargandoFechas,
     ] = useState(true);
@@ -442,11 +412,152 @@ export function SurtidoMrpPage() {
         setErrorKitsIndividuales,
     ] = useState("");
 
-  
+
     const [
         errorKitsNoRecibidos,
         setErrorKitsNoRecibidos,
     ] = useState("");
+
+    // Importa el archivo MRP y actualiza
+    // automáticamente la semana disponible.
+    const manejarArchivoMrp = async (
+        archivo: File
+    ) => {
+        if (!puedeImportarMrp) {
+            setErrorImportacionMrp(
+                "Solo Administrador o Supervisor puede importar el archivo."
+            );
+
+            return;
+        }
+
+        const extension =
+            archivo.name
+                .split(".")
+                .pop()
+                ?.toLowerCase();
+
+        if (extension !== "xlsx") {
+            setErrorImportacionMrp(
+                "Selecciona un archivo Excel con extensión .xlsx."
+            );
+
+            if (inputArchivoMrpRef.current) {
+                inputArchivoMrpRef.current.value =
+                    "";
+            }
+
+            return;
+        }
+
+        const confirmar =
+            window.confirm(
+                `¿Importar el archivo ${archivo.name}?`
+            );
+
+        if (!confirmar) {
+            if (inputArchivoMrpRef.current) {
+                inputArchivoMrpRef.current.value =
+                    "";
+            }
+
+            return;
+        }
+
+        try {
+            setImportandoMrp(true);
+            setErrorImportacionMrp("");
+            setMensajeImportacionMrp("");
+            setError("");
+
+            const resultado =
+                await importarArchivoMrp(
+                    archivo
+                );
+
+            setMensajeImportacionMrp(
+                `${resultado.mensaje} ` +
+                `${resultado.registrosImportados.toLocaleString(
+                    "es-MX"
+                )} registros importados, ` +
+                `${resultado.registrosRechazados.toLocaleString(
+                    "es-MX"
+                )} rechazados.`
+            );
+
+            // Recupera las fechas del MRP recién importado.
+            const fechasActualizadas =
+                await obtenerFechasSurtidoMrp();
+
+            setFechas(
+                fechasActualizadas
+            );
+
+            // Conserva el día actual cuando está disponible.
+            // Si no existe, selecciona el primer día
+            // de la semana más reciente.
+            const fechaActual =
+                obtenerFechaActualLocal();
+
+            const fechasOrdenadas =
+                [...fechasActualizadas]
+                    .sort();
+
+            const nuevaFecha =
+                fechasActualizadas.includes(
+                    fechaActual
+                )
+                    ? fechaActual
+                    : fechasOrdenadas[0] ?? "";
+
+            setFecha(
+                nuevaFecha
+            );
+
+
+            // Reinicia selecciones dependientes
+            // para cargar los datos nuevos.
+            setProyecto("");
+            setFamilia("");
+            setFamilias([]);
+            setMateriales([]);
+            setBusqueda("");
+            setEstado("");
+            setRecepcionPics("");
+            setTiposMaterial([]);
+
+            setKitsNoRecibidos([]);
+            setKitsIndividuales([]);
+
+            setMaterialSeleccionado(null);
+            setKitDetalleSeleccionado(null);
+            setMostrarDetalleKits(false);
+            setKitsDetalleMaterial([]);
+
+            setPagina(1);
+            setPaginaKitsIndividuales(1);
+            setPaginaKitsNoRecibidos(1);
+        } catch (errorImportacion) {
+            console.error(
+                "Error al importar MRP:",
+                errorImportacion
+            );
+
+            setErrorImportacionMrp(
+                obtenerMensajeError(
+                    errorImportacion,
+                    "No se pudo importar el archivo MRP."
+                )
+            );
+        } finally {
+            setImportandoMrp(false);
+
+            if (inputArchivoMrpRef.current) {
+                inputArchivoMrpRef.current.value =
+                    "";
+            }
+        }
+    };
 
     const abrirImportacionKits = () => {
         setArchivoKits(null);
@@ -1459,7 +1570,7 @@ export function SurtidoMrpPage() {
         // Limpia la vista de kits individuales.
         setKitsIndividuales([]);
         setErrorKitsIndividuales("");
-       
+
 
         // Reinicia las paginaciones.
         setPagina(1);
@@ -1479,7 +1590,47 @@ export function SurtidoMrpPage() {
                         onImportarPics={
                             abrirImportacionKits
                         }
+                        onImportarMrp={() => {
+                            inputArchivoMrpRef.current
+                                ?.click();
+                        }}
+                        puedeImportarMrp={
+                            puedeImportarMrp
+                        }
+                        importandoMrp={
+                            importandoMrp
+                        }
                     />
+                    <input
+                        ref={inputArchivoMrpRef}
+                        type="file"
+                        accept=".xlsx"
+                        hidden
+                        onChange={(event) => {
+                            const archivo =
+                                event.target.files?.[0];
+
+                            if (archivo) {
+                                void manejarArchivoMrp(
+                                    archivo
+                                );
+                            }
+                        }}
+                    />
+                    {mensajeImportacionMrp && (
+                        <div style={successStyle}>
+                            {mensajeImportacionMrp}
+                        </div>
+                    )}
+
+                    {errorImportacionMrp && (
+                        <div
+                            style={errorStyle}
+                            role="alert"
+                        >
+                            {errorImportacionMrp}
+                        </div>
+                    )}
                     {error && (
                         <div
                             style={errorStyle}
@@ -1718,7 +1869,7 @@ export function SurtidoMrpPage() {
                             onSeleccionarKit={(
                                 kit
                             ) => {
-                              
+
                                 setKitDetalleSeleccionado(
                                     kit
                                 );
@@ -1903,97 +2054,3 @@ export function SurtidoMrpPage() {
         </Layout>
     );
 }
-
-function obtenerMensajeError(
-    error: unknown,
-    mensajePredeterminado: string
-) {
-    if (axios.isAxiosError(error)) {
-        const mensaje =
-            error.response
-                ?.data?.mensaje;
-
-        if (
-            typeof mensaje === "string"
-        ) {
-            return mensaje;
-        }
-
-        const detalle =
-            error.response
-                ?.data?.detail;
-
-        if (
-            typeof detalle === "string"
-        ) {
-            return detalle;
-        }
-
-        if (
-            error.response?.status === 401
-        ) {
-            return "La sesión no es válida.";
-        }
-
-        if (
-            error.response?.status === 403
-        ) {
-            return "No tienes permiso para consultar este módulo.";
-        }
-    }
-
-    return mensajePredeterminado;
-}
-
-const pageContainerStyle = {
-    width: "100%",
-    maxWidth: "1500px",
-    margin: "0 auto",
-};
-
-const cardStyle = {
-    padding: "28px",
-    borderRadius: "16px",
-    background: "#ffffff",
-    boxShadow:
-        "0 4px 18px rgba(15, 23, 42, 0.08)",
-};
-
-const errorStyle = {
-    marginBottom: "16px",
-    padding: "13px 15px",
-    border: "1px solid #fecaca",
-    borderRadius: "9px",
-    background: "#fef2f2",
-    color: "#991b1b",
-    fontWeight: "700",
-};
-const filtersStyle = {
-    display: "grid",
-    gridTemplateColumns:
-        "repeat(auto-fit, minmax(190px, 1fr))",
-    alignItems: "end",
-    gap: "12px",
-    marginBottom: "20px",
-    padding: "16px",
-    border: "1px solid #e2e8f0",
-    borderRadius: "11px",
-    background: "#f8fafc",
-};
-
-const filterActionsStyle = {
-    display: "flex",
-    alignItems: "flex-end",
-};
-
-const secondaryButtonStyle = {
-    width: "100%",
-    minHeight: "42px",
-    padding: "8px 15px",
-    border: "1px solid #cbd5e1",
-    borderRadius: "8px",
-    background: "#ffffff",
-    color: "#334155",
-    fontWeight: "800",
-    cursor: "pointer",
-};

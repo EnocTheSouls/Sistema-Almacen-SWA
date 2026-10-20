@@ -36,8 +36,8 @@ export const descriptionStyle = {
     margin: "7px 0 0",
     color: "#64748b",
     lineHeight: 1.5,
-    
-    
+
+
 };
 
 export const consultaBadgeStyle = {
@@ -500,6 +500,18 @@ export const importKitsButtonStyle = {
     fontWeight: "800",
     cursor: "pointer",
 };
+export const importButtonStyle = {
+    minHeight: "40px",
+    padding: "8px 15px",
+    border: "1px solid #102957",
+    borderRadius: "8px",
+    background: "#102957",
+    color: "#ffffff",
+    fontSize: "13.5px",
+    fontWeight: "800",
+    cursor: "pointer",
+};
+
 
 export const formGroupFullStyle = {
     display: "flex",
@@ -646,7 +658,7 @@ export const materialKitThStyle = {
 export const descriptionKitThStyle = {
     ...kitHeaderBaseStyle,
     width: "24%",
-    
+
 };
 
 export const typeKitThStyle = {
@@ -693,7 +705,7 @@ export const descriptionKitTdStyle = {
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap" as const,
-    
+
 };
 
 
@@ -1076,4 +1088,15 @@ export const unavailableBadgeStyle = {
     fontWeight: "900",
     textAlign: "center" as const,
     whiteSpace: "nowrap" as const,
+};
+
+export const successStyle:
+    CSSProperties = {
+    marginBottom: "16px",
+    padding: "13px 15px",
+    border: "1px solid #bbf7d0",
+    borderRadius: "9px",
+    background: "#f0fdf4",
+    color: "#166534",
+    fontWeight: "700",
 };

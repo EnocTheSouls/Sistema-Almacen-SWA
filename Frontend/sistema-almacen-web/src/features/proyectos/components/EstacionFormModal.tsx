@@ -1,7 +1,7 @@
 import type { FormEvent } from "react";
 
-import type { Proyecto } from "../../types/proyecto";
-import type { Familia } from "../../types/familia";
+import type { Proyecto } from "../../../types/proyecto";
+import type { Familia } from "../../../types/familia";
 
 interface EstacionFormModalProps {
   proyectos: Proyecto[];
@@ -78,25 +78,25 @@ export function EstacionFormModal({
   };
 
   return (
-    <div className="estructura-modal-overlay">
-      <section className="estructura-modal">
-        <h2 className="estructura-modal-title">
+    <div className="proyectos-modal-overlay">
+      <section className="proyectos-modal">
+        <h2 className="proyectos-modal-title">
           {esEdicion
             ? "Editar estación"
             : "Nueva estación"}
         </h2>
 
-        <p className="estructura-modal-description">
+        <p className="proyectos-modal-description">
           {esEdicion
             ? "Actualiza la familia o el nombre de la estación."
             : "Selecciona el proyecto y la familia a la que pertenecerá la estación."}
         </p>
 
         <form onSubmit={onGuardar}>
-          <div className="estructura-form-group">
+          <div className="proyectos-form-group">
             <label
               htmlFor="estacionProyecto"
-              className="estructura-label"
+              className="proyectos-label"
             >
               Proyecto *
             </label>
@@ -114,7 +114,7 @@ export function EstacionFormModal({
                 )
               }
               disabled={guardando}
-              className="estructura-select"
+              className="proyectos-select"
             >
               <option value="">
                 Selecciona un proyecto
@@ -133,10 +133,10 @@ export function EstacionFormModal({
             </select>
           </div>
 
-          <div className="estructura-form-group">
+          <div className="proyectos-form-group">
             <label
               htmlFor="estacionFamilia"
-              className="estructura-label"
+              className="proyectos-label"
             >
               Familia *
             </label>
@@ -157,7 +157,7 @@ export function EstacionFormModal({
                 guardando ||
                 idProyecto <= 0
               }
-              className="estructura-select"
+              className="proyectos-select"
             >
               <option value="">
                 {idProyecto > 0
@@ -179,17 +179,17 @@ export function EstacionFormModal({
 
             {idProyecto > 0 &&
               familiasDisponibles.length === 0 && (
-                <small className="estructura-help-text">
+                <small className="proyectos-help-text">
                   El proyecto seleccionado no tiene
                   familias activas.
                 </small>
               )}
           </div>
 
-          <div className="estructura-form-group">
+          <div className="proyectos-form-group">
             <label
               htmlFor="nombreEstacion"
-              className="estructura-label"
+              className="proyectos-label"
             >
               Nombre de la estación *
             </label>
@@ -207,26 +207,26 @@ export function EstacionFormModal({
               placeholder="Ejemplo: GENERAL"
               autoFocus
               disabled={guardando}
-              className="estructura-input"
+              className="proyectos-input"
             />
 
-            <small className="estructura-help-text">
+            <small className="proyectos-help-text">
               El nombre se guardará en mayúsculas.
             </small>
           </div>
 
           {error && (
-            <div className="estructura-error">
+            <div className="proyectos-error">
               {error}
             </div>
           )}
 
-          <div className="estructura-modal-actions">
+          <div className="proyectos-modal-actions">
             <button
               type="button"
               onClick={onCancelar}
               disabled={guardando}
-              className="estructura-secondary-button"
+              className="proyectos-secondary-button"
             >
               Cancelar
             </button>
@@ -234,7 +234,7 @@ export function EstacionFormModal({
             <button
               type="submit"
               disabled={guardando}
-              className="estructura-primary-button"
+              className="proyectos-primary-button"
             >
               {guardando
                 ? "Guardando..."
