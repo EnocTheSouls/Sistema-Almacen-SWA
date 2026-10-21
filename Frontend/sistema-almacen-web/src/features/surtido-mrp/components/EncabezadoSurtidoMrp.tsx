@@ -12,6 +12,7 @@ interface EncabezadoSurtidoMrpProps {
     onImportarMrp: () => void;
     puedeImportarMrp: boolean;
     importandoMrp: boolean;
+    puedeImportarPics: boolean;
 }
 
 // Muestra el título y los accesos
@@ -20,6 +21,7 @@ export function EncabezadoSurtidoMrp({
     onImportarPics,
     onImportarMrp,
     puedeImportarMrp,
+    puedeImportarPics,
     importandoMrp,
 }: EncabezadoSurtidoMrpProps) {
     return (
@@ -63,14 +65,15 @@ export function EncabezadoSurtidoMrp({
                             : "Importar MRP"}
                     </button>
                 )}
-                <button
-                    type="button"
-                    onClick={onImportarPics}
-                    style={importKitsButtonStyle}
-                >
-                    Importar PICS
-                </button>
-
+                {puedeImportarPics && (
+                    <button
+                        type="button"
+                        onClick={onImportarPics}
+                        style={importKitsButtonStyle}
+                    >
+                        Importar PICS
+                    </button>
+                )}
             </div>
         </header>
     );

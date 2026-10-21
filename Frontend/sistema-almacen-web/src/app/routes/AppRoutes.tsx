@@ -57,9 +57,8 @@ import {
 } from "../../pages/SurtidoMrpPage";
 
 import {
-    ROLES_ADMIN,
-    ROLES_BITACORA,
     ROLES_INICIO,
+    ROLES_BITACORA,
     ROLES_MATERIALES,
     ROLES_PROYECTOS,
     ROLES_SURTIDO_MRP,
@@ -89,7 +88,7 @@ export function AppRoutes() {
                     <ProtectedRoute>
                         <RoleRoute
                             rolesPermitidos={
-                                ROLES_ADMIN
+                                ROLES_INICIO
                             }
                         >
                             <DashboardPage />
@@ -97,7 +96,6 @@ export function AppRoutes() {
                     </ProtectedRoute>
                 }
             />
-
 
             <Route
                 path="/usuarios"
@@ -217,44 +215,40 @@ export function AppRoutes() {
 }
 
 
-
-
 // Envía a cada usuario a su página principal.
 function RutaInicial() {
-    const usuario =
-        obtenerUsuarioActual();
+  const usuario =
+    obtenerUsuarioActual();
 
-    if (!usuario) {
-        return (
-            <Navigate
-                to="/login"
-                replace
-            />
-        );
-    }
-
-    const rolActual =
-        normalizarRol(
-            usuario.role
-        );
-
-    const vaAlDashboard =
-        ROLES_INICIO.includes(
-            rolActual as
-            typeof ROLES_INICIO[number]
-        );
+  if (!usuario) {
     return (
-        <Navigate
-            to={
-                vaAlDashboard
-                    ? "/dashboard"
-                    : "/solicitudes"
-            }
-            replace
-        />
+      <Navigate
+        to="/login"
+        replace
+      />
     );
+  }
+
+  const rolActual =
+    normalizarRol(
+      usuario.role
+    );
+
+  const puedeVerInicio =
+    ROLES_INICIO.includes(
+      rolActual as
+        typeof ROLES_INICIO[number]
+    );
+
+  return (
+    <Navigate
+      to={
+        puedeVerInicio
+          ? "/dashboard"
+          : "/solicitudes"
+      }
+      replace
+    />
+  );
 }
-
-
-
 

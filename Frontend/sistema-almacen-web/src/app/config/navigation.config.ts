@@ -15,47 +15,47 @@ export interface NavigationItem {
 
 export const navigationItems:
   NavigationItem[] = [
-  {
-    etiqueta: "Inicio",
-    ruta: "/dashboard",
-    rolesPermitidos:
-      ROLES_INICIO,
-  },
-  {
-    etiqueta: "Usuarios",
-    ruta: "/usuarios",
-    rolesPermitidos:
-      ROLES_ADMIN,
-  },
-  {
-    etiqueta: "Proyectos",
-    ruta: "/proyectos",
-    rolesPermitidos:
-      ROLES_PROYECTOS,
-  },
-  {
-    etiqueta: "Requisiciones",
-    ruta: "/solicitudes",
-  },
-  {
-    etiqueta: "Materiales",
-    ruta: "/materiales",
-    rolesPermitidos:
-      ROLES_MATERIALES,
-  },
-  {
-    etiqueta: "Plan Surtido MRP",
-    ruta: "/surtido-mrp",
-    rolesPermitidos:
-      ROLES_SURTIDO_MRP,
-  },
-  {
-    etiqueta: "Bitácora",
-    ruta: "/kardex",
-    rolesPermitidos:
-      ROLES_BITACORA,
-  },
-];
+    {
+      etiqueta: "Inicio",
+      ruta: "/dashboard",
+      rolesPermitidos:
+        ROLES_INICIO,
+    },
+    {
+      etiqueta: "Usuarios",
+      ruta: "/usuarios",
+      rolesPermitidos:
+        ROLES_ADMIN,
+    },
+    {
+      etiqueta: "Proyectos",
+      ruta: "/proyectos",
+      rolesPermitidos:
+        ROLES_PROYECTOS,
+    },
+    {
+      etiqueta: "Requisiciones",
+      ruta: "/solicitudes",
+    },
+    {
+      etiqueta: "Materiales",
+      ruta: "/materiales",
+      rolesPermitidos:
+        ROLES_MATERIALES,
+    },
+    {
+      etiqueta: "Plan Surtido MRP",
+      ruta: "/surtido-mrp",
+      rolesPermitidos:
+        ROLES_SURTIDO_MRP,
+    },
+    {
+      etiqueta: "Bitácora",
+      ruta: "/kardex",
+      rolesPermitidos:
+        ROLES_BITACORA,
+    },
+  ];
 
 export function puedeVerOpcion(
   opcion: NavigationItem,

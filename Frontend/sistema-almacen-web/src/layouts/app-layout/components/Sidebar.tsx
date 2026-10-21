@@ -54,6 +54,7 @@ export function Sidebar({
         ""
       ) ?? "";
 
+
   const opcionesVisibles =
     navigationItems.filter(
       (opcion) =>
@@ -88,19 +89,17 @@ export function Sidebar({
       : !fijado &&
       !punteroDentro;
 
-
-  // Comprueba si una ruta está seleccionada.
   const rutaActiva = (
     path: string
   ) => {
-    if (path === "/dashboard") {
-      return (
-        location.pathname === path
-      );
-    }
-
-    return location.pathname.startsWith(
-      path
+    return (
+      location.pathname === path ||
+      (
+        path !== "/" &&
+        location.pathname.startsWith(
+          `${path}/`
+        )
+      )
     );
   };
 
@@ -460,7 +459,6 @@ export function Sidebar({
             <span style={sectionStyle}>
               NAVEGACIÓN
             </span>
-
             {opcionesVisibles.map(
               (opcion) => (
                 <Link
@@ -478,7 +476,6 @@ export function Sidebar({
               )
             )}
           </nav>
-
           <div
             style={{
               width:

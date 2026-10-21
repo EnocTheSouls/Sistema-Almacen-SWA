@@ -118,6 +118,11 @@ import {
     importarArchivoMrp,
 } from "../services/mrpService";
 
+import {
+    normalizarRol,
+    ROLES_IMPORTACION,
+} from "../auth/config/roles.config";
+
 
 // Devuelve la fecha local en formato YYYY-MM-DD.
 function obtenerFechaActualLocal() {
@@ -145,14 +150,15 @@ export function SurtidoMrpPage() {
         obtenerUsuarioActual();
 
     const rolActual =
-        normalizarTexto(
+        normalizarRol(
             usuarioActual?.role
         );
 
-    const puedeImportarMrp =
-        rolActual === "ADMIN" ||
-        rolActual === "ADMINISTRADOR" ||
-        rolActual === "SUPERVISOR";
+    const puedeImportar =
+        ROLES_IMPORTACION.includes(
+            rolActual as
+            typeof ROLES_IMPORTACION[number]
+        );
 
     const inputArchivoMrpRef =
         useRef<HTMLInputElement | null>(
@@ -423,7 +429,7 @@ export function SurtidoMrpPage() {
     const manejarArchivoMrp = async (
         archivo: File
     ) => {
-        if (!puedeImportarMrp) {
+        if (!puedeImportar) {
             setErrorImportacionMrp(
                 "Solo Administrador o Supervisor puede importar el archivo."
             );
@@ -452,7 +458,7 @@ export function SurtidoMrpPage() {
 
         const confirmar =
             window.confirm(
-                `Â¿Importar el archivo ${archivo.name}?`
+                `¿Importar el archivo ${archivo.name}?`
             );
 
         if (!confirmar) {
@@ -560,6 +566,10 @@ export function SurtidoMrpPage() {
     };
 
     const abrirImportacionKits = () => {
+        if (!puedeImportar) {
+            return;
+        }
+
         setArchivoKits(null);
         setResultadoImportacionKits(null);
         setErrorImportacionKits("");
@@ -583,6 +593,13 @@ export function SurtidoMrpPage() {
         event: FormEvent<HTMLFormElement>
     ) => {
         event.preventDefault();
+        if (!puedeImportar) {
+            setErrorImportacionKits(
+                "Solo Administrador o Supervisor puede importar PICS."
+            );
+
+            return;
+        }
 
         if (!archivoKits) {
             setErrorImportacionKits(
@@ -1591,32 +1608,42 @@ export function SurtidoMrpPage() {
                             abrirImportacionKits
                         }
                         onImportarMrp={() => {
+                            if (!puedeImportar) {
+                                return;
+                            }
+
                             inputArchivoMrpRef.current
                                 ?.click();
                         }}
+                        puedeImportarPics={
+                            puedeImportar
+                        }
                         puedeImportarMrp={
-                            puedeImportarMrp
+                            puedeImportar
                         }
                         importandoMrp={
                             importandoMrp
                         }
                     />
-                    <input
-                        ref={inputArchivoMrpRef}
-                        type="file"
-                        accept=".xlsx"
-                        hidden
-                        onChange={(event) => {
-                            const archivo =
-                                event.target.files?.[0];
+                    {puedeImportar && (
+                        <input
+                            ref={inputArchivoMrpRef}
+                            type="file"
+                            accept=".xlsx"
+                            hidden
+                            onChange={(event) => {
+                                const archivo =
+                                    event.target.files?.[0];
 
-                            if (archivo) {
-                                void manejarArchivoMrp(
-                                    archivo
-                                );
-                            }
-                        }}
-                    />
+                                if (archivo) {
+                                    void manejarArchivoMrp(
+                                        archivo
+                                    );
+                                }
+                            }}
+                        />
+                    )}
+
                     {mensajeImportacionMrp && (
                         <div style={successStyle}>
                             {mensajeImportacionMrp}
@@ -2004,52 +2031,51 @@ export function SurtidoMrpPage() {
                         );
                     }}
                 />
+                {puedeImportar && (
+                    <ImportarPicsModal
+                        abierto={
+                            mostrarImportacionKits
+                        }
+                        archivo={
+                            archivoKits
+                        }
+                        importando={
+                            importandoKits
+                        }
+                        mensaje={
+                            mensajeImportacionKits
+                        }
+                        error={
+                            errorImportacionKits
+                        }
+                        resultado={
+                            resultadoImportacionKits
+                        }
+                        onArchivoChange={(archivo) => {
+                            setArchivoKits(
+                                archivo
+                            );
 
-                <ImportarPicsModal
-                    abierto={
-                        mostrarImportacionKits
-                    }
-                    archivo={
-                        archivoKits
-                    }
-                    importando={
-                        importandoKits
-                    }
-                    mensaje={
-                        mensajeImportacionKits
-                    }
-                    error={
-                        errorImportacionKits
-                    }
-                    resultado={
-                        resultadoImportacionKits
-                    }
-                    onArchivoChange={(
-                        archivo
-                    ) => {
-                        setArchivoKits(
-                            archivo
-                        );
+                            setResultadoImportacionKits(
+                                null
+                            );
 
-                        setResultadoImportacionKits(
-                            null
-                        );
+                            setErrorImportacionKits(
+                                ""
+                            );
 
-                        setErrorImportacionKits(
-                            ""
-                        );
-
-                        setMensajeImportacionKits(
-                            ""
-                        );
-                    }}
-                    onCerrar={
-                        cerrarImportacionKits
-                    }
-                    onImportar={
-                        ejecutarImportacionKits
-                    }
-                />
+                            setMensajeImportacionKits(
+                                ""
+                            );
+                        }}
+                        onCerrar={
+                            cerrarImportacionKits
+                        }
+                        onImportar={
+                            ejecutarImportacionKits
+                        }
+                    />
+                )}
             </div>
         </Layout>
     );
