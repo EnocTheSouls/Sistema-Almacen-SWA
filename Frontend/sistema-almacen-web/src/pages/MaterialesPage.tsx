@@ -10,7 +10,6 @@ import type {
   FormEvent,
 } from "react";
 
-import axios from "axios";
 
 import {
   Layout as AppLayout,
@@ -19,10 +18,6 @@ import {
 import {
   obtenerToken,
 } from "../auth/authService";
-
-import {
-  obtenerUsuarioActual,
-} from "../auth/userSession";
 
 import {
   actualizarMaterial,
@@ -88,40 +83,25 @@ import {
 } from "../services/bomListService";
 
 import {
-  ROLES,
-  esAdministrador as validarAdministrador,
-  normalizarRol,
-} from "../auth/config/roles.config";
+  useMaterialPermissions,
+} from "../features/materiales/hooks/useMaterialPermissions";
 
-type FiltroEstado =
-  | "todos"
-  | "activos"
-  | "inactivos";
+import {
+  crearFormularioVacio,
+} from "../features/materiales/types/materiales.types";
 
-interface FormularioMaterial {
-  numeroParteMaterial: string;
-  descripcion: string;
-  unidadMedida: string;
-  codigoBarras: string;
-  serialKits: string;
-  genericCode: string;
-  tipoEmpaque: string;
-  stdPack: string;
-}
+import type {
+  FiltroEstado,
+  FormularioMaterial,
+} from "../features/materiales/types/materiales.types";
 
-const crearFormularioVacio =
-  (): FormularioMaterial => ({
-    numeroParteMaterial: "",
-    descripcion: "",
-    unidadMedida: "",
-    codigoBarras: "",
-    serialKits: "",
-    genericCode: "",
-    tipoEmpaque: "",
-    stdPack: "",
-  });
+import {
+  obtenerMensajeError,
+} from "../features/materiales/utils/materialError.utils";
 
-
+import {
+  MaterialesHeader,
+} from "../features/materiales/components/MaterialesHeader";
 const MATERIALES_POR_PAGINA = 10;
 
 export function MaterialesPage() {
@@ -338,28 +318,10 @@ export function MaterialesPage() {
     crearFormularioVacio
   );
 
-  const usuarioActual =
-    obtenerUsuarioActual();
-
-  const rolActual =
-    normalizarRol(
-      usuarioActual?.role
-    );
-
-  // Solo ADMIN y ADMINISTRADOR:
-  // crear, modificar, eliminar,
-  // cambiar estado y administrar estaciones.
-  const puedeAdministrarMateriales =
-    validarAdministrador(
-      rolActual
-    );
-
-  // ADMIN y SUPERVISOR:
-  // importar 5MF, importar BOM
-  // y generar BOM List.
-  const puedeImportarMateriales =
-    puedeAdministrarMateriales ||
-    rolActual === ROLES.SUPERVISOR;
+  const {
+    puedeAdministrarMateriales,
+    puedeImportarMateriales,
+  } = useMaterialPermissions();
 
 
 
@@ -1646,68 +1608,31 @@ export function MaterialesPage() {
 
       <div style={pageContainerStyle}>
         <section style={cardStyle}>
-          <div style={headerStyle}>
-            <div>
-              <h1 style={titleStyle}>
-                Materiales
-              </h1>
-              <br />
-              {(
-                puedeImportarMateriales ||
-                puedeAdministrarMateriales
-              ) && (
-                  <div style={headerActionsStyle}>
-                    {puedeImportarMateriales && (
-                      <div style={importActionsStyle}>
-                        <button
-                          type="button"
-                          onClick={
-                            abrirImportacionFiveMf
-                          }
-                          style={importButtonStyle}
-                        >
-                          Importar 5MF
-                        </button>
+          <MaterialesHeader
+            puedeAdministrar={
+              puedeAdministrarMateriales
+            }
+            puedeImportar={
+              puedeImportarMateriales
+            }
+            onImportarFiveMf={
+              abrirImportacionFiveMf
+            }
+            onImportarBom={
+              abrirImportacionBom
+            }
+            onGenerarBomList={() => {
+              if (!puedeImportarMateriales) {
+                return;
+              }
 
-                        <button
-                          type="button"
-                          onClick={
-                            abrirImportacionBom
-                          }
-                          style={importButtonStyle}
-                        >
-                          Importar BOM
-                        </button>
+              setMostrarBomList(true);
+            }}
+            onNuevoMaterial={
+              abrirNuevoMaterial
+            }
+          />
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMostrarBomList(true);
-                          }}
-                          style={importButtonStyle}
-                        >
-                          Generar BOM List
-                        </button>
-                      </div>
-                    )}
-
-                    {puedeAdministrarMateriales && (
-                      <button
-                        type="button"
-                        onClick={abrirNuevoMaterial}
-                        style={primaryButtonStyle}
-                      >
-                        + Nuevo material
-                      </button>
-                    )}
-                  </div>
-                )}
-
-
-
-
-            </div>
-          </div>
 
           {mensajeExito && (
             <div style={successStyle}>
@@ -2325,7 +2250,7 @@ export function MaterialesPage() {
                 aria-label="Cerrar"
                 style={closeButtonStyle}
               >
-                i—
+                ×
               </button>
             </div>
 
@@ -2603,7 +2528,7 @@ export function MaterialesPage() {
                 aria-label="Cerrar etiqueta"
                 style={closeButtonStyle}
               >
-                i—
+                ×
               </button>
             </div>
 
@@ -2718,7 +2643,7 @@ export function MaterialesPage() {
                   aria-label="Cerrar"
                   style={closeButtonStyle}
                 >
-                  i—
+                  ×
                 </button>
               </div>
 
@@ -3128,7 +3053,7 @@ export function MaterialesPage() {
                   aria-label="Cerrar"
                   style={closeButtonStyle}
                 >
-                  i—
+                  ×
                 </button>
               </div>
 
@@ -3213,7 +3138,7 @@ export function MaterialesPage() {
                   aria-label="Cerrar"
                   style={closeButtonStyle}
                 >
-                  i—
+                  ×
                 </button>
               </div>
 
@@ -3385,7 +3310,7 @@ export function MaterialesPage() {
                   aria-label="Cerrar"
                   style={closeButtonStyle}
                 >
-                  i—
+                  ×
                 </button>
               </div>
 
@@ -3817,32 +3742,6 @@ export function MaterialesPage() {
   );
 }
 
-function obtenerMensajeError(
-  error: unknown,
-  mensajePredeterminado: string
-) {
-  if (axios.isAxiosError(error)) {
-    const mensaje =
-      error.response?.data?.mensaje;
-
-    if (
-      typeof mensaje === "string"
-    ) {
-      return mensaje;
-    }
-
-    const detalle =
-      error.response?.data?.detail;
-
-    if (
-      typeof detalle === "string"
-    ) {
-      return detalle;
-    }
-  }
-
-  return mensajePredeterminado;
-}
 
 
 const pageContainerStyle = {
@@ -3870,20 +3769,6 @@ const cardStyle = {
 
   boxShadow:
     "0 4px 15px rgba(0, 0, 0, 0.08)",
-};
-
-const headerStyle = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: "20px",
-  marginBottom: "24px",
-};
-
-const titleStyle = {
-  margin: 0,
-  color: "#102957",
-  fontSize: "30px",
 };
 
 
@@ -4310,33 +4195,6 @@ const successStyle = {
   color: "#166534",
   fontSize: "14px",
   fontWeight: "700",
-};
-const headerActionsStyle = {
-  width: "100%",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: "20px",
-  flexWrap: "wrap" as const,
-};
-const importActionsStyle = {
-  display: "flex",
-  alignItems: "center",
-  gap: "10px",
-  flexWrap: "wrap" as const,
-};
-
-const importButtonStyle = {
-  minHeight: "43px",
-  padding: "10px 18px",
-  border: "1px solid #1c4e9c",
-  borderRadius: "9px",
-  background: "#ffffff",
-  color: "#1c4e9c",
-  fontSize: "14px",
-  fontWeight: "700",
-  cursor: "pointer",
-  whiteSpace: "nowrap" as const,
 };
 
 const selectedFileStyle = {

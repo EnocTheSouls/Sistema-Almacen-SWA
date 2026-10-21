@@ -771,7 +771,7 @@ export function UserListPage() {
                 }
                 style={closeButtonStyle}
               >
-                i—
+                ×
               </button>
             </header>
 
