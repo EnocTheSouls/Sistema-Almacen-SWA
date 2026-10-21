@@ -216,15 +216,17 @@ public static class ProyectoEndpoints
                 );
             }
         )
-        .WithName(
-            "ObtenerMaterialesPorEstacion"
+       .WithName(
+    "ObtenerMaterialesPorEstacion"
+)
+.RequireAuthorization(
+    policy =>
+        policy.RequireRole(
+            "Administrador",
+            "Supervisor",
+            "Materialista"
         )
-        .RequireAuthorization(
-            policy =>
-                policy.RequireRole(
-                    "Administrador"
-                )
-        );
+);
 
         // Cambia la estación de un detalle BOM específico
         // y devuelve el contenido actualizado del QR.

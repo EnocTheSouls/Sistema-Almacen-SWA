@@ -45,6 +45,37 @@ public static class SurtidoMrpEndpoints
             "/materiales",
             ObtenerMaterialesAsync
         );
+
+        // Devuelve la secuencia operativa de materiales.
+        // Solo el primer material pendiente queda desbloqueado.
+        grupo.MapGet(
+      "/secuencia",
+      ObtenerSecuenciaAsync
+        )
+        .RequireAuthorization(
+            policy =>
+                policy.RequireRole(
+                    "Administrador",
+                    "Supervisor",
+                    "Materialista",
+                    "Surtidor"
+                )
+        );
+        // Crea o recupera una sesión persistente
+        // para la fecha, proyecto y familia.
+        grupo.MapPost(
+            "/iniciar-secuencia",
+            IniciarSecuenciaAsync
+        )
+        .RequireAuthorization(
+            policy =>
+                policy.RequireRole(
+                    "Administrador",
+                    "Supervisor",
+                    "Materialista",
+                    "Surtidor"
+                )
+        );
         // Devuelve los kits pendientes
         // de recepción.
         grupo.MapGet(
@@ -512,6 +543,439 @@ public static class SurtidoMrpEndpoints
         return Results.Ok(materiales);
     }
 
+    // Devuelve la secuencia de surtido para la fecha,
+    // proyecto y familia seleccionados.
+    private static async Task<IResult>
+        ObtenerSecuenciaAsync(
+            DateTime? fecha,
+            string? proyecto,
+            string? familia,
+            MySqlConnectionFactory connectionFactory)
+    {
+        if (!fecha.HasValue)
+        {
+            return Results.BadRequest(
+                new
+                {
+                    mensaje =
+                        "Selecciona una fecha de surtido."
+                }
+            );
+        }
+
+        var proyectoNormalizado =
+            proyecto?.Trim() ?? "";
+
+        var familiaNormalizada =
+            familia?.Trim() ?? "";
+
+        if (
+            string.IsNullOrWhiteSpace(
+                proyectoNormalizado
+            )
+        )
+        {
+            return Results.BadRequest(
+                new
+                {
+                    mensaje =
+                        "Selecciona un proyecto."
+                }
+            );
+        }
+
+        if (
+            string.IsNullOrWhiteSpace(
+                familiaNormalizada
+            )
+        )
+        {
+            return Results.BadRequest(
+                new
+                {
+                    mensaje =
+                        "Selecciona una familia."
+                }
+            );
+        }
+
+        await using var connection =
+            connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        SELECT
+            id_requerimiento,
+            numero_requisicion,
+            fecha_eta,
+
+            proyecto,
+            familia,
+
+            id_material,
+            numero_material,
+            nombre_material,
+            tipo_material,
+
+            cantidad_requerida_dia,
+            cantidad_surtida_dia,
+            cantidad_pendiente_dia,
+
+            kits_disponibles,
+            cantidad_disponible,
+
+            cantidad_surtible,
+            estado_surtido
+
+        FROM vista_surtido_mrp_diario
+
+        WHERE DATE(fecha_eta) =
+            @fecha
+
+        AND CASE
+            WHEN UPPER(TRIM(proyecto)) IN (
+                'RIV',
+                'RIV2',
+                'RIVIAN'
+            )
+            THEN 'RIVIAN'
+
+            ELSE UPPER(TRIM(proyecto))
+        END = UPPER(TRIM(@proyecto))
+
+        AND UPPER(
+            TRIM(familia)
+        ) = UPPER(
+            TRIM(@familia)
+        )
+
+        ORDER BY
+            id_requerimiento;
+        """;
+
+        command.Parameters.Add(
+            "@fecha",
+            MySqlDbType.Date
+        ).Value =
+            fecha.Value.Date;
+
+        command.Parameters.Add(
+            "@proyecto",
+            MySqlDbType.VarChar
+        ).Value =
+            proyectoNormalizado;
+
+        command.Parameters.Add(
+            "@familia",
+            MySqlDbType.VarChar
+        ).Value =
+            familiaNormalizada;
+
+        var materiales =
+            new List<MaterialSecuenciaTemporal>();
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            materiales.Add(
+                new MaterialSecuenciaTemporal
+                {
+                    IdRequerimiento =
+                        reader.GetInt64(
+                            "id_requerimiento"
+                        ),
+
+                    NumeroRequisicion =
+                        ObtenerTextoOpcional(
+                            reader,
+                            "numero_requisicion"
+                        ),
+
+                    Fecha =
+                        reader.GetDateTime(
+                            "fecha_eta"
+                        ),
+
+                    Proyecto =
+                        reader.GetString(
+                            "proyecto"
+                        ),
+
+                    Familia =
+                        reader.GetString(
+                            "familia"
+                        ),
+
+                    IdMaterial =
+                        ObtenerEnteroOpcional(
+                            reader,
+                            "id_material"
+                        ),
+
+                    NumeroMaterial =
+                        reader.GetString(
+                            "numero_material"
+                        ),
+
+                    NombreMaterial =
+                        ObtenerTextoOpcional(
+                            reader,
+                            "nombre_material"
+                        ),
+
+                    TipoMaterial =
+                        ObtenerTextoOpcional(
+                            reader,
+                            "tipo_material"
+                        ),
+
+                    CantidadRequerida =
+                        reader.GetDecimal(
+                            "cantidad_requerida_dia"
+                        ),
+
+                    CantidadSurtida =
+                        reader.GetDecimal(
+                            "cantidad_surtida_dia"
+                        ),
+
+                    CantidadPendiente =
+                        reader.GetDecimal(
+                            "cantidad_pendiente_dia"
+                        ),
+
+                    KitsDisponibles =
+                        reader.GetInt64(
+                            "kits_disponibles"
+                        ),
+
+                    CantidadDisponible =
+                        reader.GetDecimal(
+                            "cantidad_disponible"
+                        ),
+
+                    CantidadSurtible =
+                        reader.GetDecimal(
+                            "cantidad_surtible"
+                        ),
+
+                    EstadoSurtido =
+                        reader.GetString(
+                            "estado_surtido"
+                        )
+                }
+            );
+        }
+
+        if (materiales.Count == 0)
+        {
+            return Results.Ok(
+                new
+                {
+                    fecha =
+                        fecha.Value.ToString(
+                            "yyyy-MM-dd"
+                        ),
+
+                    proyecto =
+                        proyectoNormalizado,
+
+                    familia =
+                        familiaNormalizada,
+
+                    totalMateriales = 0,
+                    materialesCompletados = 0,
+
+                    listaCompletada = false,
+
+                    materialActual =
+                        (object?)null,
+
+                    items =
+                        Array.Empty<object>()
+                }
+            );
+        }
+
+        // Primer material cuya cantidad pendiente
+        // todavía sea mayor que cero.
+        var indiceMaterialActual =
+            materiales.FindIndex(
+                material =>
+                    material.CantidadPendiente > 0
+            );
+
+        var listaCompletada =
+            indiceMaterialActual < 0;
+
+        var materialesCompletados =
+            materiales.Count(
+                material =>
+                    material.CantidadPendiente <= 0
+            );
+
+        var items =
+            materiales
+                .Select(
+                    (
+                        material,
+                        indice
+                    ) =>
+                    {
+                        var completado =
+                            material
+                                .CantidadPendiente <= 0;
+
+                        var esMaterialActual =
+                            !listaCompletada &&
+                            indice ==
+                                indiceMaterialActual;
+
+                        var bloqueado =
+                            !completado &&
+                            !esMaterialActual;
+
+                        string estado;
+
+                        if (completado)
+                        {
+                            estado =
+                                "COMPLETADO";
+                        }
+                        else if (esMaterialActual)
+                        {
+                            estado =
+                                material
+                                    .CantidadSurtida > 0
+                                    ? "EN_PROCESO"
+                                    : "ACTUAL";
+                        }
+                        else
+                        {
+                            estado =
+                                "BLOQUEADO";
+                        }
+
+                        var porcentaje =
+                            material
+                                .CantidadRequerida > 0
+                                ? Math.Min(
+                                    100,
+                                    Math.Round(
+                                        material
+                                            .CantidadSurtida /
+                                        material
+                                            .CantidadRequerida *
+                                        100,
+                                        2
+                                    )
+                                )
+                                : 0;
+
+                        return new
+                        {
+                            idRequerimiento =
+                                material
+                                    .IdRequerimiento,
+
+                            orden =
+                                indice + 1,
+
+                            numeroRequisicion =
+                                material
+                                    .NumeroRequisicion,
+
+                            numeroMaterial =
+                                material
+                                    .NumeroMaterial,
+
+                            nombreMaterial =
+                                material
+                                    .NombreMaterial,
+
+                            tipoMaterial =
+                                material
+                                    .TipoMaterial,
+
+                            cantidadRequerida =
+                                material
+                                    .CantidadRequerida,
+
+                            cantidadSurtida =
+                                material
+                                    .CantidadSurtida,
+
+                            cantidadPendiente =
+                                material
+                                    .CantidadPendiente,
+
+                            kitsDisponibles =
+                                material
+                                    .KitsDisponibles,
+
+                            cantidadDisponible =
+                                material
+                                    .CantidadDisponible,
+
+                            cantidadSurtible =
+                                material
+                                    .CantidadSurtible,
+
+                            porcentaje,
+
+                            estado,
+
+                            esMaterialActual,
+
+                            bloqueado
+                        };
+                    }
+                )
+                .ToList();
+
+        var materialActual =
+            items.FirstOrDefault(
+                item =>
+                    item.esMaterialActual
+            );
+
+        return Results.Ok(
+            new
+            {
+                fecha =
+                    fecha.Value.ToString(
+                        "yyyy-MM-dd"
+                    ),
+
+                proyecto =
+                    proyectoNormalizado,
+
+                familia =
+                    familiaNormalizada,
+
+                totalMateriales =
+                    items.Count,
+
+                materialesCompletados,
+
+                listaCompletada,
+
+                materialActual,
+
+                items
+            }
+        );
+    }
+
+
+
+
     // Obtiene un entero que puede ser NULL.
     private static int? ObtenerEnteroOpcional(
         MySqlDataReader reader,
@@ -793,7 +1257,7 @@ public static class SurtidoMrpEndpoints
         await using var command =
             connection.CreateCommand();
 
-                command.CommandText = """
+        command.CommandText = """
             SELECT
                 mk.id_material_kit,
 
@@ -1032,6 +1496,585 @@ public static class SurtidoMrpEndpoints
                 .ToString(
                     "yyyy-MM-dd HH:mm:ss"
                 );
+    }
+
+
+
+    // Crea o recupera una sesión de surtido
+    // para el contexto seleccionado.
+    private static async Task<IResult>
+        IniciarSecuenciaAsync(
+            IniciarSecuenciaMrpRequest request,
+            HttpContext httpContext,
+            MySqlConnectionFactory connectionFactory)
+    {
+        var proyectoNormalizado =
+            request.Proyecto?.Trim() ?? "";
+
+        var familiaNormalizada =
+            request.Familia?.Trim() ?? "";
+
+        if (request.Fecha == default)
+        {
+            return Results.BadRequest(
+                new
+                {
+                    mensaje =
+                        "Selecciona una fecha de surtido."
+                }
+            );
+        }
+
+        if (
+            string.IsNullOrWhiteSpace(
+                proyectoNormalizado
+            )
+        )
+        {
+            return Results.BadRequest(
+                new
+                {
+                    mensaje =
+                        "Selecciona un proyecto."
+                }
+            );
+        }
+
+        if (
+            string.IsNullOrWhiteSpace(
+                familiaNormalizada
+            )
+        )
+        {
+            return Results.BadRequest(
+                new
+                {
+                    mensaje =
+                        "Selecciona una familia."
+                }
+            );
+        }
+
+        var idUsuarioTexto =
+            httpContext.User.FindFirstValue(
+                ClaimTypes.NameIdentifier
+            );
+
+        if (
+            !int.TryParse(
+                idUsuarioTexto,
+                out var idUsuario
+            )
+        )
+        {
+            return Results.Unauthorized();
+        }
+
+        await using var connection =
+            connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var transaction =
+            await connection.BeginTransactionAsync();
+
+        try
+        {
+            long? idSesionExistente = null;
+            string? estadoSesionExistente = null;
+
+            // Bloquea la sesión del contexto si existe.
+            await using (
+                var commandSesion =
+                    connection.CreateCommand()
+            )
+            {
+                commandSesion.Transaction =
+                    transaction;
+
+                commandSesion.CommandText = """
+                SELECT
+                    IdSesion,
+                    Estado
+
+                FROM surtidomrpsesion
+
+                WHERE Fecha = @fecha
+                  AND UPPER(TRIM(Proyecto)) =
+                      UPPER(TRIM(@proyecto))
+                  AND UPPER(TRIM(Familia)) =
+                      UPPER(TRIM(@familia))
+
+                LIMIT 1
+                FOR UPDATE;
+                """;
+
+                commandSesion.Parameters.Add(
+                    "@fecha",
+                    MySqlDbType.Date
+                ).Value =
+                    request.Fecha.Date;
+
+                commandSesion.Parameters.Add(
+                    "@proyecto",
+                    MySqlDbType.VarChar
+                ).Value =
+                    proyectoNormalizado;
+
+                commandSesion.Parameters.Add(
+                    "@familia",
+                    MySqlDbType.VarChar
+                ).Value =
+                    familiaNormalizada;
+
+                await using var reader =
+                    await commandSesion
+                        .ExecuteReaderAsync();
+
+                if (await reader.ReadAsync())
+                {
+                    idSesionExistente =
+                        reader.GetInt64(
+                            "IdSesion"
+                        );
+
+                    estadoSesionExistente =
+                        reader.GetString(
+                            "Estado"
+                        );
+                }
+            }
+
+            // Si la sesión ya existe, se recupera.
+            if (idSesionExistente.HasValue)
+            {
+                var totalItems =
+                    await ObtenerTotalSecuenciaAsync(
+                        connection,
+                        transaction,
+                        idSesionExistente.Value
+                    );
+
+                // Protección por si se creó una sesión
+                // sin generar sus renglones.
+                if (totalItems == 0)
+                {
+                    await GenerarSecuenciaSesionAsync(
+                        connection,
+                        transaction,
+                        idSesionExistente.Value,
+                        request.Fecha.Date,
+                        proyectoNormalizado,
+                        familiaNormalizada
+                    );
+
+                    totalItems =
+                        await ObtenerTotalSecuenciaAsync(
+                            connection,
+                            transaction,
+                            idSesionExistente.Value
+                        );
+                }
+
+                await transaction.CommitAsync();
+
+                return Results.Ok(
+                    new
+                    {
+                        mensaje =
+                            estadoSesionExistente ==
+                                "COMPLETADA"
+                                ? "La secuencia ya fue completada."
+                                : "La secuencia existente fue recuperada.",
+
+                        idSesion =
+                            idSesionExistente.Value,
+
+                        fecha =
+                            request.Fecha
+                                .ToString(
+                                    "yyyy-MM-dd"
+                                ),
+
+                        proyecto =
+                            proyectoNormalizado,
+
+                        familia =
+                            familiaNormalizada,
+
+                        estado =
+                            estadoSesionExistente,
+
+                        totalMateriales =
+                            totalItems,
+
+                        nuevaSesion =
+                            false
+                    }
+                );
+            }
+
+            long idSesion;
+
+            // Crea la sesión operativa.
+            await using (
+                var commandInsertarSesion =
+                    connection.CreateCommand()
+            )
+            {
+                commandInsertarSesion.Transaction =
+                    transaction;
+
+                commandInsertarSesion.CommandText = """
+                INSERT INTO surtidomrpsesion
+                (
+                    Fecha,
+                    Proyecto,
+                    Familia,
+                    IdUsuarioInicio,
+                    Estado,
+                    FechaInicio,
+                    FechaFin
+                )
+                VALUES
+                (
+                    @fecha,
+                    @proyecto,
+                    @familia,
+                    @idUsuario,
+                    'EN_PROCESO',
+                    NOW(),
+                    NULL
+                );
+                """;
+
+                commandInsertarSesion.Parameters.Add(
+                    "@fecha",
+                    MySqlDbType.Date
+                ).Value =
+                    request.Fecha.Date;
+
+                commandInsertarSesion.Parameters.Add(
+                    "@proyecto",
+                    MySqlDbType.VarChar
+                ).Value =
+                    proyectoNormalizado;
+
+                commandInsertarSesion.Parameters.Add(
+                    "@familia",
+                    MySqlDbType.VarChar
+                ).Value =
+                    familiaNormalizada;
+
+                commandInsertarSesion.Parameters.Add(
+                    "@idUsuario",
+                    MySqlDbType.Int32
+                ).Value =
+                    idUsuario;
+
+                await commandInsertarSesion
+                    .ExecuteNonQueryAsync();
+
+                idSesion =
+                    commandInsertarSesion
+                        .LastInsertedId;
+            }
+
+            var totalMateriales =
+                await GenerarSecuenciaSesionAsync(
+                    connection,
+                    transaction,
+                    idSesion,
+                    request.Fecha.Date,
+                    proyectoNormalizado,
+                    familiaNormalizada
+                );
+
+            if (totalMateriales == 0)
+            {
+                await transaction.RollbackAsync();
+
+                return Results.NotFound(
+                    new
+                    {
+                        mensaje =
+                            "No existen materiales MRP para la fecha, proyecto y familia seleccionados."
+                    }
+                );
+            }
+
+            await transaction.CommitAsync();
+
+            return Results.Ok(
+                new
+                {
+                    mensaje =
+                        "La secuencia de surtido se inició correctamente.",
+
+                    idSesion,
+
+                    fecha =
+                        request.Fecha
+                            .ToString(
+                                "yyyy-MM-dd"
+                            ),
+
+                    proyecto =
+                        proyectoNormalizado,
+
+                    familia =
+                        familiaNormalizada,
+
+                    estado =
+                        "EN_PROCESO",
+
+                    totalMateriales,
+
+                    nuevaSesion =
+                        true
+                }
+            );
+        }
+        catch (MySqlException ex)
+            when (ex.Number == 1062)
+        {
+            await transaction.RollbackAsync();
+
+            return Results.Conflict(
+                new
+                {
+                    mensaje =
+                        "Ya existe una sesión para la fecha, proyecto y familia seleccionados."
+                }
+            );
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+
+            return Results.Problem(
+                title:
+                    "No se pudo iniciar la secuencia de surtido",
+
+                detail:
+                    ex.Message,
+
+                statusCode:
+                    StatusCodes
+                        .Status500InternalServerError
+            );
+        }
+    }
+
+
+
+    // Genera los renglones persistentes de la sesión.
+    private static async Task<int>
+        GenerarSecuenciaSesionAsync(
+            MySqlConnection connection,
+            MySqlTransaction transaction,
+            long idSesion,
+            DateTime fecha,
+            string proyecto,
+            string familia)
+    {
+        await using var command =
+            connection.CreateCommand();
+
+        command.Transaction =
+            transaction;
+
+        command.CommandText = """
+        INSERT INTO surtidomrpsecuencia
+        (
+            IdSesion,
+            IdPlanDetalle,
+            Orden,
+            NumeroMaterial,
+            CantidadRequerida,
+            CantidadSurtida,
+            Estado
+        )
+        SELECT
+            @idSesion,
+
+            secuencia.id_requerimiento,
+
+            secuencia.orden,
+
+            secuencia.numero_material,
+
+            secuencia.cantidad_requerida_dia,
+
+            secuencia.cantidad_surtida_dia,
+
+            CASE
+                WHEN secuencia.cantidad_pendiente_dia <= 0
+                    THEN 'COMPLETADO'
+
+                WHEN secuencia.orden = (
+                    SELECT MIN(pendiente.orden)
+                    FROM (
+                        SELECT
+                            ROW_NUMBER() OVER (
+                                ORDER BY
+                                    vista2.id_requerimiento
+                            ) AS orden,
+
+                            vista2.cantidad_pendiente_dia
+
+                        FROM vista_surtido_mrp_diario AS vista2
+
+                        WHERE DATE(vista2.fecha_eta) =
+                            @fecha
+
+                          AND CASE
+                              WHEN UPPER(
+                                  TRIM(vista2.proyecto)
+                              ) IN (
+                                  'RIV',
+                                  'RIV2',
+                                  'RIVIAN'
+                              )
+                              THEN 'RIVIAN'
+
+                              ELSE UPPER(
+                                  TRIM(vista2.proyecto)
+                              )
+                          END = UPPER(
+                              TRIM(@proyecto)
+                          )
+
+                          AND UPPER(
+                              TRIM(vista2.familia)
+                          ) = UPPER(
+                              TRIM(@familia)
+                          )
+                    ) AS pendiente
+
+                    WHERE pendiente
+                        .cantidad_pendiente_dia > 0
+                )
+                    THEN CASE
+                        WHEN secuencia
+                            .cantidad_surtida_dia > 0
+                            THEN 'EN_PROCESO'
+
+                        ELSE 'ACTUAL'
+                    END
+
+                ELSE 'BLOQUEADO'
+            END
+
+        FROM (
+            SELECT
+                vista.id_requerimiento,
+                vista.numero_material,
+                vista.cantidad_requerida_dia,
+                vista.cantidad_surtida_dia,
+                vista.cantidad_pendiente_dia,
+
+                ROW_NUMBER() OVER (
+                    ORDER BY
+                        vista.id_requerimiento
+                ) AS orden
+
+            FROM vista_surtido_mrp_diario AS vista
+
+            WHERE DATE(vista.fecha_eta) =
+                @fecha
+
+              AND CASE
+                  WHEN UPPER(
+                      TRIM(vista.proyecto)
+                  ) IN (
+                      'RIV',
+                      'RIV2',
+                      'RIVIAN'
+                  )
+                  THEN 'RIVIAN'
+
+                  ELSE UPPER(
+                      TRIM(vista.proyecto)
+                  )
+              END = UPPER(
+                  TRIM(@proyecto)
+              )
+
+              AND UPPER(
+                  TRIM(vista.familia)
+              ) = UPPER(
+                  TRIM(@familia)
+              )
+        ) AS secuencia
+
+        ORDER BY
+            secuencia.orden;
+        """;
+
+        command.Parameters.Add(
+            "@idSesion",
+            MySqlDbType.Int64
+        ).Value =
+            idSesion;
+
+        command.Parameters.Add(
+            "@fecha",
+            MySqlDbType.Date
+        ).Value =
+            fecha.Date;
+
+        command.Parameters.Add(
+            "@proyecto",
+            MySqlDbType.VarChar
+        ).Value =
+            proyecto;
+
+        command.Parameters.Add(
+            "@familia",
+            MySqlDbType.VarChar
+        ).Value =
+            familia;
+
+        return await command
+            .ExecuteNonQueryAsync();
+    }
+
+
+    private static async Task<int>
+    ObtenerTotalSecuenciaAsync(
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        long idSesion)
+    {
+        await using var command =
+            connection.CreateCommand();
+
+        command.Transaction =
+            transaction;
+
+        command.CommandText = """
+        SELECT COUNT(*)
+
+        FROM surtidomrpsecuencia
+
+        WHERE IdSesion =
+            @idSesion;
+        """;
+
+        command.Parameters.Add(
+            "@idSesion",
+            MySqlDbType.Int64
+        ).Value =
+            idSesion;
+
+        var resultado =
+            await command
+                .ExecuteScalarAsync();
+
+        return Convert.ToInt32(
+            resultado
+        );
     }
     private static async Task<IResult>
     ObtenerSiguienteKitFifoAsync(
@@ -1319,6 +2362,112 @@ public static class SurtidoMrpEndpoints
     }
 
 }
+
+internal sealed class
+    MaterialSecuenciaTemporal
+{
+    public long IdRequerimiento
+    {
+        get;
+        init;
+    }
+
+    public string? NumeroRequisicion
+    {
+        get;
+        init;
+    }
+
+    public DateTime Fecha
+    {
+        get;
+        init;
+    }
+
+    public string Proyecto
+    {
+        get;
+        init;
+    } = "";
+
+    public string Familia
+    {
+        get;
+        init;
+    } = "";
+
+    public int? IdMaterial
+    {
+        get;
+        init;
+    }
+
+    public string NumeroMaterial
+    {
+        get;
+        init;
+    } = "";
+
+    public string? NombreMaterial
+    {
+        get;
+        init;
+    }
+
+    public string? TipoMaterial
+    {
+        get;
+        init;
+    }
+
+    public decimal CantidadRequerida
+    {
+        get;
+        init;
+    }
+
+    public decimal CantidadSurtida
+    {
+        get;
+        init;
+    }
+
+    public decimal CantidadPendiente
+    {
+        get;
+        init;
+    }
+
+    public long KitsDisponibles
+    {
+        get;
+        init;
+    }
+
+    public decimal CantidadDisponible
+    {
+        get;
+        init;
+    }
+
+    public decimal CantidadSurtible
+    {
+        get;
+        init;
+    }
+
+    public string EstadoSurtido
+    {
+        get;
+        init;
+    } = "";
+}
+public sealed record
+    IniciarSecuenciaMrpRequest(
+        DateTime Fecha,
+        string Proyecto,
+        string Familia
+    );
 
 public sealed record EscanearKitMrpRequest(
     long IdRequerimiento,

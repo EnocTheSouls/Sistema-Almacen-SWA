@@ -72,9 +72,6 @@ public static class SolicitudEndpoints
             policy.RequireRole(
                 "Produccion"
             ));
-
-
-
         // Obtiene los contadores del dashboard de almacén..
         grupo.MapGet("/dashboard", async (
             SolicitudRepository solicitudRepository) =>
@@ -85,15 +82,13 @@ public static class SolicitudEndpoints
             return Results.Ok(dashboard);
         })
         .WithName("ObtenerDashboardSolicitudes")
-        .RequireAuthorization(policy =>
-            policy.RequireRole(
-                "Administrador",
-                "Supervisor",
-                "Materialista"
-            ));
-
-
-
+.RequireAuthorization(policy =>
+    policy.RequireRole(
+        "Administrador",
+        "Supervisor",
+        "Materialista",
+        "Surtidor"
+    ));
         // Obtiene solicitudes filtradas por estado.
         grupo.MapGet("/estado/{idEstado:int}", async (
             int idEstado,

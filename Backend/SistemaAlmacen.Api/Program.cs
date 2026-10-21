@@ -9,6 +9,7 @@ using SistemaAlmacen.Api.Endpoints;
 using SistemaAlmacen.Api.Models;
 using SistemaAlmacen.Api.Services;
 using SistemaAlmacen.Api.Hubs;
+using SistemaAlmacen.Api.Features.PlanDiario;
 
 
 
@@ -37,6 +38,7 @@ builder.Services.AddScoped<ImportacionBomRepository>();
 builder.Services.AddScoped<ImportacionFiveMfRepository>();
 builder.Services.AddScoped<BomRepository>();
 builder.Services.AddScoped<BomImportService>();
+builder.Services.AddScoped<PlanDiarioRepository>();
 builder.Services.AddScoped<FiveMfImportService>();
 builder.Services.AddScoped<BomListExportService>();
 builder.Services.AddScoped<IpsExportService>();
@@ -47,11 +49,14 @@ builder.Services.AddScoped<MaterialStationImportService>();
 builder.Services.AddScoped<MrpRepository>();
 builder.Services.AddScoped<MaterialKitRepository>();
 builder.Services.AddScoped<MaterialKitImportService>();
+builder.Services.AddScoped<PasswordHasher<Usuario>>();
+builder.Services.AddScoped<PasswordService>();
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
+builder.Services.AddScoped<JwtService>();
+
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
-// Habilita las reglas de autorización.
 builder.Services.AddAuthorization();
-
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(
@@ -72,19 +77,8 @@ builder.Services.AddCors(options =>
     );
 });
 
-// Registra la protección de contraseñas.
-builder.Services.AddScoped<PasswordHasher<Usuario>>();
-builder.Services.AddScoped<PasswordService>();
 
-// Carga la configuración JWT desde User Secrets.
-builder.Services.Configure<JwtSettings>(
-    builder.Configuration.GetSection("Jwt")
-);
 
-// Registra el servicio que genera los tokens.
-builder.Services.AddScoped<JwtService>();
-
-// Obtiene la clave JWT desde User Secrets.
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException(
         "No se encontró la clave JWT."
@@ -302,5 +296,6 @@ app.MapMaterialStationImportEndpoints();
 app.MapMrpEndpoints();
 app.MapMaterialKitEndpoints();
 app.MapSurtidoMrpEndpoints();
+app.MapPlanDiarioEndpoints();
 app.MapHub<NotificacionHub>("/hubs/notificaciones");
 app.Run();
