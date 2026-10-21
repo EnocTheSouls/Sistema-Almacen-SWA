@@ -139,7 +139,19 @@ import {
   MaterialDetailModal,
 } from "../features/materiales/components/MaterialDetailModal";
 
+
+
 const MATERIALES_POR_PAGINA = 10;
+
+const API_URL =
+  import.meta.env.VITE_API_URL;
+
+if (!API_URL) {
+  throw new Error(
+    "La variable VITE_API_URL no está configurada."
+  );
+}
+
 
 export function MaterialesPage() {
   const [
@@ -354,6 +366,25 @@ export function MaterialesPage() {
     puedeImportarMateriales,
   } = useMaterialPermissions();
 
+  const [
+    descargandoBomList,
+    setDescargandoBomList,
+  ] = useState<
+    ProyectoBom | null
+  >(null);
+
+  const [
+    mostrarBomList,
+    setMostrarBomList,
+  ] = useState(false);
+
+  const [
+    relacionesCatalogo,
+    setRelacionesCatalogo,
+  ] = useState<MaterialEstacion[]>(
+    []
+  );
+
   const cargarMateriales = async () => {
     try {
       setCargando(true);
@@ -405,24 +436,7 @@ export function MaterialesPage() {
     }
   };
 
-  const [
-    descargandoBomList,
-    setDescargandoBomList,
-  ] = useState<
-    ProyectoBom | null
-  >(null);
 
-  const [
-    mostrarBomList,
-    setMostrarBomList,
-  ] = useState(false);
-
-  const [
-    relacionesCatalogo,
-    setRelacionesCatalogo,
-  ] = useState<MaterialEstacion[]>(
-    []
-  );
 
 
 
@@ -1550,21 +1564,22 @@ export function MaterialesPage() {
     );
   };
 
-  // Descarga el Excel con todos los codigos QR.
   const exportarCodigosCsv = async () => {
     if (!puedeAdministrarMateriales) {
       return;
     }
+
     try {
       setErrorCarga("");
       setMensajeExito("");
+
 
       const token =
         obtenerToken();
 
       const respuesta =
         await fetch(
-          "http://localhost:5042/api/materiales/exportar-codigos-qr",
+          `${API_URL}/api/materiales/exportar-codigos-qr`,
           {
             method: "GET",
             headers: token
@@ -1575,7 +1590,6 @@ export function MaterialesPage() {
               : undefined,
           }
         );
-
       if (!respuesta.ok) {
         const contenido =
           await respuesta.text();
