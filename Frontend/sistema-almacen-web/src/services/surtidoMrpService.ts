@@ -52,6 +52,63 @@ export interface MaterialSurtidoMrp {
     estadoSurtido: EstadoAbastecimiento;
 }
 
+export type EstadoSecuenciaSurtido =
+    | "BLOQUEADO"
+    | "ACTUAL"
+    | "EN_PROCESO"
+    | "COMPLETADO";
+
+export interface MaterialSecuenciaSurtido {
+    idRequerimiento: number;
+    orden: number;
+
+    numeroRequisicion:
+    string | null;
+
+    numeroMaterial: string;
+    nombreMaterial: string | null;
+
+    tipoMaterial:
+    | "C"
+    | "P"
+    | "S"
+    | "W"
+    | null;
+
+    cantidadRequerida: number;
+    cantidadSurtida: number;
+    cantidadPendiente: number;
+
+    kitsDisponibles: number;
+    cantidadDisponible: number;
+    cantidadSurtible: number;
+
+    porcentaje: number;
+
+    estado:
+    EstadoSecuenciaSurtido;
+
+    esMaterialActual: boolean;
+    bloqueado: boolean;
+}
+
+export interface SecuenciaSurtidoMrp {
+    fecha: string;
+    proyecto: string;
+    familia: string;
+
+    totalMateriales: number;
+    materialesCompletados: number;
+
+    listaCompletada: boolean;
+
+    materialActual:
+    MaterialSecuenciaSurtido | null;
+
+    items:
+    MaterialSecuenciaSurtido[];
+}
+
 // Obtiene las fechas cubiertas por
 // el PICS semanal activo.
 export async function obtenerFechasSurtidoMrp():
@@ -214,6 +271,70 @@ export async function obtenerKitsIndividualesMrp(
                     proyecto,
                     familia,
                 },
+            }
+        );
+
+    return respuesta.data;
+}
+
+// Obtiene la secuencia bloqueada de surtido.
+export async function
+    obtenerSecuenciaSurtidoMrp(
+        fecha: string,
+        proyecto: string,
+        familia: string
+    ): Promise<SecuenciaSurtidoMrp> {
+    const respuesta =
+        await apiClient.get<
+            SecuenciaSurtidoMrp
+        >(
+            "/surtido-mrp/secuencia",
+            {
+                params: {
+                    fecha,
+                    proyecto,
+                    familia,
+                },
+            }
+        );
+
+    return respuesta.data;
+}
+
+export interface SesionSurtidoMrp {
+    mensaje: string;
+
+    idSesion: number;
+
+    fecha: string;
+    proyecto: string;
+    familia: string;
+
+    estado:
+    | "EN_PROCESO"
+    | "COMPLETADA"
+    | "CANCELADA";
+
+    totalMateriales: number;
+
+    nuevaSesion: boolean;
+}
+
+// Crea o recupera una sesión de surtido.
+export async function iniciarSecuenciaSurtidoMrp(
+    fecha: string,
+    proyecto: string,
+    familia: string
+): Promise<SesionSurtidoMrp> {
+    const respuesta =
+        await apiClient.post<
+            SesionSurtidoMrp
+        >(
+            "/surtido-mrp/iniciar-secuencia",
+            {
+                fecha,
+                proyecto,
+                familia,
             }
         );
 

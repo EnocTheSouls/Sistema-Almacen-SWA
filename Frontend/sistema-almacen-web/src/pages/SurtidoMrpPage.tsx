@@ -24,6 +24,8 @@ import {
     obtenerKitsNoRecibidosMrp,
     obtenerMaterialesSurtidoMrp,
     obtenerProyectosSurtidoMrp,
+    obtenerSecuenciaSurtidoMrp,
+    iniciarSecuenciaSurtidoMrp,
 } from "../services/surtidoMrpService";
 
 import type {
@@ -31,6 +33,8 @@ import type {
     KitIndividualMrp,
     KitNoRecibidoMrp,
     MaterialSurtidoMrp,
+    SecuenciaSurtidoMrp,
+    SesionSurtidoMrp,
 } from "../services/surtidoMrpService";
 
 import {
@@ -99,7 +103,6 @@ import type {
     FiltrosGuardadosSurtidoMrp,
 } from "../features/surtido-mrp/utils/filtrosGuardadosSurtidoMrp";
 
-
 import {
     pageContainerStyle,
     cardStyle,
@@ -108,6 +111,8 @@ import {
     filtersStyle,
     filterActionsStyle,
     secondaryButtonStyle,
+    sequenceActionsStyle,
+    startSequenceButtonStyle,
 } from "../features/surtido-mrp/styles/surtidoMrp.styles";
 
 import {
@@ -122,6 +127,10 @@ import {
     normalizarRol,
     ROLES_IMPORTACION,
 } from "../auth/config/roles.config";
+
+import {
+    ListaSecuenciaSurtido,
+} from "../features/surtido-mrp/components/ListaSecuenciaSurtido";
 
 
 // Devuelve la fecha local en formato YYYY-MM-DD.
@@ -424,6 +433,46 @@ export function SurtidoMrpPage() {
         setErrorKitsNoRecibidos,
     ] = useState("");
 
+    const [
+        secuenciaSurtido,
+        setSecuenciaSurtido,
+    ] = useState<
+        SecuenciaSurtidoMrp | null
+    >(null);
+
+    const [
+        cargandoSecuencia,
+        setCargandoSecuencia,
+    ] = useState(false);
+
+    const [
+        errorSecuencia,
+        setErrorSecuencia,
+    ] = useState("");
+
+    const [
+        secuenciaExpandida,
+        setSecuenciaExpandida,
+    ] = useState(false);
+
+
+    const [
+        sesionSurtido,
+        setSesionSurtido,
+    ] = useState<
+        SesionSurtidoMrp | null
+    >(null);
+
+    const [
+        iniciandoSecuencia,
+        setIniciandoSecuencia,
+    ] = useState(false);
+
+    const [
+        errorInicioSecuencia,
+        setErrorInicioSecuencia,
+    ] = useState("");
+
     // Importa el archivo MRP y actualiza
     // automaticamente la semana disponible.
     const manejarArchivoMrp = async (
@@ -718,6 +767,7 @@ export function SurtidoMrpPage() {
 
 
 
+
     // Carga las fechas cubiertas
     // por el PICS semanal activo.
     useEffect(() => {
@@ -1007,9 +1057,74 @@ export function SurtidoMrpPage() {
         estado,
     ]);
 
+    // Carga el orden operativo de surtido.
+    useEffect(() => {
+        if (
+            !fecha ||
+            !proyecto ||
+            !familia
+        ) {
+            setSecuenciaSurtido(null);
+            setErrorSecuencia("");
+            setSecuenciaExpandida(false);
 
 
+            return;
+        }
 
+        const cargarSecuencia =
+            async () => {
+                try {
+                    setCargandoSecuencia(true);
+                    setErrorSecuencia("");
+
+                    const datos =
+                        await obtenerSecuenciaSurtidoMrp(
+                            fecha,
+                            proyecto,
+                            familia
+                        );
+
+                    setSecuenciaSurtido(
+                        datos
+                    );
+                } catch (errorCarga) {
+                    console.error(
+                        "Error al cargar la secuencia:",
+                        errorCarga
+                    );
+
+                    setSecuenciaSurtido(null);
+
+                    setErrorSecuencia(
+                        obtenerMensajeError(
+                            errorCarga,
+                            "No se pudo cargar la secuencia de surtido."
+                        )
+                    );
+                } finally {
+                    setCargandoSecuencia(false);
+                }
+            };
+
+        void cargarSecuencia();
+    }, [
+        fecha,
+        proyecto,
+        familia,
+    ]);
+
+    // Limpia la sesión visual cuando cambia
+    // la fecha, proyecto o familia.
+    useEffect(() => {
+        setSecuenciaExpandida(false);
+        setSesionSurtido(null);
+        setErrorInicioSecuencia("");
+    }, [
+        fecha,
+        proyecto,
+        familia,
+    ]);
 
 
 
@@ -1571,25 +1686,20 @@ export function SurtidoMrpPage() {
 
 
     const limpiarFiltros = () => {
-        // Limpia filtros secundarios.
         setBusqueda("");
         setEstado("");
         setRecepcionPics("");
         setTiposMaterial([]);
 
-        // Limpia la vista de kits no recibidos.
         setKitsNoRecibidos([]);
         setErrorKitsNoRecibidos("");
         setKitNoRecibidoSeleccionado(
             null
         );
 
-        // Limpia la vista de kits individuales.
         setKitsIndividuales([]);
         setErrorKitsIndividuales("");
 
-
-        // Reinicia las paginaciones.
         setPagina(1);
         setPaginaKitsIndividuales(1);
         setPaginaKitsNoRecibidos(1);
@@ -1597,7 +1707,88 @@ export function SurtidoMrpPage() {
         setMaterialSeleccionado(null);
         setMostrarTiposMaterial(false);
         setError("");
+
+        // Cierra y limpia la sesión visual.
+        setSecuenciaExpandida(false);
+        setSesionSurtido(null);
+        setErrorInicioSecuencia("");
     };
+
+    // Crea o recupera la sesión operativa
+    // y muestra su secuencia de surtido.
+    const iniciarSecuencia = async () => {
+        // Si ya está visible, solamente
+        // contrae la tabla.
+        if (secuenciaExpandida) {
+            setSecuenciaExpandida(false);
+
+            return;
+        }
+
+        if (
+            !fecha ||
+            !proyecto ||
+            !familia
+        ) {
+            setErrorInicioSecuencia(
+                "Selecciona fecha, proyecto y familia."
+            );
+
+            return;
+        }
+
+        try {
+            setIniciandoSecuencia(true);
+            setErrorInicioSecuencia("");
+            setErrorSecuencia("");
+
+            const sesion =
+                await iniciarSecuenciaSurtidoMrp(
+                    fecha,
+                    proyecto,
+                    familia
+                );
+
+            setSesionSurtido(
+                sesion
+            );
+
+            // Recupera la información actualizada
+            // después de crear o reanudar la sesión.
+            const secuencia =
+                await obtenerSecuenciaSurtidoMrp(
+                    fecha,
+                    proyecto,
+                    familia
+                );
+
+            setSecuenciaSurtido(
+                secuencia
+            );
+
+            setSecuenciaExpandida(true);
+        } catch (errorInicio) {
+            console.error(
+                "Error al iniciar la secuencia:",
+                errorInicio
+            );
+
+            setSesionSurtido(null);
+            setSecuenciaExpandida(false);
+
+            setErrorInicioSecuencia(
+                obtenerMensajeError(
+                    errorInicio,
+                    "No se pudo iniciar la secuencia de surtido."
+                )
+            );
+        } finally {
+            setIniciandoSecuencia(false);
+        }
+    };
+
+
+
 
     return (
         <Layout>
@@ -1866,135 +2057,248 @@ export function SurtidoMrpPage() {
                             materiales.length
                         }
                     />
-                    {recepcionPics === "KITS_INDIVIDUALES" && (
-                        <TablaKitsIndividuales
-                            kits={
-                                kitsIndividuales
-                            }
-                            kitsPaginados={
-                                kitsIndividualesPaginados
-                            }
-                            cargando={
-                                cargandoKitsIndividuales
-                            }
-                            error={
-                                errorKitsIndividuales
-                            }
-                            pagina={
-                                paginaKitsIndividuales
-                            }
-                            totalPaginas={
-                                totalPaginasKitsIndividuales
-                            }
-                            onCambiarPagina={(
-                                nuevaPagina
-                            ) => {
-                                setPaginaKitsIndividuales(
-                                    nuevaPagina
-                                );
+                    <div style={sequenceActionsStyle}>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                void iniciarSecuencia();
                             }}
-                            onSeleccionarKit={(
-                                kit
-                            ) => {
-
-                                setKitDetalleSeleccionado(
-                                    kit
-                                );
-                            }}
-                        />
-                    )}
-
-
-                    {estado === "NO_RECIBIDO" && (
-                        <TablaKitsNoRecibidos
-                            materiales={
-                                materialesNoRecibidosFiltrados
-                            }
-                            materialesPaginados={
-                                materialesNoRecibidosPaginados
-                            }
-                            cargando={
-                                cargandoKitsNoRecibidos
-                            }
-                            error={
-                                errorKitsNoRecibidos
-                            }
-                            hayFiltros={
-                                Boolean(
-                                    busqueda ||
-                                    tiposMaterial.length > 0
+                            disabled={
+                                iniciandoSecuencia ||
+                                (
+                                    !secuenciaExpandida &&
+                                    (
+                                        !fecha ||
+                                        !proyecto ||
+                                        !familia ||
+                                        cargandoSecuencia ||
+                                        Boolean(errorSecuencia) ||
+                                        !secuenciaSurtido ||
+                                        secuenciaSurtido
+                                            .totalMateriales === 0
+                                    )
                                 )
                             }
-                            pagina={
-                                paginaKitsNoRecibidos
-                            }
-                            totalPaginas={
-                                totalPaginasKitsNoRecibidos
-                            }
-                            onCambiarPagina={(
-                                nuevaPagina
-                            ) => {
-                                setPaginaKitsNoRecibidos(
-                                    nuevaPagina
-                                );
+                            style={{
+                                ...startSequenceButtonStyle,
+
+                                background:
+                                    secuenciaExpandida
+                                        ? "#eff6ff"
+                                        : "#ffffff",
+
+                                borderColor:
+                                    secuenciaExpandida
+                                        ? "#93c5fd"
+                                        : "#cbd5e1",
+
+                                color:
+                                    secuenciaExpandida
+                                        ? "#1d4ed8"
+                                        : "#17335f",
+
+                                opacity:
+                                    iniciandoSecuencia ||
+                                        (
+                                            !secuenciaExpandida &&
+                                            (
+                                                !fecha ||
+                                                !proyecto ||
+                                                !familia ||
+                                                cargandoSecuencia ||
+                                                Boolean(errorSecuencia) ||
+                                                !secuenciaSurtido ||
+                                                secuenciaSurtido
+                                                    .totalMateriales === 0
+                                            )
+                                        )
+                                        ? 0.6
+                                        : 1,
+
+                                cursor:
+                                    iniciandoSecuencia ||
+                                        (
+                                            !secuenciaExpandida &&
+                                            (
+                                                !fecha ||
+                                                !proyecto ||
+                                                !familia ||
+                                                cargandoSecuencia ||
+                                                Boolean(errorSecuencia) ||
+                                                !secuenciaSurtido ||
+                                                secuenciaSurtido
+                                                    .totalMateriales === 0
+                                            )
+                                        )
+                                        ? "not-allowed"
+                                        : "pointer",
                             }}
-                        />
+                        >
+                            {iniciandoSecuencia
+                                ? "Iniciando secuencia..."
+                                : secuenciaExpandida
+                                    ? "Ocultar secuencia de surtido"
+                                    : sesionSurtido
+                                        ? "Abrir secuencia de surtido"
+                                        : "Abrir secuencia de surtido"}
+                        </button>
+                    </div>
+                    {errorInicioSecuencia && (
+                        <div
+                            style={errorStyle}
+                            role="alert"
+                        >
+                            {errorInicioSecuencia}
+                        </div>
                     )}
-                    {estado !== "NO_RECIBIDO" && (
-                        <TablaMaterialesSurtido
-                            proyecto={
-                                proyecto
-                            }
-                            familia={
-                                familia
-                            }
-                            materiales={
-                                materialesFiltrados
-                            }
-                            materialesPaginados={
-                                materialesPaginados
+
+
+                    {secuenciaExpandida && (
+                        <ListaSecuenciaSurtido
+                            secuencia={
+                                secuenciaSurtido
                             }
                             cargando={
-                                cargandoMateriales
+                                cargandoSecuencia
                             }
-                            pagina={
-                                pagina
+                            error={
+                                errorSecuencia
                             }
-                            totalPaginas={
-                                totalPaginas
-                            }
-                            onCambiarPagina={(
-                                nuevaPagina
-                            ) => {
-                                setPagina(
-                                    nuevaPagina
-                                );
-                            }}
-                            onSeleccionarMaterial={(
-                                material
-                            ) => {
-                                setMaterialSeleccionado(
-                                    material
-                                );
-
-                                setMostrarDetalleKits(
-                                    false
-                                );
-
-                                setKitsDetalleMaterial(
-                                    []
-                                );
-
-                                setKitDetalleSeleccionado(
-                                    null
-                                );
-
-                                setErrorDetalleKits(
-                                    ""
-                                );
-                            }}
                         />
                     )}
+                    {!secuenciaExpandida &&
+                        recepcionPics ===
+                        "KITS_INDIVIDUALES" && (
+                            <TablaKitsIndividuales
+                                kits={
+                                    kitsIndividuales
+                                }
+                                kitsPaginados={
+                                    kitsIndividualesPaginados
+                                }
+                                cargando={
+                                    cargandoKitsIndividuales
+                                }
+                                error={
+                                    errorKitsIndividuales
+                                }
+                                pagina={
+                                    paginaKitsIndividuales
+                                }
+                                totalPaginas={
+                                    totalPaginasKitsIndividuales
+                                }
+                                onCambiarPagina={(
+                                    nuevaPagina
+                                ) => {
+                                    setPaginaKitsIndividuales(
+                                        nuevaPagina
+                                    );
+                                }}
+                                onSeleccionarKit={(
+                                    kit
+                                ) => {
+
+                                    setKitDetalleSeleccionado(
+                                        kit
+                                    );
+                                }}
+                            />
+                        )}
+
+
+                    {!secuenciaExpandida &&
+                        estado === "NO_RECIBIDO" && (
+                            <TablaKitsNoRecibidos
+                                materiales={
+                                    materialesNoRecibidosFiltrados
+                                }
+                                materialesPaginados={
+                                    materialesNoRecibidosPaginados
+                                }
+                                cargando={
+                                    cargandoKitsNoRecibidos
+                                }
+                                error={
+                                    errorKitsNoRecibidos
+                                }
+                                hayFiltros={
+                                    Boolean(
+                                        busqueda ||
+                                        tiposMaterial.length > 0
+                                    )
+                                }
+                                pagina={
+                                    paginaKitsNoRecibidos
+                                }
+                                totalPaginas={
+                                    totalPaginasKitsNoRecibidos
+                                }
+                                onCambiarPagina={(
+                                    nuevaPagina
+                                ) => {
+                                    setPaginaKitsNoRecibidos(
+                                        nuevaPagina
+                                    );
+                                }}
+                            />
+                        )}
+                    {!secuenciaExpandida &&
+                        estado !== "NO_RECIBIDO" && (
+                            <TablaMaterialesSurtido
+                                proyecto={
+                                    proyecto
+                                }
+                                familia={
+                                    familia
+                                }
+                                materiales={
+                                    materialesFiltrados
+                                }
+                                materialesPaginados={
+                                    materialesPaginados
+                                }
+                                cargando={
+                                    cargandoMateriales
+                                }
+                                pagina={
+                                    pagina
+                                }
+                                totalPaginas={
+                                    totalPaginas
+                                }
+                                onCambiarPagina={(
+                                    nuevaPagina
+                                ) => {
+                                    setPagina(
+                                        nuevaPagina
+                                    );
+                                }}
+                                onSeleccionarMaterial={(
+                                    material
+                                ) => {
+                                    setMaterialSeleccionado(
+                                        material
+                                    );
+
+                                    setMostrarDetalleKits(
+                                        false
+                                    );
+
+                                    setKitsDetalleMaterial(
+                                        []
+                                    );
+
+                                    setKitDetalleSeleccionado(
+                                        null
+                                    );
+
+                                    setErrorDetalleKits(
+                                        ""
+                                    );
+                                }}
+                            />
+                        )}
 
 
                 </section>

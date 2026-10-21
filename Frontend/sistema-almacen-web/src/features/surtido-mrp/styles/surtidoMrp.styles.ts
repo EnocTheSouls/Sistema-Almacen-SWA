@@ -1100,3 +1100,43 @@ export const successStyle:
     color: "#166534",
     fontWeight: "700",
 };
+
+
+export const sequenceActionsStyle = {
+    width: "100%",
+    marginTop: "16px",
+    marginBottom: "16px",
+};
+
+export const startSequenceButtonStyle = {
+    width: "100%",
+    minHeight: "44px",
+
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+
+    padding: "10px 16px",
+
+    border: "1px solid #cbd5e1",
+    borderRadius: "8px",
+
+    background: "#ffffff",
+    color: "#17335f",
+
+    fontFamily: "inherit",
+    fontSize: "13px",
+    fontWeight: "800",
+
+    lineHeight: 1.2,
+    textAlign: "center" as const,
+    whiteSpace: "nowrap" as const,
+
+    boxSizing: "border-box" as const,
+    boxShadow: "none",
+
+    transition:
+        "border-color 160ms ease, background-color 160ms ease, color 160ms ease, opacity 160ms ease",
+
+    cursor: "pointer",
+};
