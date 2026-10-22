@@ -8,6 +8,7 @@ public static class PlanDiarioEndpoints
         app.MapGet(
             "/api/plan-diario/materiales",
             async (
+                DateTime fecha,
                 string proyecto,
                 string familia,
                 PlanDiarioRepository repository
@@ -16,6 +17,7 @@ public static class PlanDiarioEndpoints
                 var materiales =
                     await repository
                         .ObtenerMaterialesAsync(
+                            fecha,
                             proyecto,
                             familia
                         );
@@ -26,6 +28,21 @@ public static class PlanDiarioEndpoints
             }
         );
 
+        app.MapGet(
+    "/api/plan-diario/fechas-disponibles",
+    async (
+        PlanDiarioRepository repository
+    ) =>
+    {
+        var fechas =
+            await repository
+                .ObtenerFechasDisponiblesAsync();
+
+        return Results.Ok(
+            fechas
+        );
+    }
+);
         app.MapPost(
             "/api/plan-diario/validar-serial",
             async (
@@ -44,5 +61,87 @@ public static class PlanDiarioEndpoints
                     : Results.BadRequest(resultado);
             }
         );
+
+        app.MapPost(
+            "/api/plan-diario/escanear",
+            async (
+                EscaneoPlanDiarioDto request,
+                PlanDiarioRepository repository
+            ) =>
+            {
+                var resultado =
+                    await repository
+                        .RegistrarConsumoAsync(
+                            request
+                        );
+
+                return resultado.Exitoso
+                    ? Results.Ok(resultado)
+                    : Results.BadRequest(resultado);
+            }
+        );
+
+        app.MapPost(
+            "/api/plan-diario/sin-kit-pics",
+            async (
+                RegistrarIncidenciaPlanDiarioDto request,
+                PlanDiarioRepository repository
+            ) =>
+            {
+                var resultado =
+                    await repository
+                        .RegistrarSinKitPicsAsync(
+                            request
+                        );
+
+                return resultado.Exitoso
+                    ? Results.Ok(resultado)
+                    : Results.BadRequest(resultado);
+            }
+        );
+        app.MapPost(
+            "/api/plan-diario/serial-alternativo",
+            async (
+                RegistrarSerialAlternativoDto request,
+                PlanDiarioRepository repository
+            ) =>
+            {
+                var resultado =
+                    await repository
+                        .RegistrarSerialAlternativoAsync(
+                            request
+                        );
+                        
+
+                return resultado.Exitoso
+                    ? Results.Ok(resultado)
+                    : Results.BadRequest(resultado);
+            }
+        );
+
+
+
+        app.MapGet(
+            "/api/plan-diario/materiales/{idBomDetalle:long}/disponibilidad-pics",
+            async (
+                long idBomDetalle,
+                PlanDiarioRepository repository
+            ) =>
+            {
+                var resultado =
+                    await repository
+                        .ObtenerDisponibilidadPicsAsync(
+                            idBomDetalle
+                        );
+
+                return Results.Ok(
+                    resultado
+                );
+            }
+        );
+
+
+
+
     }
 }

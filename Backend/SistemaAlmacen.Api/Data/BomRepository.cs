@@ -1560,8 +1560,14 @@ public sealed class BomRepository
         }
         catch
         {
-            await transaction
-                .RollbackAsync();
+            if (
+                transaction.Connection
+                is not null
+            )
+            {
+                await transaction
+                    .RollbackAsync();
+            }
 
             throw;
         }

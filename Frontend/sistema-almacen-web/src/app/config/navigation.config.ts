@@ -44,7 +44,7 @@ export const navigationItems:
         ROLES_MATERIALES,
     },
     {
-      etiqueta: "Plan Surtido MRP",
+      etiqueta: "Plan Surtido",
       ruta: "/surtido-mrp",
       rolesPermitidos:
         ROLES_SURTIDO_MRP,

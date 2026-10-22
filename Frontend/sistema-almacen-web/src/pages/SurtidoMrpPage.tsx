@@ -1,6 +1,5 @@
 ﻿import {
     useEffect,
-    useMemo,
     useRef,
     useState,
 } from "react";
@@ -20,21 +19,12 @@ import {
 import {
     obtenerFamiliasSurtidoMrp,
     obtenerFechasSurtidoMrp,
-    obtenerKitsIndividualesMrp,
-    obtenerKitsNoRecibidosMrp,
-    obtenerMaterialesSurtidoMrp,
     obtenerProyectosSurtidoMrp,
-    obtenerSecuenciaSurtidoMrp,
-    iniciarSecuenciaSurtidoMrp,
 } from "../services/surtidoMrpService";
 
 import type {
     EstadoAbastecimiento,
-    KitIndividualMrp,
     KitNoRecibidoMrp,
-    MaterialSurtidoMrp,
-    SecuenciaSurtidoMrp,
-    SesionSurtidoMrp,
 } from "../services/surtidoMrpService";
 
 import {
@@ -46,38 +36,8 @@ import {
 } from "../features/surtido-mrp/components/ImportarPicsModal";
 
 import {
-    normalizarTexto,
-} from "../features/surtido-mrp/utils/formatosSurtidoMrp";
-
-import {
     obtenerMensajeError,
 } from "../features/surtido-mrp/utils/obtenerMensajeError";
-
-import {
-    DetalleKitModal,
-} from "../features/surtido-mrp/components/DetalleKitModal";
-
-import {
-    DetalleMaterialModal,
-} from "../features/surtido-mrp/components/DetalleMaterialModal";
-
-import {
-    TablaKitsIndividuales,
-} from "../features/surtido-mrp/components/TablaKitsIndividuales";
-
-import {
-    TablaKitsNoRecibidos,
-} from "../features/surtido-mrp/components/TablaKitsNoRecibidos";
-
-import type {
-    MaterialNoRecibidoAgrupado,
-} from "../features/surtido-mrp/components/TablaKitsNoRecibidos";
-
-
-import {
-    TablaMaterialesSurtido,
-} from "../features/surtido-mrp/components/TablaMaterialesSurtido";
-
 
 import {
     ResumenSeleccionSurtido,
@@ -111,8 +71,6 @@ import {
     filtersStyle,
     filterActionsStyle,
     secondaryButtonStyle,
-    sequenceActionsStyle,
-    startSequenceButtonStyle,
 } from "../features/surtido-mrp/styles/surtidoMrp.styles";
 
 import {
@@ -129,8 +87,23 @@ import {
 } from "../auth/config/roles.config";
 
 import {
-    ListaSecuenciaSurtido,
-} from "../features/surtido-mrp/components/ListaSecuenciaSurtido";
+    escanearPlanDiario,
+    obtenerPlanDiario,
+    registrarSinKitPics,
+} from "../services/planDiarioService";
+
+import type {
+    MaterialPlanDiario,
+    ResultadoEscaneoPlanDiario,
+} from "../services/planDiarioService";
+
+import {
+    ModalEscaneoPlanDiario,
+} from "../features/surtido-mrp/components/ModalEscaneoPlanDiario";
+
+import {
+    TablaPlanDiario,
+} from "../features/surtido-mrp/components/TablaPlanDiario";
 
 
 // Devuelve la fecha local en formato YYYY-MM-DD.
@@ -153,10 +126,123 @@ function obtenerFechaActualLocal() {
     return `${anio}-${mes}-${dia}`;
 }
 
+// Conserva únicamente la semana laboral
+// correspondiente a la fecha más reciente.
+function obtenerSemanaMasVigente(
+    fechas: string[]
+) {
+    const fechasValidas =
+        [...new Set(fechas)]
+            .filter(Boolean)
+            .sort();
+
+    if (fechasValidas.length === 0) {
+        return [];
+    }
+
+    const fechaMasReciente =
+        fechasValidas[
+        fechasValidas.length - 1
+        ];
+
+    const [
+        anio,
+        mes,
+        dia,
+    ] =
+        fechaMasReciente
+            .split("-")
+            .map(Number);
+
+    const fechaLocal =
+        new Date(
+            anio,
+            mes - 1,
+            dia
+        );
+
+    const diaSemana =
+        fechaLocal.getDay();
+
+    const diferenciaLunes =
+        diaSemana === 0
+            ? -6
+            : 1 - diaSemana;
+
+    const lunes =
+        new Date(fechaLocal);
+
+    lunes.setDate(
+        fechaLocal.getDate() +
+        diferenciaLunes
+    );
+
+    const viernes =
+        new Date(lunes);
+
+    viernes.setDate(
+        lunes.getDate() + 4
+    );
+
+    const convertirFecha = (
+        valor: Date
+    ) => {
+        const anioValor =
+            valor.getFullYear();
+
+        const mesValor =
+            String(
+                valor.getMonth() + 1
+            ).padStart(2, "0");
+
+        const diaValor =
+            String(
+                valor.getDate()
+            ).padStart(2, "0");
+
+        return `${anioValor}-${mesValor}-${diaValor}`;
+    };
+
+    const fechaLunes =
+        convertirFecha(lunes);
+
+    const fechaViernes =
+        convertirFecha(viernes);
+
+    return fechasValidas.filter(
+        (valor) =>
+            valor >= fechaLunes &&
+            valor <= fechaViernes
+    );
+}
+
+
 
 export function SurtidoMrpPage() {
     const usuarioActual =
         obtenerUsuarioActual();
+
+    const idUsuarioActual =
+        Number(
+            (
+                usuarioActual as {
+                    idUsuario?: number;
+                    userId?: number;
+                    id?: number;
+                } | null
+            )?.idUsuario ??
+            (
+                usuarioActual as {
+                    userId?: number;
+                } | null
+            )?.userId ??
+            (
+                usuarioActual as {
+                    id?: number;
+                } | null
+            )?.id ??
+            0
+        );
 
     const rolActual =
         normalizarRol(
@@ -194,12 +280,6 @@ export function SurtidoMrpPage() {
         setFamilias,
     ] = useState<string[]>([]);
 
-    const [
-        materiales,
-        setMateriales,
-    ] = useState<
-        MaterialSurtidoMrp[]
-    >([]);
 
     const [
         proyecto,
@@ -244,7 +324,7 @@ export function SurtidoMrpPage() {
     ] = useState(false);
 
     const [
-        pagina,
+        ,
         setPagina,
     ] = useState(1);
 
@@ -252,56 +332,6 @@ export function SurtidoMrpPage() {
         useRef<HTMLDivElement | null>(
             null
         );
-
-    const tamanoPagina = 15;
-
-    const tamanoPaginaKits = 20;
-
-    const [
-        paginaKitsIndividuales,
-        setPaginaKitsIndividuales,
-    ] = useState(1);
-
-    const [
-        paginaKitsNoRecibidos,
-        setPaginaKitsNoRecibidos,
-    ] = useState(1);
-
-    const [
-        materialSeleccionado,
-        setMaterialSeleccionado,
-    ] = useState<
-        MaterialSurtidoMrp | null
-    >(null);
-
-    const [
-        mostrarDetalleKits,
-        setMostrarDetalleKits,
-    ] = useState(false);
-
-    const [
-        kitsDetalleMaterial,
-        setKitsDetalleMaterial,
-    ] = useState<KitIndividualMrp[]>([]);
-
-    const [
-        cargandoDetalleKits,
-        setCargandoDetalleKits,
-    ] = useState(false);
-
-    const [
-        errorDetalleKits,
-        setErrorDetalleKits,
-    ] = useState("");
-
-    const [
-        kitDetalleSeleccionado,
-        setKitDetalleSeleccionado,
-    ] = useState<KitIndividualMrp | null>(
-        null
-    );
-
-
 
     const [
         cargandoProyectos,
@@ -311,11 +341,6 @@ export function SurtidoMrpPage() {
     const [
         cargandoFamilias,
         setCargandoFamilias,
-    ] = useState(false);
-
-    const [
-        cargandoMateriales,
-        setCargandoMateriales,
     ] = useState(false);
 
     const [
@@ -394,10 +419,6 @@ export function SurtidoMrpPage() {
         filtrosGuardados.recepcionPics
     );
 
-    const [
-        kitsNoRecibidos,
-        setKitsNoRecibidos,
-    ] = useState<KitNoRecibidoMrp[]>([]);
 
     const [
         ,
@@ -406,72 +427,47 @@ export function SurtidoMrpPage() {
         null
     );
 
-    const [
-        cargandoKitsNoRecibidos,
-        setCargandoKitsNoRecibidos,
-    ] = useState(false);
-
 
     const [
-        kitsIndividuales,
-        setKitsIndividuales,
-    ] = useState<KitIndividualMrp[]>([]);
-
-    const [
-        cargandoKitsIndividuales,
-        setCargandoKitsIndividuales,
-    ] = useState(false);
-
-    const [
-        errorKitsIndividuales,
-        setErrorKitsIndividuales,
-    ] = useState("");
-
-
-    const [
-        errorKitsNoRecibidos,
-        setErrorKitsNoRecibidos,
-    ] = useState("");
-
-    const [
-        secuenciaSurtido,
-        setSecuenciaSurtido,
+        materialesPlanDiario,
+        setMaterialesPlanDiario,
     ] = useState<
-        SecuenciaSurtidoMrp | null
+        MaterialPlanDiario[]
+    >([]);
+
+    const [
+        materialPlanSeleccionado,
+        setMaterialPlanSeleccionado,
+    ] = useState<
+        MaterialPlanDiario | null
     >(null);
 
     const [
-        cargandoSecuencia,
-        setCargandoSecuencia,
+        cargandoPlanDiario,
+        setCargandoPlanDiario,
     ] = useState(false);
 
     const [
-        errorSecuencia,
-        setErrorSecuencia,
-    ] = useState("");
-
-    const [
-        secuenciaExpandida,
-        setSecuenciaExpandida,
+        procesandoEscaneo,
+        setProcesandoEscaneo,
     ] = useState(false);
 
-
     const [
-        sesionSurtido,
-        setSesionSurtido,
+        resultadoEscaneo,
+        setResultadoEscaneo,
     ] = useState<
-        SesionSurtidoMrp | null
+        ResultadoEscaneoPlanDiario | null
     >(null);
 
     const [
-        iniciandoSecuencia,
-        setIniciandoSecuencia,
-    ] = useState(false);
+        errorEscaneo,
+        setErrorEscaneo,
+    ] = useState("");
 
     const [
-        errorInicioSecuencia,
-        setErrorInicioSecuencia,
-    ] = useState("");
+        modalEscaneoAbierto,
+        setModalEscaneoAbierto,
+    ] = useState(false);
 
     // Importa el archivo MRP y actualiza
     // automaticamente la semana disponible.
@@ -540,58 +536,49 @@ export function SurtidoMrpPage() {
                 )} rechazados.`
             );
 
-            // Recupera las fechas del MRP recien importado.
+            // Conserva las fechas correspondientes
+            // a la importación PICS vigente.
             const fechasActualizadas =
                 await obtenerFechasSurtidoMrp();
 
-            setFechas(
-                fechasActualizadas
-            );
-
-            // Conserva el di­a actual cuando esta disponible.
-            // Si no existe, selecciona el primer di­a
-            // de la semana mas reciente.
-            const fechaActual =
-                obtenerFechaActualLocal();
-
             const fechasOrdenadas =
-                [...fechasActualizadas]
-                    .sort();
-
-            const nuevaFecha =
-                fechasActualizadas.includes(
-                    fechaActual
-                )
-                    ? fechaActual
-                    : fechasOrdenadas[0] ?? "";
+                obtenerSemanaMasVigente(
+                    fechasActualizadas
+                );
+            setFechas(
+                fechasOrdenadas
+            );
 
             setFecha(
-                nuevaFecha
+                (fechaActual) => {
+                    if (
+                        fechaActual &&
+                        fechasOrdenadas.includes(
+                            fechaActual
+                        )
+                    ) {
+                        return fechaActual;
+                    }
+
+                    return fechasOrdenadas[0] ?? "";
+                }
             );
-
-
             // Reinicia selecciones dependientes
             // para cargar los datos nuevos.
             setProyecto("");
             setFamilia("");
             setFamilias([]);
-            setMateriales([]);
             setBusqueda("");
             setEstado("");
             setRecepcionPics("");
             setTiposMaterial([]);
-
-            setKitsNoRecibidos([]);
-            setKitsIndividuales([]);
-
-            setMaterialSeleccionado(null);
-            setKitDetalleSeleccionado(null);
-            setMostrarDetalleKits(false);
-            setKitsDetalleMaterial([]);
-
             setPagina(1);
-            setPaginaKitsIndividuales(1);
-            setPaginaKitsNoRecibidos(1);
+
+            setMaterialesPlanDiario([]);
+
+            setMaterialPlanSeleccionado(null);
+            setResultadoEscaneo(null);
+            setErrorEscaneo("");
         } catch (errorImportacion) {
             console.error(
                 "Error al importar MRP:",
@@ -677,43 +664,67 @@ export function SurtidoMrpPage() {
                 respuesta.mensaje
             );
 
-            // Actualiza las fechas despues
-            // de importar el PICS nuevo.
+            // Actualiza las fechas permitidas
+            // después de importar PICS.
             const fechasActualizadas =
                 await obtenerFechasSurtidoMrp();
 
+            const fechasOrdenadas =
+                obtenerSemanaMasVigente(
+                    fechasActualizadas
+                );
+
             setFechas(
-                fechasActualizadas
+                fechasOrdenadas
             );
+
+            const fechaActual =
+                obtenerFechaActualLocal();
+
+            const fechaSeleccionada =
+                fechasOrdenadas.includes(
+                    fechaActual
+                )
+                    ? fechaActual
+                    : fechasOrdenadas.includes(
+                        fecha
+                    )
+                        ? fecha
+                        : fechasOrdenadas[0] ?? "";
+
+            setFecha(
+                fechaSeleccionada
+            );
+
 
             // Actualiza la consulta seleccionada.
             if (
-                fecha &&
+                fechaSeleccionada &&
                 proyecto &&
                 familia
             ) {
-                const materialesActualizados =
-                    await obtenerMaterialesSurtidoMrp(
-                        fecha,
+                const planActualizado =
+                    await obtenerPlanDiario(
+                        fechaSeleccionada,
                         proyecto,
                         familia
                     );
 
-                setMateriales(
-                    materialesActualizados
+                setMaterialesPlanDiario(
+                    planActualizado
                 );
 
-                setMaterialSeleccionado(
+                setMaterialPlanSeleccionado(
                     null
                 );
 
-                setKitDetalleSeleccionado(
+                setResultadoEscaneo(
                     null
                 );
 
-                setMostrarDetalleKits(false);
-                setKitsDetalleMaterial([]);
-                setErrorDetalleKits("");
+                setErrorEscaneo(
+                    ""
+                );
 
                 setPagina(1);
             }
@@ -733,6 +744,76 @@ export function SurtidoMrpPage() {
             setImportandoKits(false);
         }
     };
+
+    const cargarPlanDiario = async (
+        fechaConsulta: string,
+        proyectoConsulta: string,
+        familiaConsulta: string
+    ) => {
+        if (
+            !fechaConsulta ||
+            !proyectoConsulta ||
+            !familiaConsulta
+        ) {
+            setMaterialesPlanDiario([]);
+            setMaterialPlanSeleccionado(null);
+
+            return;
+        }
+
+        try {
+            setCargandoPlanDiario(true);
+            setError("");
+            setErrorEscaneo("");
+
+            const datos =
+                await obtenerPlanDiario(
+                    fechaConsulta,
+                    proyectoConsulta,
+                    familiaConsulta
+                );
+
+            setMaterialesPlanDiario(
+                datos
+            );
+
+            setMaterialPlanSeleccionado(
+                (seleccionActual) => {
+                    if (!seleccionActual) {
+                        return null;
+                    }
+
+                    return (
+                        datos.find(
+                            (material) =>
+                                material.idBomDetalle ===
+                                seleccionActual.idBomDetalle
+                        ) ?? null
+                    );
+                }
+            );
+        } catch (errorCarga) {
+            console.error(
+                "Error al cargar el plan diario:",
+                errorCarga
+            );
+
+            setMaterialesPlanDiario([]);
+            setMaterialPlanSeleccionado(null);
+
+            setError(
+                obtenerMensajeError(
+                    errorCarga,
+                    "No se pudo cargar el plan diario."
+                )
+            );
+        } finally {
+            setCargandoPlanDiario(false);
+        }
+    };
+
+
+
 
     // Conserva los filtros al navegar
     // entre paginas del sistema.
@@ -764,63 +845,64 @@ export function SurtidoMrpPage() {
         recepcionPics,
     ]);
 
-
-
-
-
-    // Carga las fechas cubiertas
-    // por el PICS semanal activo.
+    // Carga las fechas disponibles
+    // de la importación vigente.
     useEffect(() => {
         const cargarFechas =
             async () => {
                 try {
-                    setCargandoFechas(true);
+                    setCargandoFechas(
+                        true
+                    );
+
                     setError("");
 
                     const datos =
                         await obtenerFechasSurtidoMrp();
 
-                    setFechas(datos);
+                    const fechasOrdenadas =
+                        obtenerSemanaMasVigente(
+                            datos
+                        );
 
-                    if (datos.length === 0) {
+                    setFechas(
+                        fechasOrdenadas
+                    );
+
+                    if (
+                        fechasOrdenadas.length ===
+                        0
+                    ) {
                         setFecha("");
 
                         return;
                     }
+
                     setFecha(
                         (fechaGuardada) => {
-                            const fechaActual =
-                                obtenerFechaActualLocal();
-
-                            // Conserva la fecha guardada
-                            // si todavi­a esta disponible.
                             if (
                                 fechaGuardada &&
-                                datos.includes(
+                                fechasOrdenadas.includes(
                                     fechaGuardada
                                 )
                             ) {
                                 return fechaGuardada;
                             }
 
-                            // En una sesion nueva selecciona
-                            // automaticamente la fecha de hoy.
+                            const fechaActual =
+                                obtenerFechaActualLocal();
+
                             if (
-                                datos.includes(
+                                fechasOrdenadas.includes(
                                     fechaActual
                                 )
                             ) {
                                 return fechaActual;
                             }
 
-                            // Si hoy no esta disponible,
-                            // selecciona la primera fecha.
-                            return [...datos].sort()[0];
+                            return fechasOrdenadas[0];
                         }
                     );
-
-
-
                 } catch (errorCarga) {
                     console.error(
                         "Error al cargar fechas:",
@@ -833,11 +915,13 @@ export function SurtidoMrpPage() {
                     setError(
                         obtenerMensajeError(
                             errorCarga,
-                            "No se pudieron cargar las fechas de surtido."
+                            "No se pudieron cargar las fechas disponibles."
                         )
                     );
                 } finally {
-                    setCargandoFechas(false);
+                    setCargandoFechas(
+                        false
+                    );
                 }
             };
 
@@ -852,7 +936,6 @@ export function SurtidoMrpPage() {
             setProyecto("");
             setFamilias([]);
             setFamilia("");
-            setMateriales([]);
 
             return;
         }
@@ -864,8 +947,6 @@ export function SurtidoMrpPage() {
                     setCargandoProyectos(true);
                     setError("");
 
-                    setMateriales([]);
-                    setMaterialSeleccionado(null);
                     setPagina(1);
 
                     const datos =
@@ -997,129 +1078,29 @@ export function SurtidoMrpPage() {
         proyecto,
         estado,
     ]);
-    // Carga los materiales cuando
-    // se completa proyecto y familia.
+
+    // Efecto del plan diario
+
     useEffect(() => {
-        if (
-            estado === "NO_RECIBIDO"
-        ) {
-            return;
-        }
+        setResultadoEscaneo(null);
+        setErrorEscaneo("");
+        setMaterialPlanSeleccionado(null);
 
-        if (
-            !fecha ||
-            !proyecto ||
-            !familia
-        ) {
-            setMateriales([]);
-
-            return;
-        }
-
-        const cargarMateriales =
-            async () => {
-                try {
-                    setCargandoMateriales(true);
-                    setError("");
-
-                    const datos =
-                        await obtenerMaterialesSurtidoMrp(
-                            fecha,
-                            proyecto,
-                            familia
-                        );
-
-                    setMateriales(datos);
-                } catch (errorCarga) {
-                    console.error(
-                        "Error al cargar materiales:",
-                        errorCarga
-                    );
-
-                    setMateriales([]);
-
-                    setError(
-                        obtenerMensajeError(
-                            errorCarga,
-                            "No se pudieron cargar los materiales."
-                        )
-                    );
-                } finally {
-                    setCargandoMateriales(false);
-                }
-            };
-
-        void cargarMateriales();
-    }, [
-        fecha,
-        proyecto,
-        familia,
-        estado,
-    ]);
-
-    // Carga el orden operativo de surtido.
-    useEffect(() => {
         if (
             !fecha ||
             !proyecto ||
             !familia
         ) {
-            setSecuenciaSurtido(null);
-            setErrorSecuencia("");
-            setSecuenciaExpandida(false);
-
+            setMaterialesPlanDiario([]);
 
             return;
         }
 
-        const cargarSecuencia =
-            async () => {
-                try {
-                    setCargandoSecuencia(true);
-                    setErrorSecuencia("");
-
-                    const datos =
-                        await obtenerSecuenciaSurtidoMrp(
-                            fecha,
-                            proyecto,
-                            familia
-                        );
-
-                    setSecuenciaSurtido(
-                        datos
-                    );
-                } catch (errorCarga) {
-                    console.error(
-                        "Error al cargar la secuencia:",
-                        errorCarga
-                    );
-
-                    setSecuenciaSurtido(null);
-
-                    setErrorSecuencia(
-                        obtenerMensajeError(
-                            errorCarga,
-                            "No se pudo cargar la secuencia de surtido."
-                        )
-                    );
-                } finally {
-                    setCargandoSecuencia(false);
-                }
-            };
-
-        void cargarSecuencia();
-    }, [
-        fecha,
-        proyecto,
-        familia,
-    ]);
-
-    // Limpia la sesión visual cuando cambia
-    // la fecha, proyecto o familia.
-    useEffect(() => {
-        setSecuenciaExpandida(false);
-        setSesionSurtido(null);
-        setErrorInicioSecuencia("");
+        void cargarPlanDiario(
+            fecha,
+            proyecto,
+            familia
+        );
     }, [
         fecha,
         proyecto,
@@ -1127,132 +1108,27 @@ export function SurtidoMrpPage() {
     ]);
 
 
-
-
-    // Carga unicamente los seriales que PICS
-    // todavi­a marca como no recibidos.
+    // Selecciona automáticamente el primer material
+    // pendiente que no tenga incidencia SIN KIT PICS.
     useEffect(() => {
-        if (
-            estado !== "NO_RECIBIDO" ||
-            !fecha
-        ) {
-            setKitsNoRecibidos([]);
-            setErrorKitsNoRecibidos("");
-
-            return;
-        }
-        const cargarKitsNoRecibidos =
-            async () => {
-                try {
-                    setCargandoKitsNoRecibidos(
-                        true
-                    );
-
-                    setErrorKitsNoRecibidos("");
-
-                    const datos =
-                        await obtenerKitsNoRecibidosMrp(
-                            fecha,
-                            proyecto,
-                            familia
-                        );
-
-                    setKitsNoRecibidos(
-                        datos
-                    );
-                } catch (errorCarga) {
-                    console.error(
-                        "Error al cargar kits no recibidos:",
-                        errorCarga
-                    );
-
-                    setKitsNoRecibidos([]);
-
-                    setErrorKitsNoRecibidos(
-                        obtenerMensajeError(
-                            errorCarga,
-                            "No se pudieron cargar los kits no recibidos."
-                        )
-                    );
-                } finally {
-                    setCargandoKitsNoRecibidos(
-                        false
-                    );
-                }
-            };
-
-        void cargarKitsNoRecibidos();
-    }, [
-        estado,
-        fecha,
-        proyecto,
-        familia,
-    ]);
-    // Carga todos los kits PICS
-    // separados por numero de serie.
-    useEffect(() => {
-        if (
-            recepcionPics !==
-            "KITS_INDIVIDUALES" ||
-            !fecha ||
-            !proyecto ||
-            !familia
-        ) {
-            setKitsIndividuales([]);
-            setErrorKitsIndividuales("");
-
+        if (materialesPlanDiario.length === 0) {
+            setMaterialPlanSeleccionado(null);
             return;
         }
 
-        const cargarKitsIndividuales =
-            async () => {
-                try {
-                    setCargandoKitsIndividuales(
-                        true
-                    );
+        const materialActual =
+            materialesPlanDiario.find(
+                (material) =>
+                    material.pendiente > 0 &&
+                    !material.sinKitPics
+            ) ?? null;
 
-                    setErrorKitsIndividuales("");
-
-                    const datos =
-                        await obtenerKitsIndividualesMrp(
-                            fecha,
-                            proyecto,
-                            familia
-                        );
-
-                    setKitsIndividuales(
-                        datos
-                    );
-                } catch (errorCarga) {
-                    console.error(
-                        "Error al cargar kits individuales:",
-                        errorCarga
-                    );
-
-                    setKitsIndividuales([]);
-
-                    setErrorKitsIndividuales(
-                        obtenerMensajeError(
-                            errorCarga,
-                            "No se pudieron cargar los kits individuales."
-                        )
-                    );
-                } finally {
-                    setCargandoKitsIndividuales(
-                        false
-                    );
-                }
-            };
-
-        void cargarKitsIndividuales();
+        setMaterialPlanSeleccionado(
+            materialActual
+        );
     }, [
-        recepcionPics,
-        fecha,
-        proyecto,
-        familia,
+        materialesPlanDiario,
     ]);
-
-
 
     // Cierra el selector de tipos
     // al hacer clic fuera.
@@ -1288,275 +1164,6 @@ export function SurtidoMrpPage() {
         };
     }, []);
 
-    const totalPaginasKitsIndividuales =
-        Math.max(
-            1,
-            Math.ceil(
-                kitsIndividuales.length /
-                tamanoPaginaKits
-            )
-        );
-
-    const kitsIndividualesPaginados =
-        useMemo(() => {
-            const inicio =
-                (
-                    paginaKitsIndividuales -
-                    1
-                ) *
-                tamanoPaginaKits;
-
-            return kitsIndividuales.slice(
-                inicio,
-                inicio + tamanoPaginaKits
-            );
-        }, [
-            kitsIndividuales,
-            paginaKitsIndividuales,
-        ]);
-
-
-
-    // Regresa a la primera pagina
-    // cuando cambia la lista de kits.
-    useEffect(() => {
-        setPaginaKitsIndividuales(1);
-    }, [
-        fecha,
-        proyecto,
-        familia,
-        kitsIndividuales.length,
-    ]);
-
-    useEffect(() => {
-        setPaginaKitsNoRecibidos(1);
-    }, [
-        fecha,
-        proyecto,
-        familia,
-        kitsNoRecibidos.length,
-    ]);
-
-    // Agrupa los kits no recibidos
-    // por numero de material.
-    const materialesNoRecibidos =
-        useMemo<
-            MaterialNoRecibidoAgrupado[]
-        >(() => {
-            const agrupados =
-                new Map<
-                    string,
-                    MaterialNoRecibidoAgrupado
-                >();
-
-            kitsNoRecibidos.forEach(
-                (kit) => {
-                    const numeroNormalizado =
-                        normalizarTexto(
-                            kit.numeroMaterial
-                        );
-
-                    const materialMrp =
-                        materiales.find(
-                            (material) =>
-                                normalizarTexto(
-                                    material.numeroMaterial
-                                ) === numeroNormalizado
-                        );
-
-                    const existente =
-                        agrupados.get(
-                            numeroNormalizado
-                        );
-
-                    if (existente) {
-                        existente.totalKits += 1;
-
-                        existente.cantidadTotal +=
-                            kit.cantidad;
-
-                        return;
-                    }
-
-                    agrupados.set(
-                        numeroNormalizado,
-                        {
-                            numeroMaterial:
-                                kit.numeroMaterial,
-
-                            nombreMaterial:
-                                materialMrp
-                                    ?.nombreMaterial ??
-                                null,
-
-                            tipoMaterial:
-                                materialMrp
-                                    ?.tipoMaterial ??
-                                null,
-
-                            cantidadRequeridaDia:
-                                materialMrp
-                                    ?.cantidadRequeridaDia ??
-                                0,
-
-                            totalKits: 1,
-
-                            cantidadTotal:
-                                kit.cantidad,
-                        }
-                    );
-                }
-            );
-
-            return Array.from(
-                agrupados.values()
-            ).sort(
-                (
-                    materialA,
-                    materialB
-                ) =>
-                    materialA.numeroMaterial
-                        .localeCompare(
-                            materialB
-                                .numeroMaterial
-                        )
-            );
-        }, [
-            kitsNoRecibidos,
-            materiales,
-        ]);
-
-    // Filtra materiales no recibidos
-    // por busqueda y tipo.
-    const materialesNoRecibidosFiltrados =
-        useMemo(() => {
-            const texto =
-                normalizarTexto(
-                    busqueda
-                );
-
-            return materialesNoRecibidos.filter(
-                (material) => {
-                    const coincideBusqueda =
-                        !texto ||
-                        normalizarTexto(
-                            material.numeroMaterial
-                        ).includes(texto) ||
-                        normalizarTexto(
-                            material.nombreMaterial
-                        ).includes(texto);
-
-                    const coincideTipo =
-                        tiposMaterial.length === 0 ||
-                        (
-                            material.tipoMaterial !==
-                            null &&
-                            tiposMaterial.includes(
-                                material.tipoMaterial
-                            )
-                        );
-
-                    return (
-                        coincideBusqueda &&
-                        coincideTipo
-                    );
-                }
-            );
-        }, [
-            materialesNoRecibidos,
-            busqueda,
-            tiposMaterial,
-        ]);
-
-
-
-
-
-
-    const totalPaginasKitsNoRecibidos =
-        Math.max(
-            1,
-            Math.ceil(
-                materialesNoRecibidosFiltrados
-                    .length /
-                tamanoPaginaKits
-            )
-        );
-
-
-    const materialesNoRecibidosPaginados =
-        useMemo(() => {
-            const inicio =
-                (
-                    paginaKitsNoRecibidos -
-                    1
-                ) *
-                tamanoPaginaKits;
-
-            return materialesNoRecibidosFiltrados.slice(
-                inicio,
-                inicio + tamanoPaginaKits
-            );
-        }, [
-            materialesNoRecibidosFiltrados,
-            paginaKitsNoRecibidos,
-            tamanoPaginaKits,
-        ]);
-
-
-
-
-
-
-    const materialesFiltrados =
-        useMemo(() => {
-            const texto =
-                normalizarTexto(
-                    busqueda
-                );
-
-            return materiales.filter(
-                (material) => {
-                    const coincideBusqueda =
-                        !texto ||
-                        normalizarTexto(
-                            material.numeroMaterial
-                        ).includes(texto) ||
-                        normalizarTexto(
-                            material.nombreMaterial
-                        ).includes(texto);
-
-                    const coincideEstado =
-                        !estado ||
-                        material.estadoSurtido ===
-                        estado;
-
-
-                    const coincideTipo =
-                        tiposMaterial.length === 0 ||
-                        (
-                            material.tipoMaterial !== null &&
-                            tiposMaterial.includes(
-                                material.tipoMaterial
-                            )
-                        );
-
-                    return (
-                        coincideBusqueda &&
-                        coincideEstado &&
-                        coincideTipo
-
-                    );
-                }
-            );
-        }, [
-            materiales,
-            busqueda,
-            estado,
-            tiposMaterial,
-
-        ]);
-
     // Regresa a la primera pagina
     // cuando cambia un filtro.
     useEffect(() => {
@@ -1571,29 +1178,7 @@ export function SurtidoMrpPage() {
 
     ]);
 
-    const totalPaginas =
-        Math.max(
-            1,
-            Math.ceil(
-                materialesFiltrados.length /
-                tamanoPagina
-            )
-        );
 
-    const materialesPaginados =
-        useMemo(() => {
-            const inicio =
-                (pagina - 1) *
-                tamanoPagina;
-
-            return materialesFiltrados.slice(
-                inicio,
-                inicio + tamanoPagina
-            );
-        }, [
-            materialesFiltrados,
-            pagina,
-        ]);
     const alternarTipoMaterial = (
         tipo: string
     ) => {
@@ -1620,69 +1205,6 @@ export function SurtidoMrpPage() {
         setPagina(1);
     };
 
-    // Carga los kits asociados al material
-    // seleccionado en el modal.
-    const cargarDetalleKitsMaterial =
-        async (
-            material: MaterialSurtidoMrp
-        ) => {
-            if (mostrarDetalleKits) {
-                setMostrarDetalleKits(false);
-                setKitDetalleSeleccionado(null);
-
-                return;
-            }
-
-            try {
-                setMostrarDetalleKits(true);
-                setCargandoDetalleKits(true);
-                setErrorDetalleKits("");
-                setKitDetalleSeleccionado(null);
-
-                const kits =
-                    await obtenerKitsIndividualesMrp(
-                        fecha,
-                        proyecto,
-                        familia
-                    );
-
-                const numeroMaterial =
-                    normalizarTexto(
-                        material.numeroMaterial
-                    );
-
-                const kitsDelMaterial =
-                    kits.filter(
-                        (kit) =>
-                            normalizarTexto(
-                                kit.numeroMaterial
-                            ) === numeroMaterial
-                    );
-
-                setKitsDetalleMaterial(
-                    kitsDelMaterial
-                );
-            } catch (errorCarga) {
-                console.error(
-                    "Error al cargar el detalle de kits:",
-                    errorCarga
-                );
-
-                setKitsDetalleMaterial([]);
-
-                setErrorDetalleKits(
-                    obtenerMensajeError(
-                        errorCarga,
-                        "No se pudieron cargar los kits del material."
-                    )
-                );
-            } finally {
-                setCargandoDetalleKits(false);
-            }
-        };
-
-
-
 
 
     const limpiarFiltros = () => {
@@ -1691,104 +1213,213 @@ export function SurtidoMrpPage() {
         setRecepcionPics("");
         setTiposMaterial([]);
 
-        setKitsNoRecibidos([]);
-        setErrorKitsNoRecibidos("");
         setKitNoRecibidoSeleccionado(
             null
         );
 
-        setKitsIndividuales([]);
-        setErrorKitsIndividuales("");
 
         setPagina(1);
-        setPaginaKitsIndividuales(1);
-        setPaginaKitsNoRecibidos(1);
 
-        setMaterialSeleccionado(null);
         setMostrarTiposMaterial(false);
         setError("");
 
         // Cierra y limpia la sesión visual.
-        setSecuenciaExpandida(false);
-        setSesionSurtido(null);
-        setErrorInicioSecuencia("");
+
     };
 
-    // Crea o recupera la sesión operativa
-    // y muestra su secuencia de surtido.
-    const iniciarSecuencia = async () => {
-        // Si ya está visible, solamente
-        // contrae la tabla.
-        if (secuenciaExpandida) {
-            setSecuenciaExpandida(false);
 
-            return;
-        }
-
+    const manejarSinKitPics = async () => {
         if (
+            !materialPlanSeleccionado ||
             !fecha ||
             !proyecto ||
             !familia
         ) {
-            setErrorInicioSecuencia(
-                "Selecciona fecha, proyecto y familia."
+            setErrorEscaneo(
+                "Selecciona fecha, proyecto, familia y material."
+            );
+
+            return;
+        }
+
+        if (idUsuarioActual <= 0) {
+            setErrorEscaneo(
+                "No se pudo identificar al usuario actual."
             );
 
             return;
         }
 
         try {
-            setIniciandoSecuencia(true);
-            setErrorInicioSecuencia("");
-            setErrorSecuencia("");
+            setProcesandoEscaneo(true);
+            setErrorEscaneo("");
+            setResultadoEscaneo(null);
 
-            const sesion =
-                await iniciarSecuenciaSurtidoMrp(
+            const resultado =
+                await registrarSinKitPics({
+                    idBomDetalle:
+                        materialPlanSeleccionado.idBomDetalle,
+
+                    proyecto,
+
+                    familia,
+
+                    fechaSurtido:
+                        fecha,
+
+                    idUsuario:
+                        idUsuarioActual,
+
+                    observaciones:
+                        "No se encontró kit disponible durante el surtido.",
+                });
+
+
+            setResultadoEscaneo(
+                resultado
+            );
+
+            // Cierra el modal antes de seleccionar
+            // el siguiente material.
+            setModalEscaneoAbierto(
+                false
+            );
+
+            const materialesActualizados =
+                await obtenerPlanDiario(
                     fecha,
                     proyecto,
                     familia
                 );
 
-            setSesionSurtido(
-                sesion
+            setMaterialesPlanDiario(
+                materialesActualizados
             );
 
-            // Recupera la información actualizada
-            // después de crear o reanudar la sesión.
-            const secuencia =
-                await obtenerSecuenciaSurtidoMrp(
-                    fecha,
-                    proyecto,
-                    familia
-                );
+            const siguienteMaterial =
+                materialesActualizados.find(
+                    (material) =>
+                        material.pendiente > 0 &&
+                        !material.sinKitPics
+                ) ?? null;
 
-            setSecuenciaSurtido(
-                secuencia
+            setMaterialPlanSeleccionado(
+                siguienteMaterial
             );
-
-            setSecuenciaExpandida(true);
-        } catch (errorInicio) {
-            console.error(
-                "Error al iniciar la secuencia:",
-                errorInicio
-            );
-
-            setSesionSurtido(null);
-            setSecuenciaExpandida(false);
-
-            setErrorInicioSecuencia(
+        } catch (errorActual) {
+            setErrorEscaneo(
                 obtenerMensajeError(
-                    errorInicio,
-                    "No se pudo iniciar la secuencia de surtido."
+                    errorActual,
+                    "No se pudo registrar la incidencia SIN KIT PICS."
                 )
             );
         } finally {
-            setIniciandoSecuencia(false);
+            setProcesandoEscaneo(false);
         }
     };
 
+    const manejarEscaneoPlanDiario =
+        async (
+            serial: string
+        ) => {
+            if (!materialPlanSeleccionado) {
+                setErrorEscaneo(
+                    "Selecciona un material antes de escanear."
+                );
 
+                return false;
+            }
 
+            if (
+                !fecha ||
+                !proyecto ||
+                !familia
+            ) {
+                setErrorEscaneo(
+                    "Selecciona fecha, proyecto y familia."
+                );
+
+                return false;
+            }
+
+            if (idUsuarioActual <= 0) {
+                setErrorEscaneo(
+                    "No se pudo identificar al usuario actual."
+                );
+
+                return false;
+            }
+
+            try {
+                setProcesandoEscaneo(true);
+                setErrorEscaneo("");
+                setResultadoEscaneo(null);
+
+                const resultado =
+                    await escanearPlanDiario(
+                        {
+                            idBomDetalle:
+                                materialPlanSeleccionado
+                                    .idBomDetalle,
+
+                            serialKit:
+                                serial,
+
+                            proyecto,
+
+                            familia,
+
+                            fechaSurtido:
+                                fecha,
+
+                            idUsuario:
+                                idUsuarioActual,
+                        }
+                    );
+
+                setResultadoEscaneo(
+                    resultado
+                );
+
+                const materialesActualizados =
+                    await obtenerPlanDiario(
+                        fecha,
+                        proyecto,
+                        familia
+                    );
+
+                setMaterialesPlanDiario(
+                    materialesActualizados
+                );
+
+                setMaterialPlanSeleccionado(
+                    materialesActualizados.find(
+                        (material) =>
+                            material.idBomDetalle ===
+                            materialPlanSeleccionado
+                                .idBomDetalle
+                    ) ?? null
+                );
+
+                return true;
+            } catch (errorEscaneoActual) {
+                console.error(
+                    "Error al escanear serial:",
+                    errorEscaneoActual
+                );
+
+                setErrorEscaneo(
+                    obtenerMensajeError(
+                        errorEscaneoActual,
+                        "No se pudo registrar el consumo."
+                    )
+                );
+
+                return false;
+            } finally {
+                setProcesandoEscaneo(false);
+            }
+        };
 
     return (
         <Layout>
@@ -1858,7 +1489,6 @@ export function SurtidoMrpPage() {
                         </div>
                     )}
 
-
                     <div style={filtersStyle}>
 
 
@@ -1904,28 +1534,19 @@ export function SurtidoMrpPage() {
                                 setProyecto("");
                                 setFamilia("");
                                 setFamilias([]);
-                                setMateriales([]);
                                 setBusqueda("");
                                 setEstado("");
                                 setRecepcionPics("");
                                 setTiposMaterial([]);
 
-                                setKitsNoRecibidos([]);
-                                setErrorKitsNoRecibidos("");
                                 setKitNoRecibidoSeleccionado(
                                     null
                                 );
 
-                                setKitsIndividuales([]);
-                                setErrorKitsIndividuales("");
 
                                 setMostrarTiposMaterial(false);
-                                setMaterialSeleccionado(null);
 
                                 setPagina(1);
-                                setPaginaKitsIndividuales(1);
-                                setPaginaKitsNoRecibidos(1);
-
                                 setError("");
                             }}
                             onCambiarBusqueda={(
@@ -1936,7 +1557,6 @@ export function SurtidoMrpPage() {
                                 );
 
                                 setPagina(1);
-                                setPaginaKitsNoRecibidos(1);
                             }}
                             onCambiarProyecto={(
                                 nuevoProyecto
@@ -1947,13 +1567,9 @@ export function SurtidoMrpPage() {
 
                                 setFamilia("");
                                 setFamilias([]);
-                                setMateriales([]);
                                 setBusqueda("");
                                 setTiposMaterial([]);
-                                setKitsNoRecibidos([]);
-                                setErrorKitsNoRecibidos("");
                                 setPagina(1);
-                                setPaginaKitsNoRecibidos(1);
                             }}
                             onCambiarFamilia={(
                                 nuevaFamilia
@@ -1965,11 +1581,8 @@ export function SurtidoMrpPage() {
                                 setBusqueda("");
                                 setTiposMaterial([]);
                                 setRecepcionPics("");
-                                setKitsNoRecibidos([]);
-                                setErrorKitsNoRecibidos("");
                                 setMostrarTiposMaterial(false);
                                 setPagina(1);
-                                setPaginaKitsNoRecibidos(1);
                             }}
                             onCambiarEstado={(
                                 nuevoEstado
@@ -1982,15 +1595,7 @@ export function SurtidoMrpPage() {
                                 setTiposMaterial([]);
                                 setMostrarTiposMaterial(false);
 
-                                setKitsNoRecibidos([]);
-                                setErrorKitsNoRecibidos("");
-
-                                setMaterialSeleccionado(null);
-                                setKitDetalleSeleccionado(null);
-
                                 setPagina(1);
-                                setPaginaKitsIndividuales(1);
-                                setPaginaKitsNoRecibidos(1);
                             }}
                         />
 
@@ -2017,7 +1622,6 @@ export function SurtidoMrpPage() {
                             onSeleccionarTodos={() => {
                                 setTiposMaterial([]);
                                 setPagina(1);
-                                setPaginaKitsNoRecibidos(1);
                             }}
                             onAlternarTipo={(
                                 tipo
@@ -2026,9 +1630,6 @@ export function SurtidoMrpPage() {
                                     tipo
                                 );
 
-                                setPaginaKitsNoRecibidos(
-                                    1
-                                );
                             }}
                         />
 
@@ -2054,287 +1655,91 @@ export function SurtidoMrpPage() {
                             familia
                         }
                         totalMateriales={
-                            materiales.length
+                            materialesPlanDiario.length
                         }
                     />
-                    <div style={sequenceActionsStyle}>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                void iniciarSecuencia();
-                            }}
-                            disabled={
-                                iniciandoSecuencia ||
-                                (
-                                    !secuenciaExpandida &&
-                                    (
-                                        !fecha ||
-                                        !proyecto ||
-                                        !familia ||
-                                        cargandoSecuencia ||
-                                        Boolean(errorSecuencia) ||
-                                        !secuenciaSurtido ||
-                                        secuenciaSurtido
-                                            .totalMateriales === 0
-                                    )
-                                )
+
+
+                    <TablaPlanDiario
+                        materiales={
+                            materialesPlanDiario
+                        }
+                        materialSeleccionado={
+                            materialPlanSeleccionado
+                        }
+                        cargando={
+                            cargandoPlanDiario
+                        }
+                        onSeleccionar={(material) => {
+                            const esMaterialActual =
+                                materialPlanSeleccionado
+                                    ?.idBomDetalle ===
+                                material.idBomDetalle;
+
+                            if (!esMaterialActual) {
+                                setErrorEscaneo(
+                                    "Primero debe atender el número de parte actual."
+                                );
+
+                                return;
                             }
-                            style={{
-                                ...startSequenceButtonStyle,
 
-                                background:
-                                    secuenciaExpandida
-                                        ? "#eff6ff"
-                                        : "#ffffff",
+                            setResultadoEscaneo(
+                                null
+                            );
 
-                                borderColor:
-                                    secuenciaExpandida
-                                        ? "#93c5fd"
-                                        : "#cbd5e1",
+                            setErrorEscaneo(
+                                ""
+                            );
 
-                                color:
-                                    secuenciaExpandida
-                                        ? "#1d4ed8"
-                                        : "#17335f",
+                            setModalEscaneoAbierto(
+                                true
+                            );
+                        }}
 
-                                opacity:
-                                    iniciandoSecuencia ||
-                                        (
-                                            !secuenciaExpandida &&
-                                            (
-                                                !fecha ||
-                                                !proyecto ||
-                                                !familia ||
-                                                cargandoSecuencia ||
-                                                Boolean(errorSecuencia) ||
-                                                !secuenciaSurtido ||
-                                                secuenciaSurtido
-                                                    .totalMateriales === 0
-                                            )
-                                        )
-                                        ? 0.6
-                                        : 1,
+                    />
 
-                                cursor:
-                                    iniciandoSecuencia ||
-                                        (
-                                            !secuenciaExpandida &&
-                                            (
-                                                !fecha ||
-                                                !proyecto ||
-                                                !familia ||
-                                                cargandoSecuencia ||
-                                                Boolean(errorSecuencia) ||
-                                                !secuenciaSurtido ||
-                                                secuenciaSurtido
-                                                    .totalMateriales === 0
-                                            )
-                                        )
-                                        ? "not-allowed"
-                                        : "pointer",
-                            }}
-                        >
-                            {iniciandoSecuencia
-                                ? "Iniciando secuencia..."
-                                : secuenciaExpandida
-                                    ? "Ocultar secuencia de surtido"
-                                    : sesionSurtido
-                                        ? "Abrir secuencia de surtido"
-                                        : "Abrir secuencia de surtido"}
-                        </button>
-                    </div>
-                    {errorInicioSecuencia && (
-                        <div
-                            style={errorStyle}
-                            role="alert"
-                        >
-                            {errorInicioSecuencia}
-                        </div>
-                    )}
-
-
-                    {secuenciaExpandida && (
-                        <ListaSecuenciaSurtido
-                            secuencia={
-                                secuenciaSurtido
+                    <ModalEscaneoPlanDiario
+                        abierto={
+                            modalEscaneoAbierto
+                        }
+                        material={
+                            materialPlanSeleccionado
+                        }
+                        procesando={
+                            procesandoEscaneo
+                        }
+                        resultado={
+                            resultadoEscaneo
+                        }
+                        error={
+                            errorEscaneo
+                        }
+                        onCerrar={() => {
+                            if (procesandoEscaneo) {
+                                return;
                             }
-                            cargando={
-                                cargandoSecuencia
-                            }
-                            error={
-                                errorSecuencia
-                            }
-                        />
-                    )}
-                    {!secuenciaExpandida &&
-                        recepcionPics ===
-                        "KITS_INDIVIDUALES" && (
-                            <TablaKitsIndividuales
-                                kits={
-                                    kitsIndividuales
-                                }
-                                kitsPaginados={
-                                    kitsIndividualesPaginados
-                                }
-                                cargando={
-                                    cargandoKitsIndividuales
-                                }
-                                error={
-                                    errorKitsIndividuales
-                                }
-                                pagina={
-                                    paginaKitsIndividuales
-                                }
-                                totalPaginas={
-                                    totalPaginasKitsIndividuales
-                                }
-                                onCambiarPagina={(
-                                    nuevaPagina
-                                ) => {
-                                    setPaginaKitsIndividuales(
-                                        nuevaPagina
-                                    );
-                                }}
-                                onSeleccionarKit={(
-                                    kit
-                                ) => {
 
-                                    setKitDetalleSeleccionado(
-                                        kit
-                                    );
-                                }}
-                            />
-                        )}
+                            setModalEscaneoAbierto(
+                                false
+                            );
 
+                            setResultadoEscaneo(
+                                null
+                            );
 
-                    {!secuenciaExpandida &&
-                        estado === "NO_RECIBIDO" && (
-                            <TablaKitsNoRecibidos
-                                materiales={
-                                    materialesNoRecibidosFiltrados
-                                }
-                                materialesPaginados={
-                                    materialesNoRecibidosPaginados
-                                }
-                                cargando={
-                                    cargandoKitsNoRecibidos
-                                }
-                                error={
-                                    errorKitsNoRecibidos
-                                }
-                                hayFiltros={
-                                    Boolean(
-                                        busqueda ||
-                                        tiposMaterial.length > 0
-                                    )
-                                }
-                                pagina={
-                                    paginaKitsNoRecibidos
-                                }
-                                totalPaginas={
-                                    totalPaginasKitsNoRecibidos
-                                }
-                                onCambiarPagina={(
-                                    nuevaPagina
-                                ) => {
-                                    setPaginaKitsNoRecibidos(
-                                        nuevaPagina
-                                    );
-                                }}
-                            />
-                        )}
-                    {!secuenciaExpandida &&
-                        estado !== "NO_RECIBIDO" && (
-                            <TablaMaterialesSurtido
-                                proyecto={
-                                    proyecto
-                                }
-                                familia={
-                                    familia
-                                }
-                                materiales={
-                                    materialesFiltrados
-                                }
-                                materialesPaginados={
-                                    materialesPaginados
-                                }
-                                cargando={
-                                    cargandoMateriales
-                                }
-                                pagina={
-                                    pagina
-                                }
-                                totalPaginas={
-                                    totalPaginas
-                                }
-                                onCambiarPagina={(
-                                    nuevaPagina
-                                ) => {
-                                    setPagina(
-                                        nuevaPagina
-                                    );
-                                }}
-                                onSeleccionarMaterial={(
-                                    material
-                                ) => {
-                                    setMaterialSeleccionado(
-                                        material
-                                    );
-
-                                    setMostrarDetalleKits(
-                                        false
-                                    );
-
-                                    setKitsDetalleMaterial(
-                                        []
-                                    );
-
-                                    setKitDetalleSeleccionado(
-                                        null
-                                    );
-
-                                    setErrorDetalleKits(
-                                        ""
-                                    );
-                                }}
-                            />
-                        )}
-
-
+                            setErrorEscaneo(
+                                ""
+                            );
+                        }}
+                        onEscanear={
+                            manejarEscaneoPlanDiario
+                        }
+                        onSinKitPics={
+                            manejarSinKitPics
+                        }
+                    />
                 </section>
-
-                <DetalleMaterialModal
-                    material={materialSeleccionado}
-                    kits={kitsDetalleMaterial}
-                    mostrarDetalleKits={mostrarDetalleKits}
-                    cargandoDetalleKits={cargandoDetalleKits}
-                    errorDetalleKits={errorDetalleKits}
-                    onAlternarDetalleKits={(material) => {
-                        void cargarDetalleKitsMaterial(
-                            material
-                        );
-                    }}
-                    onSeleccionarKit={(kit) => {
-                        setKitDetalleSeleccionado(
-                            kit
-                        );
-                    }}
-                    onCerrar={() => {
-                        setMaterialSeleccionado(null);
-                        setKitDetalleSeleccionado(null);
-                        setMostrarDetalleKits(false);
-                        setKitsDetalleMaterial([]);
-                        setErrorDetalleKits("");
-                    }}
-                />
-                <DetalleKitModal
-                    kit={kitDetalleSeleccionado}
-                    onCerrar={() => {
-                        setKitDetalleSeleccionado(
-                            null
-                        );
-                    }}
-                />
                 {puedeImportar && (
                     <ImportarPicsModal
                         abierto={

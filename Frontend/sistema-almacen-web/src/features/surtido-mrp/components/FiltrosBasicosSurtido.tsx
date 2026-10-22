@@ -21,8 +21,8 @@ interface FiltrosBasicosSurtidoProps {
     busqueda: string;
 
     estado:
-        | EstadoAbastecimiento
-        | "";
+    | EstadoAbastecimiento
+    | "";
 
     cargandoFechas: boolean;
     cargandoProyectos: boolean;
@@ -74,6 +74,14 @@ export function FiltrosBasicosSurtido({
     const fechasOrdenadas =
         [...fechas].sort();
 
+    const fechaMinima =
+        fechasOrdenadas[0];
+
+    const fechaMaxima =
+        fechasOrdenadas[
+        fechasOrdenadas.length - 1
+        ];
+
     return (
         <>
             <div style={formGroupStyle}>
@@ -89,32 +97,42 @@ export function FiltrosBasicosSurtido({
                     type="date"
                     value={fecha}
                     disabled={
-                        cargandoFechas
+                        cargandoFechas ||
+                        fechasOrdenadas.length === 0
                     }
                     min={
-                        fechasOrdenadas.length > 0
-                            ? fechasOrdenadas[0]
-                            : undefined
+                        fechaMinima
                     }
                     max={
-                        fechasOrdenadas.length > 0
-                            ? fechasOrdenadas[
-                                fechasOrdenadas.length -
-                                1
-                            ]
-                            : undefined
+                        fechaMaxima
                     }
                     onChange={(event) => {
+                        const nuevaFecha =
+                            event.target.value;
+
+                        // Solo permite fechas que
+                        // realmente vienen de PICS.
+                        if (
+                            !fechas.includes(
+                                nuevaFecha
+                            )
+                        ) {
+                            return;
+                        }
+
                         onCambiarFecha(
-                            event.target.value
+                            nuevaFecha
                         );
                     }}
                     style={{
                         ...inputStyle,
-                        colorScheme: "light",
+
+                        colorScheme:
+                            "light",
 
                         cursor:
-                            cargandoFechas
+                            cargandoFechas ||
+                                fechasOrdenadas.length === 0
                                 ? "not-allowed"
                                 : "pointer",
                     }}
@@ -136,7 +154,7 @@ export function FiltrosBasicosSurtido({
                     disabled={
                         !familia &&
                         estado !==
-                            "NO_RECIBIDO"
+                        "NO_RECIBIDO"
                     }
                     onChange={(event) => {
                         onCambiarBusqueda(
@@ -160,7 +178,8 @@ export function FiltrosBasicosSurtido({
                     id="proyectoSurtido"
                     value={proyecto}
                     disabled={
-                        cargandoProyectos
+                        cargandoProyectos ||
+                        !fecha
                     }
                     onChange={(event) => {
                         onCambiarProyecto(
@@ -172,10 +191,7 @@ export function FiltrosBasicosSurtido({
                     <option value="">
                         {cargandoProyectos
                             ? "Cargando proyectos..."
-                            : estado ===
-                                "NO_RECIBIDO"
-                                ? "Todos los proyectos"
-                                : "Selecciona un proyecto"}
+                            : "Selecciona un proyecto"}
                     </option>
 
                     {proyectos.map(
@@ -207,7 +223,7 @@ export function FiltrosBasicosSurtido({
                         (
                             !proyecto &&
                             estado !==
-                                "NO_RECIBIDO"
+                            "NO_RECIBIDO"
                         )
                     }
                     onChange={(event) => {
@@ -256,8 +272,8 @@ export function FiltrosBasicosSurtido({
                     onChange={(event) => {
                         onCambiarEstado(
                             event.target.value as
-                                | EstadoAbastecimiento
-                                | ""
+                            | EstadoAbastecimiento
+                            | ""
                         );
                     }}
                     style={inputStyle}

@@ -168,43 +168,44 @@ public sealed class MaterialKitImportService
                 transaction;
 
             insertarKitCommand.CommandText = """
-            INSERT INTO material_kit (
-                id_importacion_pics,
-                numero_fila_origen,
-                id_material,
-                numero_material_origen,
-                serial_caja,
-                numero_asn,
-                numero_camion,
-                numero_pallet,
-                localidad,
-                rack,
-                cantidad_inicial,
-                cantidad_disponible,
-                estado_origen,
-                ship_from,
-                estado_kit,
-                activo
-            )
-            VALUES (
-                @idImportacionPics,
-                @numeroFilaOrigen,
-                @idMaterial,
-                @numeroMaterialOrigen,
-                @serialCaja,
-                @numeroAsn,
-                @numeroCamion,
-                @numeroPallet,
-                @localidad,
-                @rack,
-                @cantidadInicial,
-                @cantidadDisponible,
-                @estadoOrigen,
-                @shipFrom,
-                @estadoKit,
-                TRUE
-            );
-            """;
+                INSERT INTO material_kit (
+                    id_importacion_pics,
+                    numero_fila_origen,
+                    id_material,
+                    numero_material_origen,
+                    serial_caja,
+                    numero_asn,
+                    numero_camion,
+                    numero_pallet,
+                    localidad,
+                    rack,
+                    cantidad_inicial,
+                    cantidad_disponible,
+                    estado_origen,
+                    ship_from,
+                    estado_kit,
+                    activo
+                )
+                VALUES (
+                    @idImportacionPics,
+                    @numeroFilaOrigen,
+                    @idMaterial,
+                    @numeroMaterialOrigen,
+                    @serialCaja,
+                    @numeroAsn,
+                    @numeroCamion,
+                    @numeroPallet,
+                    @localidad,
+                    @rack,
+                    @cantidadInicial,
+                    @cantidadDisponible,
+                    @estadoOrigen,
+                    @shipFrom,
+                    @estadoKit,
+                    TRUE
+                );
+                """;
+
 
             AgregarParametrosKit(
                 insertarKitCommand
@@ -1014,7 +1015,6 @@ public sealed class MaterialKitImportService
             ConvertirDbNull(
                 datos.NumeroAsn
             );
-
         command.Parameters[
             "@numeroCamion"
         ].Value =
@@ -1256,7 +1256,7 @@ public sealed class MaterialKitImportService
             ? null
             : texto.Trim();
     }
-
+    
     private static decimal ObtenerDecimal(
         IXLRow fila,
         Dictionary<string, int> columnas,
