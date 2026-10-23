@@ -62,7 +62,7 @@ export function FiltrosSolicitudes({
                         solicitudesFilterLabelStyle
                     }
                 >
-                    Buscar solicitud
+                    Buscar requisicion
                 </label>
 
                 <input

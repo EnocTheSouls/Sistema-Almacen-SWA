@@ -62,7 +62,7 @@ export function EncabezadoSurtidoMrp({
                     >
                         {importandoMrp
                             ? "Importando..."
-                            : "Importar MRP"}
+                            : "Importar Plan"}
                     </button>
                 )}
                 {puedeImportarPics && (
@@ -71,7 +71,7 @@ export function EncabezadoSurtidoMrp({
                         onClick={onImportarPics}
                         style={importKitsButtonStyle}
                     >
-                        Importar PICS
+                        Importar Material
                     </button>
                 )}
             </div>

@@ -283,7 +283,7 @@ export function ModalEscaneoPlanDiario({
                 <header style={encabezadoStyle}>
                     <div>
                         <span style={etiquetaStyle}>
-                            Material actual
+                            Material Seleccionado
                         </span>
 
                         <h2
@@ -337,7 +337,7 @@ export function ModalEscaneoPlanDiario({
                     />
 
                     <Dato
-                        etiqueta="En línea"
+                        etiqueta="Restante en Linea"
                         valor={
                             material.enLinea ?? 0
                         }
@@ -360,33 +360,6 @@ export function ModalEscaneoPlanDiario({
                     disponibilidad
                         ?.disponible && (
                         <>
-                            <div
-                                style={
-                                    disponibleStyle
-                                }
-                                role="status"
-                            >
-                                <strong>
-                                    Material disponible
-                                    en PICS
-                                </strong>
-
-                                <span>
-                                    {Math.round(
-                                        disponibilidad.cantidadKits
-                                    ).toLocaleString(
-                                        "es-MX"
-                                    )}{" "}
-                                    kit(s),{" "}
-                                    {Math.round(
-                                        disponibilidad.cantidadDisponible
-                                    ).toLocaleString(
-                                        "es-MX"
-                                    )}{" "}
-                                    unidades disponibles.
-                                </span>
-                            </div>
-
                             <form
                                 onSubmit={
                                     manejarEnvio
@@ -649,16 +622,6 @@ const consultandoStyle = {
     fontWeight: 700,
 } as const;
 
-const disponibleStyle = {
-    display: "flex",
-    flexDirection: "column",
-    gap: "4px",
-    marginTop: "18px",
-    padding: "14px",
-    borderRadius: "10px",
-    background: "#dcfce7",
-    color: "#166534",
-} as const;
 
 const noDisponibleStyle = {
     display: "flex",
@@ -696,7 +659,6 @@ const inputStyle = {
     border: "1px solid #94a3b8",
     borderRadius: "9px",
     fontSize: "16px",
-    textTransform: "uppercase",
 } as const;
 
 const botonEscanearStyle = {

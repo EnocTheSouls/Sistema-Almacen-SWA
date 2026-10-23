@@ -23,6 +23,32 @@ type TablaPlanDiarioProps = {
 };
 
 const TAMANO_PAGINA = 15;
+const esMaterialTape = (
+    material: MaterialPlanDiario
+) =>
+    material.descripcion
+        .trim()
+        .toUpperCase()
+        .startsWith("TP");
+
+const formatearCantidad = (
+    cantidad: number,
+    material: MaterialPlanDiario
+) => {
+    const valor =
+        Math.round(
+            cantidad
+        ).toLocaleString(
+            "es-MX",
+            {
+                maximumFractionDigits: 0,
+            }
+        );
+
+    return esMaterialTape(material)
+        ? `${valor} m`
+        : valor;
+};
 
 export function TablaPlanDiario({
     materiales,
@@ -148,11 +174,11 @@ export function TablaPlanDiario({
                     <thead>
                         <tr>
                             <th style={textoEncabezadoStyle}>
-                                Material
+                                Material No.
                             </th>
 
                             <th style={textoEncabezadoStyle}>
-                                Descripción
+                                Material Name
                             </th>
 
                             <th style={numeroEncabezadoStyle}>
@@ -160,7 +186,7 @@ export function TablaPlanDiario({
                             </th>
 
                             <th style={numeroEncabezadoStyle}>
-                                Consumido
+                                Entregado
                             </th>
 
                             <th style={numeroEncabezadoStyle}>
@@ -172,7 +198,6 @@ export function TablaPlanDiario({
                             </th>
 
                             <th style={centroEncabezadoStyle}>
-                                Acción
                             </th>
                         </tr>
                     </thead>
@@ -252,8 +277,9 @@ export function TablaPlanDiario({
                                                 numeroCeldaStyle
                                             }
                                         >
-                                            {formatear(
-                                                material.planDiario
+                                            {formatearCantidad(
+                                                material.planDiario,
+                                                material
                                             )}
                                         </td>
 
@@ -262,8 +288,9 @@ export function TablaPlanDiario({
                                                 numeroCeldaStyle
                                             }
                                         >
-                                            {formatear(
-                                                material.consumido
+                                            {formatearCantidad(
+                                                material.consumido,
+                                                material
                                             )}
                                         </td>
 
@@ -272,8 +299,9 @@ export function TablaPlanDiario({
                                                 numeroCeldaStyle
                                             }
                                         >
-                                            {formatear(
-                                                material.pendiente
+                                            {formatearCantidad(
+                                                material.pendiente,
+                                                material
                                             )}
                                         </td>
 
@@ -353,9 +381,9 @@ export function TablaPlanDiario({
                                                 }}
                                             >
                                                 {seleccionado
-                                                    ? "Abrir surtido"
+                                                    ? "Abrir"
                                                     : completado
-                                                        ? "Completado"
+                                                        ? "Surtido"
                                                         : sinKitPics
                                                             ? "Sin PICS"
                                                             : "Bloqueado"}
@@ -427,17 +455,6 @@ export function TablaPlanDiario({
                 </div>
             )}
         </section>
-    );
-}
-
-function formatear(
-    valor: number
-) {
-    return valor.toLocaleString(
-        "es-MX",
-        {
-            maximumFractionDigits: 4,
-        }
     );
 }
 
