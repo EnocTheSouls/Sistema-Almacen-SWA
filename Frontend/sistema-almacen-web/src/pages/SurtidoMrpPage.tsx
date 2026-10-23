@@ -1381,6 +1381,68 @@ export function SurtidoMrpPage() {
                     resultado
                 );
 
+                // Actualiza inmediatamente el material
+                // mostrado dentro del modal.
+                setMaterialPlanSeleccionado(
+                    (materialActual) => {
+                        if (!materialActual) {
+                            return null;
+                        }
+
+                        return {
+                            ...materialActual,
+
+                            consumido:
+                                resultado.consumido ??
+                                materialActual.consumido,
+
+                            pendiente:
+                                resultado.pendiente ??
+                                materialActual.pendiente,
+
+                            enLinea:
+                                resultado.enLinea ??
+                                materialActual.enLinea,
+                        };
+                    }
+                );
+
+                // Actualiza inmediatamente la misma fila
+                // dentro de la tabla del plan diario.
+                setMaterialesPlanDiario(
+                    (materialesActuales) =>
+                        materialesActuales.map(
+                            (materialActual) => {
+                                if (
+                                    materialActual
+                                        .idBomDetalle !==
+                                    materialPlanSeleccionado
+                                        .idBomDetalle
+                                ) {
+                                    return materialActual;
+                                }
+
+                                return {
+                                    ...materialActual,
+
+                                    consumido:
+                                        resultado.consumido ??
+                                        materialActual.consumido,
+
+                                    pendiente:
+                                        resultado.pendiente ??
+                                        materialActual.pendiente,
+
+                                    enLinea:
+                                        resultado.enLinea ??
+                                        materialActual.enLinea,
+                                };
+                            }
+                        )
+                );
+
+                // Vuelve a consultar el backend para asegurar
+                // que la pantalla coincida con la base de datos.
                 const materialesActualizados =
                     await obtenerPlanDiario(
                         fecha,

@@ -99,20 +99,15 @@ public sealed class PlanDiarioRepository
                 ) AS consumido,
 
                 GREATEST(
-                bd.plan_diario
-                -
-                COALESCE(
-                    consumos.consumido,
+                    bd.plan_diario
+                    -
+                    COALESCE(
+                        consumos.consumido,
+                        0
+                    ),
                     0
-                )
-                -
-                COALESCE(
-                    inventario_linea_actual
-                        .cantidad_disponible,
-                    0
-                ),
-                0
-            ) AS pendiente,
+                ) AS pendiente,
+
                 COALESCE(
                     inventario_linea_actual
                         .cantidad_disponible,
@@ -352,12 +347,11 @@ public sealed class PlanDiarioRepository
                 .ToUpperInvariant();
         var serialAlternativo =
             serialLimpio.StartsWith(
-            "S",
-            StringComparison.Ordinal
-            ) &&
-            serialLimpio.Length > 1
-            ? serialLimpio[1..]
-            : serialLimpio;
+                "SKITS",
+                StringComparison.Ordinal
+            )
+                ? serialLimpio[1..]
+                : serialLimpio;
 
         var proyectoLimpio =
             request.Proyecto
@@ -385,7 +379,7 @@ public sealed class PlanDiarioRepository
                 Exitoso = false,
 
                 Mensaje =
-                    "Debe escanear un serial kit."
+                     "Debe escanear un serial de PICS."
             };
         }
 
@@ -461,8 +455,7 @@ public sealed class PlanDiarioRepository
             {
                 Exitoso = false,
 
-                Mensaje =
-                    "El serial no existe en la importación PICS."
+                Mensaje = "El serial no existe en PICS. Puede utilizar Selección manual para registrar la excepción."
             };
         }
 
@@ -696,7 +689,7 @@ public sealed class PlanDiarioRepository
                 Exitoso = false,
 
                 Mensaje =
-                    "El kit escaneado no tiene cantidad disponible.",
+                    "El serial de PICS no tiene cantidad disponible.",
 
                 IdMaterialKit =
                     kit.IdMaterialKit,
@@ -806,7 +799,7 @@ public sealed class PlanDiarioRepository
             serialLimpio))
         {
             return CrearError(
-                "Debe escanear un serial kit."
+                "Debe escanear un serial de PICS."
             );
         }
 
@@ -911,15 +904,6 @@ public sealed class PlanDiarioRepository
                 ) AS consumos
                     ON consumos.id_bom_detalle =
                     bd.id_detalle
-                LEFT JOIN inventario_linea AS linea
-                    ON linea.id_proyecto =
-                    p.id_proyecto
-
-                AND linea.id_familia =
-                    f.id_familia
-
-                AND linea.id_material =
-                    bd.id_material
 
                 LEFT JOIN plan_diario_incidencias
                     AS incidencia
@@ -953,19 +937,14 @@ public sealed class PlanDiarioRepository
                 AND bd.plan_diario > 0
 
                 AND GREATEST(
-                bd.plan_diario
-                -
-                COALESCE(
-                        consumos.consumido,
+                        bd.plan_diario
+                        -
+                        COALESCE(
+                            consumos.consumido,
+                            0
+                        ),
                         0
-                    )
-                    -
-                    COALESCE(
-                        linea.cantidad_disponible,
-                        0
-                    ),
-                    0
-                ) > 0
+                    ) > 0
 
                 AND incidencia.id_incidencia
                     IS NULL
@@ -1047,7 +1026,7 @@ public sealed class PlanDiarioRepository
             string serialKitRegistrado;
             decimal cantidadDisponible;
 
-            // Bloquea el kit mientras se registra
+            // Bloquea el serial PICS mientras se registra
             // el consumo para evitar dobles escaneos.
             await using (
                 var kitCommand =
@@ -1057,65 +1036,65 @@ public sealed class PlanDiarioRepository
                 kitCommand.Transaction =
                     transaction;
 
-                kitCommand.CommandText = """
-        SELECT
-            mk.id_material_kit,
-            mk.id_material,
+                kitCommand.CommandText = @"
+                    SELECT
+                        mk.id_material_kit,
+                        mk.id_material,
 
-            UPPER(
-                TRIM(
-                    m.numero_parte_material
-                )
-            ) AS numero_parte,
+                        UPPER(
+                            TRIM(
+                                m.numero_parte_material
+                            )
+                        ) AS numero_parte,
 
-            UPPER(
-                TRIM(
-                    mk.serial_caja
-                )
-            ) AS serial_caja,
+                        UPPER(
+                            TRIM(
+                                mk.serial_caja
+                            )
+                        ) AS serial_caja,
 
-            mk.cantidad_disponible
+                        mk.cantidad_disponible
 
-        FROM material_kit AS mk
+                    FROM material_kit AS mk
 
-        INNER JOIN materiales AS m
-            ON m.id_material =
-               mk.id_material
+                    INNER JOIN materiales AS m
+                        ON m.id_material =
+                        mk.id_material
 
-        WHERE UPPER(
-            TRIM(
-                mk.serial_caja
-            )
-        ) IN (
-            @serialKit,
-            @serialAlternativo
-        )
-
-          AND mk.activo = TRUE
-          AND m.activo = TRUE
-
-          AND mk.cantidad_disponible > 0
-
-          AND mk.estado_kit IN (
-              'DISPONIBLE',
-              'PARCIAL'
-          )
-
-        ORDER BY
-            CASE
-                WHEN UPPER(
-                    TRIM(
-                        mk.serial_caja
+                    WHERE UPPER(
+                        TRIM(
+                            mk.serial_caja
+                        )
+                    ) IN (
+                        @serialKit,
+                        @serialAlternativo
                     )
-                ) = @serialKit
-                THEN 0
-                ELSE 1
-            END
 
-        LIMIT 1
+                    AND mk.activo = TRUE
+                    AND m.activo = TRUE
 
-        FOR UPDATE;
-        """;
+                    AND mk.cantidad_disponible > 0
+
+                    AND mk.estado_kit IN (
+                        'DISPONIBLE',
+                        'PARCIAL'
+                    )
+
+                    ORDER BY
+                        CASE
+                            WHEN UPPER(
+                                TRIM(
+                                    mk.serial_caja
+                                )
+                            ) = @serialKit
+                            THEN 0
+                            ELSE 1
+                        END
+
+                    LIMIT 1
+
+                    FOR UPDATE;
+                    ";
 
                 kitCommand.Parameters.AddWithValue(
                     "@serialKit",
@@ -1138,7 +1117,7 @@ public sealed class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El serial no existe o no está disponible para surtido."
+                        "El serial no existe en PICS o ya no tiene cantidad disponible."
                     );
                 }
 
@@ -1168,12 +1147,13 @@ public sealed class PlanDiarioRepository
                     );
             }
 
+
             if (cantidadDisponible <= 0)
             {
                 await transaction.RollbackAsync();
 
                 return CrearError(
-                    "El kit escaneado no tiene cantidad disponible."
+                    "El serial de PICS no tiene cantidad disponible."
                 );
             }
             int idMaterialPlan;
@@ -1388,11 +1368,11 @@ public sealed class PlanDiarioRepository
 
             long idRequerimiento;
             string? numeroRequisicion;
-            DateTime fechaOrden;
+            DateTime fechaDue;
             decimal pendienteMrp;
 
             // Selecciona primero el requerimiento
-            // MRP vigente con la fecha ETA más antigua.
+            // MRP vigente con el Due Date más antiguo.
             await using (
                 var mrpCommand =
                     connection.CreateCommand()
@@ -1405,7 +1385,7 @@ public sealed class PlanDiarioRepository
                 SELECT
                     requerimiento.id_requerimiento,
                     requerimiento.numero_requisicion,
-                    requerimiento.fecha_orden,
+                    requerimiento.fecha_due,
                     requerimiento.pendiente_mrp
 
                 FROM (
@@ -1415,7 +1395,7 @@ public sealed class PlanDiarioRepository
 
                         DATE(
                             r.fecha_eta
-                        ) AS fecha_orden,
+                        ) AS fecha_due,
 
                         GREATEST(
                             r.cantidad_requerida
@@ -1459,9 +1439,8 @@ public sealed class PlanDiarioRepository
                 WHERE requerimiento.pendiente_mrp > 0
 
                 ORDER BY
-                    requerimiento.fecha_orden,
+                    requerimiento.fecha_due,
                     requerimiento.id_requerimiento
-
                 LIMIT 1;
                 """;
 
@@ -1511,9 +1490,9 @@ public sealed class PlanDiarioRepository
                             "numero_requisicion"
                         );
 
-                fechaOrden =
+                fechaDue =
                     reader.GetDateTime(
-                        "fecha_orden"
+                        "fecha_due"
                     );
 
                 pendienteMrp =
@@ -1527,17 +1506,13 @@ public sealed class PlanDiarioRepository
             var cantidadEntregada =
                 cantidadDisponible;
 
-            // Solo se aplica al plan y al MRP
-            // la cantidad que todavía hace falta.
+            // Aplica al plan la cantidad entregada,
+            // limitada por el pendiente real del plan.
             var cantidadConsumir =
                 Math.Min(
                     cantidadEntregada,
-                    Math.Min(
-                        pendientePlan,
-                        pendienteMrp
-                    )
+                    pendientePlan
                 );
-
             if (cantidadConsumir <= 0)
             {
                 await transaction.RollbackAsync();
@@ -1725,9 +1700,8 @@ public sealed class PlanDiarioRepository
 
                 insertarCommand.Parameters.AddWithValue(
                     "@fechaOrden",
-                    fechaOrden.Date
+                    fechaDue.Date
                 );
-
                 insertarCommand.Parameters.AddWithValue(
                     "@idUsuario",
                     request.IdUsuario
@@ -2059,7 +2033,7 @@ public sealed class PlanDiarioRepository
                     movimientoLineaCommand.Parameters
                         .AddWithValue(
                             "@observaciones",
-                            $"Excedente generado por la entrega completa del Serial Kit {serialKitRegistrado}. Consumo {idConsumo}."
+                             $"Excedente generado por la entrega completa del serial PICS {serialKitRegistrado}. Consumo {idConsumo}."
                         );
 
                     movimientoLineaCommand.Parameters
@@ -2090,10 +2064,8 @@ public sealed class PlanDiarioRepository
                 Exitoso = true,
 
                 Mensaje = cantidadExcedenteLinea > 0
-
-                    ? $"Caja completa entregada. Se aplicaron {cantidadConsumir:N0} al plan y quedaron {cantidadExcedenteLinea:N0} en línea."
-
-                    : $"Caja completa entregada. Se aplicaron {cantidadConsumir:N0} al plan.",
+                ? $"Material restante: {pendientePlan:N0} | Cantidad: {cantidadEntregada:N0} | En línea: {cantidadExcedenteLinea:N0}."
+                : $"Material restante: {pendientePlan:N0} | Cantidad: {cantidadEntregada:N0}",
 
                 IdMaterialKit = idMaterialKit,
 
@@ -2107,7 +2079,7 @@ public sealed class PlanDiarioRepository
 
                 NumeroRequisicion = numeroRequisicion,
 
-                FechaOrden = fechaOrden,
+                FechaOrden = fechaDue,
 
                 CantidadDisponible = cantidadDisponible,
 
@@ -3114,10 +3086,6 @@ public sealed class PlanDiarioRepository
 
                     fecha_registro =
                         CURRENT_TIMESTAMP;
-                            
-
-                    cantidad_reportada =
-                        @cantidadReportada,
                 """;
 
                 incidenciaCommand.Parameters.AddWithValue(
@@ -3174,29 +3142,20 @@ public sealed class PlanDiarioRepository
             }
 
             await transaction.CommitAsync();
-
             return new ResultadoEscaneoDto
             {
                 Exitoso = true,
 
                 Mensaje =
-         $"Incidencia manual registrada. Serial: {serialReferencia}. Cantidad reportada: {request.Cantidad:N0}. No se modificó el inventario PICS.",
+        $"Selección manual registrada. Serial: {serialReferencia}. Cantidad reportada: {request.Cantidad:N0}. No se modificó el inventario PICS.",
 
-                IdMaterial =
-         idMaterial,
-
-                NumeroParte =
-         numeroParte,
-
-                SerialKit =
-         serialReferencia,
-
-                CantidadReportada =
-         request.Cantidad,
-
-                CantidadConsumida =
-         0
+                IdMaterial = idMaterial,
+                NumeroParte = numeroParte,
+                SerialKit = serialReferencia,
+                CantidadReportada = request.Cantidad,
+                CantidadConsumida = 0
             };
+
         }
         catch
         {

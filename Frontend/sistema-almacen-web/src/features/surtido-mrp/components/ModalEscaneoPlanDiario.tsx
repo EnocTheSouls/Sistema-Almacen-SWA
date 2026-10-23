@@ -78,6 +78,53 @@ export function ModalEscaneoPlanDiario({
             null
         );
 
+
+    const enviandoRef =
+        useRef(false);
+
+    const temporizadorEscaneoRef =
+        useRef<number | null>(
+            null
+        );
+    useEffect(() => {
+        return () => {
+            if (
+                temporizadorEscaneoRef.current !==
+                null
+            ) {
+                window.clearTimeout(
+                    temporizadorEscaneoRef.current
+                );
+            }
+        };
+    }, []);
+
+    useEffect(() => {
+        if (
+            !abierto ||
+            !material ||
+            procesando
+        ) {
+            return;
+        }
+
+        const temporizador =
+            window.setTimeout(() => {
+                inputRef.current?.focus();
+                inputRef.current?.select();
+            }, 100);
+
+        return () => {
+            window.clearTimeout(
+                temporizador
+            );
+        };
+    }, [
+        abierto,
+        material?.idBomDetalle,
+        procesando,
+    ]);
+
     // Evita registrar dos veces la incidencia
     // cuando React ejecuta efectos en desarrollo.
     const incidenciaRegistradaRef =
@@ -216,13 +263,11 @@ export function ModalEscaneoPlanDiario({
         onCerrar,
     ]);
 
-    const manejarEnvio = async (
-        event: FormEvent<HTMLFormElement>
+    const procesarSerial = async (
+        serialCapturado: string
     ) => {
-        event.preventDefault();
-
         const serialLimpio =
-            serial
+            serialCapturado
                 .trim()
                 .toUpperCase();
 
@@ -230,28 +275,56 @@ export function ModalEscaneoPlanDiario({
             !serialLimpio ||
             !material ||
             procesando ||
+            enviandoRef.current ||
             !disponibilidad?.disponible
         ) {
             return;
         }
 
-        const exitoso =
-            await onEscanear(
-                serialLimpio
+        enviandoRef.current = true;
+
+        try {
+            const exitoso =
+                await onEscanear(
+                    serialLimpio
+                );
+
+            if (exitoso) {
+                setSerial("");
+            }
+        } finally {
+            enviandoRef.current = false;
+
+            window.setTimeout(() => {
+                inputRef.current?.focus();
+                inputRef.current?.select();
+            }, 100);
+        }
+    };
+
+    const manejarEnvio = (
+        event: FormEvent<HTMLFormElement>
+    ) => {
+        event.preventDefault();
+
+        if (
+            temporizadorEscaneoRef.current !==
+            null
+        ) {
+            window.clearTimeout(
+                temporizadorEscaneoRef.current
             );
 
-        if (exitoso) {
-            setSerial("");
+            temporizadorEscaneoRef.current =
+                null;
         }
 
-        window.setTimeout(
-            () => {
-                inputRef.current
-                    ?.focus();
-            },
-            0
+        void procesarSerial(
+            serial
         );
     };
+
+
 
     if (
         !abierto ||
@@ -391,42 +464,48 @@ export function ModalEscaneoPlanDiario({
                                         disabled={
                                             procesando
                                         }
-                                        placeholder="Escanea el serial y presiona Enter"
+                                        placeholder="Escanea el serial"
                                         style={
                                             inputStyle
                                         }
-                                        onChange={(
-                                            event
-                                        ) => {
+                                        onChange={(event) => {
+                                            const nuevoSerial =
+                                                event.target.value
+                                                    .toUpperCase();
+
                                             setSerial(
-                                                event
-                                                    .target
-                                                    .value
-                                                    .toUpperCase()
+                                                nuevoSerial
                                             );
+
+                                            if (
+                                                temporizadorEscaneoRef.current !==
+                                                null
+                                            ) {
+                                                window.clearTimeout(
+                                                    temporizadorEscaneoRef.current
+                                                );
+                                            }
+
+                                            if (!nuevoSerial.trim()) {
+                                                temporizadorEscaneoRef.current =
+                                                    null;
+
+                                                return;
+                                            }
+
+                                            temporizadorEscaneoRef.current =
+                                                window.setTimeout(() => {
+                                                    temporizadorEscaneoRef.current =
+                                                        null;
+
+                                                    void procesarSerial(
+                                                        nuevoSerial
+                                                    );
+                                                }, 250);
                                         }}
                                     />
 
-                                    <button
-                                        type="submit"
-                                        disabled={
-                                            procesando ||
-                                            !serial.trim()
-                                        }
-                                        style={{
-                                            ...botonEscanearStyle,
 
-                                            opacity:
-                                                procesando ||
-                                                    !serial.trim()
-                                                    ? 0.55
-                                                    : 1,
-                                        }}
-                                    >
-                                        {procesando
-                                            ? "Procesando..."
-                                            : "Escanear"}
-                                    </button>
                                 </div>
                             </form>
                         </>
@@ -648,29 +727,20 @@ const labelStyle = {
 
 const entradaGrupoStyle = {
     display: "flex",
-    gap: "10px",
-    flexWrap: "wrap",
+    width: "100%",
 } as const;
 
 const inputStyle = {
-    flex: "1 1 300px",
-    minHeight: "46px",
+    width: "100%",
+    minHeight: "48px",
     padding: "0 13px",
-    border: "1px solid #94a3b8",
+    border: "2px solid #2563eb",
     borderRadius: "9px",
     fontSize: "16px",
+    outline: "none",
 } as const;
 
-const botonEscanearStyle = {
-    minHeight: "46px",
-    padding: "0 22px",
-    border: "none",
-    borderRadius: "9px",
-    background: "#17335f",
-    color: "#ffffff",
-    fontWeight: 800,
-    cursor: "pointer",
-} as const;
+
 
 const resultadoStyle = {
     marginTop: "15px",

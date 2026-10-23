@@ -66,7 +66,7 @@ export function SolicitudesTable({
         <thead>
           <tr style={headerRowStyle}>
             <th style={thStyle}>
-              Solicitud
+              No.
             </th>
 
             <th style={thStyle}>

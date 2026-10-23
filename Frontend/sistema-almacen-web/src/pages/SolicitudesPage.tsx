@@ -143,7 +143,7 @@ export function SolicitudesPage() {
       );
     } catch (error) {
       console.error(
-        "Error al cargar solicitudes:",
+        "Error al cargar:",
         error
       );
 

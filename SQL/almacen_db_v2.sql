@@ -338,17 +338,12 @@ VALUES
 
 
 
-
-	-- -------------------------------------------------------------------------------------------------------------------------------------------------.
-    
-    
-    
-    
-    
-    
-    
-    SELECT *
-FROM material_kit_movimiento
-ORDER BY
-    id_material_kit_movimiento DESC
-LIMIT*20;
+SELECT
+    id_consumo,
+    serial_kit,
+    cantidad_consumida,
+    cantidad_entregada,
+    cantidad_excedente_linea
+FROM plan_diario_consumos
+WHERE id_material = 709
+  AND id_bom_detalle = 2184;
