@@ -336,14 +336,7 @@ VALUES
 ('Cancelada', 'Solicitud cancelada', 'Gris', TRUE);
 
 
-
-
-SELECT
-    id_consumo,
-    serial_kit,
-    cantidad_consumida,
-    cantidad_entregada,
-    cantidad_excedente_linea
-FROM plan_diario_consumos
-WHERE id_material = 709
-  AND id_bom_detalle = 2184;
+SELECT *
+FROM plan_diario_incidencias
+WHERE fecha_surtido = '2026-10-26'
+  AND id_material = 709;

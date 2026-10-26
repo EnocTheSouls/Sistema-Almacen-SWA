@@ -1,16 +1,26 @@
- import axios from "axios";
+import axios from "axios";
 
 const TOKEN_KEY = "swa_token";
 
-// Obtiene la IP o nombre del equipo que sirve el frontend.
+// Obtiene automáticamente la IP o nombre
+// desde donde se abrió el frontend.
 const hostServidor =
   window.location.hostname;
 
-export const apiClient = axios.create({
-  baseURL:
-    `http://${hostServidor}:5042/api`,
-});
+const puertoApi =
+  import.meta.env.VITE_API_PORT ||
+  "5042";
 
+// URL general del backend, sin /api.
+export const apiBaseUrl =
+  `http://${hostServidor}:${puertoApi}`;
+
+// Cliente general para endpoints /api.
+export const apiClient =
+  axios.create({
+    baseURL:
+      `${apiBaseUrl}/api`,
+  });
 // Agrega automáticamente el JWT.
 apiClient.interceptors.request.use(
   (config) => {

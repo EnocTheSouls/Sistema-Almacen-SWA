@@ -220,11 +220,10 @@ export function TablaPlanDiario({
                                     completado
                                         ? "COMPLETADO"
                                         : sinKitPics
-                                            ? "SIN KIT PICS"
+                                            ? "AGOTADO"
                                             : enSurtido
                                                 ? "EN SURTIDO"
                                                 : "PENDIENTE";
-
                                 const seleccionado =
                                     materialSeleccionado
                                         ?.idBomDetalle ===
@@ -318,16 +317,15 @@ export function TablaPlanDiario({
                                                         completado
                                                             ? "#dcfce7"
                                                             : sinKitPics
-                                                                ? "#fee2e2"
+                                                                ? "#ffedd5"
                                                                 : enSurtido
                                                                     ? "#fef3c7"
                                                                     : "#e2e8f0",
-
                                                     color:
                                                         completado
                                                             ? "#166534"
                                                             : sinKitPics
-                                                                ? "#991b1b"
+                                                                ? "#9a3412"
                                                                 : enSurtido
                                                                     ? "#92400e"
                                                                     : "#475569",
@@ -385,7 +383,7 @@ export function TablaPlanDiario({
                                                     : completado
                                                         ? "Surtido"
                                                         : sinKitPics
-                                                            ? "Sin PICS"
+                                                            ? "Agotado"
                                                             : "Bloqueado"}
                                             </button>
                                         </td>

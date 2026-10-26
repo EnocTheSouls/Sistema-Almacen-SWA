@@ -4,6 +4,10 @@ import {
   LogLevel,
 } from "@microsoft/signalr";
 
+import {
+  apiBaseUrl,
+} from "../api/apiClient";
+
 export interface SolicitudNotificacion {
   tipo: string;
   titulo: string;
@@ -14,21 +18,10 @@ export interface SolicitudNotificacion {
   estacion: string;
   fecha: string;
 }
-// Usa la misma IP o nombre desde donde
-// se abrió el frontend. 
-const hostServidor =
-  window.location.hostname;
-
-const apiUrl =
-  import.meta.env.VITE_API_URL ??
-  `http://${hostServidor}:5042/api`;  
 
 const hubUrl =
-  apiUrl.replace(
-    /\/api\/?$/,
-    ""
-  ) +
-  "/hubs/notificaciones";
+  `${apiBaseUrl}/hubs/notificaciones`;
+
 
 // Crea la conexión en tiempo real.
 export function crearConexionNotificaciones(

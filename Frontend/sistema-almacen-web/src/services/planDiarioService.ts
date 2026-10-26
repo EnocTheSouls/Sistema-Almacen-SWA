@@ -1,7 +1,7 @@
-import axios from "axios";
+import {
+    apiClient,
+} from "../api/apiClient";
 
-const API_URL =
-    import.meta.env.VITE_API_URL;
 
 export interface MaterialPlanDiario {
     idBomDetalle: number;
@@ -55,10 +55,10 @@ export async function obtenerPlanDiario(
     familia: string
 ) {
     const respuesta =
-        await axios.get<
+        await apiClient.get<
             MaterialPlanDiario[]
         >(
-            `${API_URL}/api/plan-diario/materiales`,
+            "/plan-diario/materiales",
             {
                 params: {
                     fecha,
@@ -67,7 +67,6 @@ export async function obtenerPlanDiario(
                 },
             }
         );
-
     return respuesta.data;
 }
 
@@ -76,13 +75,12 @@ export async function escanearPlanDiario(
     solicitud: EscaneoPlanDiarioRequest
 ) {
     const respuesta =
-        await axios.post<
+        await apiClient.post<
             ResultadoEscaneoPlanDiario
         >(
-            `${API_URL}/api/plan-diario/escanear`,
+            "/plan-diario/escanear",
             solicitud
         );
-
     return respuesta.data;
 }
 
@@ -102,10 +100,10 @@ export async function registrarSinKitPics(
     solicitud: RegistrarSinKitPicsRequest
 ) {
     const respuesta =
-        await axios.post<
+        await apiClient.post<
             ResultadoEscaneoPlanDiario
         >(
-            `${API_URL}/api/plan-diario/sin-kit-pics`,
+            "/plan-diario/sin-kit-pics",
             solicitud
         );
 
@@ -115,19 +113,26 @@ export async function registrarSinKitPics(
 
 export type DisponibilidadPics = {
     disponible: boolean;
+
     cantidadKits: number;
+
     cantidadDisponible: number;
+
+    estado:
+    | "DISPONIBLE"
+    | "POR_RECIBIR"
+    | "AGOTADO";
+
     mensaje: string;
 };
-
 // Consulta automáticamente si el material
 // tiene existencia disponible en PICS.
 export async function obtenerDisponibilidadPics(
     idBomDetalle: number
 ) {
     const respuesta =
-        await axios.get<DisponibilidadPics>(
-            `${API_URL}/api/plan-diario/materiales/${idBomDetalle}/disponibilidad-pics`
+        await apiClient.get<DisponibilidadPics>(
+            `/plan-diario/materiales/${idBomDetalle}/disponibilidad-pics`
         );
 
     return respuesta.data;
@@ -150,10 +155,10 @@ export type FechaDisponiblePlanDiario = {
 // cruzados con la existencia de PICS.
 export async function obtenerFechasDisponibles() {
     const respuesta =
-        await axios.get<
+        await apiClient.get<
             FechaDisponiblePlanDiario[]
         >(
-            `${API_URL}/api/plan-diario/fechas-disponibles`
+            "/plan-diario/fechas-disponibles"
         );
 
     return respuesta.data;

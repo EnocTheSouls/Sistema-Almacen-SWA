@@ -63,16 +63,52 @@ builder.Services.AddCors(options =>
         "FrontendRed",
         policy =>
         {
-            policy
-                .WithOrigins(
-                    "http://172.30.83.28:5173",
-                    "http://172.30.83.28:5174",
-                    "http://localhost:5173",
-                    "http://localhost:5174"
-                )
-                .AllowAnyHeader()
-                .AllowAnyMethod()
-                .AllowCredentials();
+            if (builder.Environment.IsDevelopment())
+            {
+                policy
+                    .SetIsOriginAllowed(origin =>
+                    {
+                        if (
+                            !Uri.TryCreate(
+                                origin,
+                                UriKind.Absolute,
+                                out var uri
+                            )
+                        )
+                        {
+                            return false;
+                        }
+
+                        var hostPermitido =
+                            uri.IsLoopback ||
+                            uri.Host.StartsWith(
+                                "172.30.83.",
+                                StringComparison.Ordinal
+                            );
+
+                        var puertoPermitido =
+                            uri.Port == 5173 ||
+                            uri.Port == 5174;
+
+                        return
+                            uri.Scheme == Uri.UriSchemeHttp &&
+                            hostPermitido &&
+                            puertoPermitido;
+                    })
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials();
+            }
+            else
+            {
+                policy
+                    .WithOrigins(
+                        "https://swa.empresa.com"
+                    )
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials();
+            }
         }
     );
 });

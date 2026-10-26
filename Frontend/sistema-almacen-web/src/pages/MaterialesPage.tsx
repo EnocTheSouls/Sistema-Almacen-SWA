@@ -139,19 +139,11 @@ import {
   MaterialDetailModal,
 } from "../features/materiales/components/MaterialDetailModal";
 
-
+import {
+  apiBaseUrl,
+} from "../api/apiClient";
 
 const MATERIALES_POR_PAGINA = 10;
-
-const API_URL =
-  import.meta.env.VITE_API_URL;
-
-if (!API_URL) {
-  throw new Error(
-    "La variable VITE_API_URL no está configurada."
-  );
-}
-
 
 export function MaterialesPage() {
   const [
@@ -1579,7 +1571,7 @@ export function MaterialesPage() {
 
       const respuesta =
         await fetch(
-          `${API_URL}/api/materiales/exportar-codigos-qr`,
+          `${apiBaseUrl}/api/materiales/exportar-codigos-qr`,
           {
             method: "GET",
             headers: token

@@ -1117,7 +1117,7 @@ public sealed class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El serial no existe en PICS o ya no tiene cantidad disponible."
+                        "Serial no encontrado en PICS o pendiente de recepción."
                     );
                 }
 
@@ -2064,8 +2064,8 @@ public sealed class PlanDiarioRepository
                 Exitoso = true,
 
                 Mensaje = cantidadExcedenteLinea > 0
-                ? $"Material restante: {pendientePlan:N0} | Cantidad: {cantidadEntregada:N0} | En línea: {cantidadExcedenteLinea:N0}."
-                : $"Material restante: {pendientePlan:N0} | Cantidad: {cantidadEntregada:N0}",
+                ? $"Plan: {pendientePlan:N0} | Cantidad Surtida: {cantidadEntregada:N0} | En línea: {cantidadExcedenteLinea:N0}."
+                : $"Plan: {pendientePlan:N0} | Cantidad Surtida: {cantidadEntregada:N0}",
 
                 IdMaterialKit = idMaterialKit,
 
@@ -2288,8 +2288,8 @@ public sealed class PlanDiarioRepository
 
         return fechas;
     }
-    // Consulta si el material seleccionado
-    // tiene existencia disponible en PICS.
+    // Consulta el estado real del material
+    // dentro de la existencia PICS.
     public async Task<DisponibilidadPicsDto>
         ObtenerDisponibilidadPicsAsync(
             long idBomDetalle)
@@ -2299,6 +2299,10 @@ public sealed class PlanDiarioRepository
             return new DisponibilidadPicsDto
             {
                 Disponible = false,
+
+                Estado =
+                    "AGOTADO",
+
                 Mensaje =
                     "No se recibió un material válido."
             };
@@ -2313,36 +2317,64 @@ public sealed class PlanDiarioRepository
             connection.CreateCommand();
 
         command.CommandText = """
-        SELECT
-            COUNT(
-                mk.id_material_kit
-            ) AS cantidad_kits,
+    SELECT
+        COUNT(
+            DISTINCT CASE
+                WHEN mk.activo = TRUE
+                 AND mk.cantidad_disponible > 0
+                 AND UPPER(
+                     TRIM(
+                         mk.estado_kit
+                     )
+                 ) IN (
+                     'DISPONIBLE',
+                     'PARCIAL'
+                 )
+                THEN mk.id_material_kit
+            END
+        ) AS cantidad_kits_disponibles,
 
-            COALESCE(
-                SUM(
-                    mk.cantidad_disponible
-                ),
-                0
-            ) AS cantidad_disponible
+        COALESCE(
+            SUM(
+                CASE
+                    WHEN mk.activo = TRUE
+                     AND mk.cantidad_disponible > 0
+                     AND UPPER(
+                         TRIM(
+                             mk.estado_kit
+                         )
+                     ) IN (
+                         'DISPONIBLE',
+                         'PARCIAL'
+                     )
+                    THEN mk.cantidad_disponible
+                    ELSE 0
+                END
+            ),
+            0
+        ) AS cantidad_disponible,
 
-        FROM bom_detalle AS bd
+        COUNT(
+            DISTINCT CASE
+                WHEN mk.activo = TRUE
+                 AND UPPER(
+                     TRIM(
+                         mk.estado_kit
+                     )
+                 ) = 'POR_RECIBIR'
+                THEN mk.id_material_kit
+            END
+        ) AS cantidad_por_recibir
 
-        LEFT JOIN material_kit AS mk
-            ON mk.id_material =
-               bd.id_material
+    FROM bom_detalle AS bd
 
-           AND mk.activo = TRUE
+    LEFT JOIN material_kit AS mk
+        ON mk.id_material =
+           bd.id_material
 
-           AND mk.cantidad_disponible > 0
-
-           AND mk.estado_kit IN (
-               'DISPONIBLE',
-               'PARCIAL'
-           )
-
-        WHERE bd.id_detalle =
-              @idBomDetalle;
-        """;
+    WHERE bd.id_detalle =
+          @idBomDetalle;
+    """;
 
         command.Parameters.AddWithValue(
             "@idBomDetalle",
@@ -2357,6 +2389,10 @@ public sealed class PlanDiarioRepository
             return new DisponibilidadPicsDto
             {
                 Disponible = false,
+
+                Estado =
+                    "AGOTADO",
+
                 Mensaje =
                     "No se encontró el material seleccionado."
             };
@@ -2364,7 +2400,7 @@ public sealed class PlanDiarioRepository
 
         var cantidadKits =
             reader.GetInt32(
-                "cantidad_kits"
+                "cantidad_kits_disponibles"
             );
 
         var cantidadDisponible =
@@ -2372,26 +2408,67 @@ public sealed class PlanDiarioRepository
                 "cantidad_disponible"
             );
 
+        var cantidadPorRecibir =
+            reader.GetInt32(
+                "cantidad_por_recibir"
+            );
+
+        if (
+            cantidadKits > 0 &&
+            cantidadDisponible > 0
+        )
+        {
+            return new DisponibilidadPicsDto
+            {
+                Disponible = true,
+
+                CantidadKits =
+                    cantidadKits,
+
+                CantidadDisponible =
+                    cantidadDisponible,
+
+                Estado =
+                    "DISPONIBLE",
+
+                Mensaje =
+                    "Material disponible en PICS. Escanea el serial de caja."
+            };
+        }
+
+        if (cantidadPorRecibir > 0)
+        {
+            return new DisponibilidadPicsDto
+            {
+                Disponible = false,
+
+                CantidadKits = 0,
+
+                CantidadDisponible = 0,
+
+                Estado =
+                    "POR_RECIBIR",
+
+                Mensaje =
+                    "El material está registrado en PICS, pero todavía se encuentra por recibir."
+            };
+        }
+
         return new DisponibilidadPicsDto
         {
-            Disponible =
-                cantidadKits > 0 &&
-                cantidadDisponible > 0,
+            Disponible = false,
 
-            CantidadKits =
-                cantidadKits,
+            CantidadKits = 0,
 
-            CantidadDisponible =
-                cantidadDisponible,
+            CantidadDisponible = 0,
+
+            Estado =
+                "AGOTADO",
 
             Mensaje =
-                cantidadKits > 0 &&
-                cantidadDisponible > 0
-                    ? "Material disponible en PICS. Escanea el serial de caja."
-                    : "Material no disponible en PICS."
+                "Material agotado. El Plan Diario requiere este número de parte, pero no existe cantidad disponible en PICS."
         };
     }
-
     private static ResultadoEscaneoDto
     CrearError(
         string mensaje)
@@ -2710,7 +2787,7 @@ public sealed class PlanDiarioRepository
                     string.IsNullOrWhiteSpace(
                         request.Observaciones
                     )
-                        ? "No se encontró kit disponible en PICS."
+                        ? "El Plan Diario requiere el material, pero no existe cantidad disponible en PICS."
                         : request.Observaciones.Trim()
                 );
 
@@ -2730,7 +2807,7 @@ public sealed class PlanDiarioRepository
                 Exitoso = true,
 
                 Mensaje =
-                    "Incidencia SIN KIT PICS registrada. Puede continuar con el siguiente material.",
+                    "El material surtido correctamente",
 
                 IdMaterial =
                     idMaterial,

@@ -86,6 +86,16 @@ export function ModalEscaneoPlanDiario({
         useRef<number | null>(
             null
         );
+
+    const inicioCapturaRef =
+        useRef<number | null>(
+            null
+        );
+
+    const ultimaCapturaRef =
+        useRef<number | null>(
+            null
+        );
     useEffect(() => {
         return () => {
             if (
@@ -125,13 +135,6 @@ export function ModalEscaneoPlanDiario({
         procesando,
     ]);
 
-    // Evita registrar dos veces la incidencia
-    // cuando React ejecuta efectos en desarrollo.
-    const incidenciaRegistradaRef =
-        useRef<number | null>(
-            null
-        );
-
     useEffect(() => {
         if (
             !abierto ||
@@ -140,9 +143,6 @@ export function ModalEscaneoPlanDiario({
             setSerial("");
             setDisponibilidad(null);
             setErrorDisponibilidad("");
-
-            incidenciaRegistradaRef.current =
-                null;
 
             return;
         }
@@ -170,7 +170,8 @@ export function ModalEscaneoPlanDiario({
                     );
 
                     if (
-                        resultadoPics.disponible
+                        resultadoPics.estado ===
+                        "DISPONIBLE"
                     ) {
                         window.setTimeout(
                             () => {
@@ -183,20 +184,23 @@ export function ModalEscaneoPlanDiario({
                         return;
                     }
 
+                    // POR RECIBIR no se registra como agotado.
+                    // El operador debe esperar la recepción física.
                     if (
-                        incidenciaRegistradaRef
-                            .current ===
-                        material.idBomDetalle
+                        resultadoPics.estado ===
+                        "POR_RECIBIR"
                     ) {
                         return;
                     }
 
-                    incidenciaRegistradaRef.current =
-                        material.idBomDetalle;
+                    // AGOTADO no se registra automáticamente.
+                    // El operador puede capturar un código alterno
+                    // o confirmar manualmente el agotado.
+                    return;
 
-                    // Si PICS no tiene existencia,
-                    // registra automáticamente la incidencia.
-                    await onSinKitPics();
+
+
+
                 } catch (errorActual) {
                     if (cancelado) {
                         return;
@@ -227,9 +231,7 @@ export function ModalEscaneoPlanDiario({
     }, [
         abierto,
         material?.idBomDetalle,
-        onSinKitPics,
     ]);
-
     useEffect(() => {
         if (!abierto) {
             return;
@@ -263,6 +265,7 @@ export function ModalEscaneoPlanDiario({
         onCerrar,
     ]);
 
+
     const procesarSerial = async (
         serialCapturado: string
     ) => {
@@ -291,6 +294,12 @@ export function ModalEscaneoPlanDiario({
 
             if (exitoso) {
                 setSerial("");
+
+                inicioCapturaRef.current =
+                    null;
+
+                ultimaCapturaRef.current =
+                    null;
             }
         } finally {
             enviandoRef.current = false;
@@ -323,15 +332,23 @@ export function ModalEscaneoPlanDiario({
             serial
         );
     };
-
-
-
     if (
         !abierto ||
         !material
     ) {
         return null;
     }
+
+    const cantidadTotalSurtida =
+        (
+            resultado?.consumido ??
+            material.consumido
+        ) +
+        (
+            resultado?.enLinea ??
+            material.enLinea ??
+            0
+        );
 
     return (
         <div
@@ -391,28 +408,32 @@ export function ModalEscaneoPlanDiario({
                     <Dato
                         etiqueta="Plan diario"
                         valor={
+                            resultado?.planDiario ??
                             material.planDiario
                         }
                     />
 
                     <Dato
-                        etiqueta="Consumido"
+                        etiqueta="Cantidad total surtida"
                         valor={
-                            material.consumido
+                            cantidadTotalSurtida
                         }
                     />
 
                     <Dato
-                        etiqueta="Pendiente"
+                        etiqueta="Restante por surtir"
                         valor={
+                            resultado?.pendiente ??
                             material.pendiente
                         }
                     />
 
                     <Dato
-                        etiqueta="Restante en Linea"
+                        etiqueta="Restante en línea"
                         valor={
-                            material.enLinea ?? 0
+                            resultado?.enLinea ??
+                            material.enLinea ??
+                            0
                         }
                     />
                 </div>
@@ -430,126 +451,299 @@ export function ModalEscaneoPlanDiario({
                 )}
 
                 {!consultandoPics &&
-                    disponibilidad
-                        ?.disponible && (
-                        <>
-                            <form
-                                onSubmit={
-                                    manejarEnvio
-                                }
+                    disponibilidad?.estado ===
+                    "DISPONIBLE" && (
+                        <form
+                            onSubmit={
+                                manejarEnvio
+                            }
+                            style={
+                                formularioStyle
+                            }
+                        >
+                            <label
+                                htmlFor="serial-kit-modal"
                                 style={
-                                    formularioStyle
+                                    labelStyle
                                 }
                             >
-                                <label
-                                    htmlFor="serial-kit-modal"
-                                    style={
-                                        labelStyle
-                                    }
-                                >
-                                    Serial de caja
-                                </label>
+                                Serial KITS o SAMP
+                            </label>
 
-                                <div
-                                    style={
-                                        entradaGrupoStyle
-                                    }
-                                >
-                                    <input
-                                        ref={inputRef}
-                                        id="serial-kit-modal"
-                                        type="text"
-                                        value={serial}
-                                        autoComplete="off"
-                                        disabled={
-                                            procesando
-                                        }
-                                        placeholder="Escanea el serial"
-                                        style={
-                                            inputStyle
-                                        }
-                                        onChange={(event) => {
-                                            const nuevoSerial =
-                                                event.target.value
-                                                    .toUpperCase();
+                            <div
+                                style={
+                                    entradaGrupoStyle
+                                }
+                            >
+                                <input
+                                    ref={inputRef}
+                                    id="serial-kit-modal"
+                                    type="text"
+                                    value={serial}
+                                    autoComplete="off"
+                                    disabled={procesando}
+                                    placeholder="Escanea o captura el serial"
+                                    style={inputStyle}
+                                    onChange={(event) => {
+                                        const nuevoSerial =
+                                            event.target.value
+                                                .toUpperCase();
 
-                                            setSerial(
-                                                nuevoSerial
+                                        const ahora =
+                                            Date.now();
+
+                                        const valorAnterior =
+                                            serial;
+
+                                        setSerial(
+                                            nuevoSerial
+                                        );
+
+                                        if (
+                                            temporizadorEscaneoRef
+                                                .current !==
+                                            null
+                                        ) {
+                                            window.clearTimeout(
+                                                temporizadorEscaneoRef
+                                                    .current
                                             );
 
-                                            if (
-                                                temporizadorEscaneoRef.current !==
+                                            temporizadorEscaneoRef
+                                                .current =
+                                                null;
+                                        }
+
+                                        if (
+                                            nuevoSerial.length <=
+                                            valorAnterior.length
+                                        ) {
+                                            inicioCapturaRef.current =
+                                                nuevoSerial
+                                                    ? ahora
+                                                    : null;
+
+                                            ultimaCapturaRef.current =
+                                                nuevoSerial
+                                                    ? ahora
+                                                    : null;
+
+                                            return;
+                                        }
+
+                                        if (
+                                            inicioCapturaRef.current ===
+                                            null
+                                        ) {
+                                            inicioCapturaRef.current =
+                                                ahora;
+                                        }
+
+                                        const tiempoEntreCaracteres =
+                                            ultimaCapturaRef.current ===
                                                 null
-                                            ) {
-                                                window.clearTimeout(
-                                                    temporizadorEscaneoRef.current
+                                                ? 0
+                                                : ahora -
+                                                ultimaCapturaRef.current;
+
+                                        ultimaCapturaRef.current =
+                                            ahora;
+
+                                        const serialLimpio =
+                                            nuevoSerial.trim();
+
+                                        const formatoValido =
+                                            /^[A-Z0-9-]{8,}$/
+                                                .test(
+                                                    serialLimpio
                                                 );
-                                            }
 
-                                            if (!nuevoSerial.trim()) {
-                                                temporizadorEscaneoRef.current =
-                                                    null;
+                                        const caracterRapido =
+                                            tiempoEntreCaracteres ===
+                                            0 ||
+                                            tiempoEntreCaracteres <=
+                                            80;
 
-                                                return;
-                                            }
+                                        const tiempoTotal =
+                                            ahora -
+                                            inicioCapturaRef.current;
 
-                                            temporizadorEscaneoRef.current =
-                                                window.setTimeout(() => {
-                                                    temporizadorEscaneoRef.current =
+                                        const capturaRapida =
+                                            caracterRapido &&
+                                            tiempoTotal <= 1500;
+
+                                        if (
+                                            !formatoValido ||
+                                            !capturaRapida
+                                        ) {
+                                            return;
+                                        }
+
+                                        temporizadorEscaneoRef
+                                            .current =
+                                            window.setTimeout(
+                                                () => {
+                                                    temporizadorEscaneoRef
+                                                        .current =
                                                         null;
 
                                                     void procesarSerial(
-                                                        nuevoSerial
+                                                        serialLimpio
                                                     );
-                                                }, 250);
-                                        }}
-                                    />
+                                                },
+                                                180
+                                            );
+                                    }}
+                                />
 
+                                <button
+                                    type="submit"
+                                    disabled={
+                                        procesando ||
+                                        !serial.trim()
+                                    }
+                                    style={{
+                                        ...botonEnviarStyle,
 
-                                </div>
-                            </form>
-                        </>
+                                        opacity:
+                                            procesando ||
+                                                !serial.trim()
+                                                ? 0.6
+                                                : 1,
+
+                                        cursor:
+                                            procesando ||
+                                                !serial.trim()
+                                                ? "not-allowed"
+                                                : "pointer",
+                                    }}
+                                >
+                                    {procesando
+                                        ? "Procesando..."
+                                        : "Enviar"}
+                                </button>
+                            </div>
+                        </form>
                     )}
-
                 {!consultandoPics &&
                     disponibilidad &&
                     !disponibilidad.disponible && (
                         <div
                             style={
-                                noDisponibleStyle
+                                disponibilidad.estado ===
+                                    "POR_RECIBIR"
+                                    ? porRecibirStyle
+                                    : noDisponibleStyle
                             }
                             role="alert"
                         >
                             <strong>
-                                Material no disponible
-                                en PICS
+                                {disponibilidad.estado ===
+                                    "POR_RECIBIR"
+                                    ? "Material por recibir"
+                                    : "Material agotado"}
                             </strong>
 
                             <span>
-                                Se registró la incidencia
-                                automáticamente para no
-                                perder la trazabilidad.
+                                {disponibilidad.mensaje}
                             </span>
 
-                            <span>
-                                El sistema continuará con
-                                el siguiente número de
-                                parte.
-                            </span>
+                            {disponibilidad.estado ===
+                                "POR_RECIBIR" && (
+                                    <span>
+                                        Confirma la recepción
+                                        física del material antes
+                                        de intentar surtirlo.
+                                    </span>
+                                )}
+
+                            {disponibilidad.estado ===
+                                "AGOTADO" && (
+                                    <>
+                                        <span>
+                                            Si no existe material
+                                            alterno, confirma el
+                                            agotado para continuar
+                                            con el siguiente número
+                                            de parte.
+                                        </span>
+
+                                        <button
+                                            type="button"
+                                            disabled={procesando}
+                                            onClick={() => {
+                                                void onSinKitPics();
+                                            }}
+                                            style={{
+                                                ...botonAgotadoStyle,
+
+                                                opacity:
+                                                    procesando
+                                                        ? 0.6
+                                                        : 1,
+
+                                                cursor:
+                                                    procesando
+                                                        ? "not-allowed"
+                                                        : "pointer",
+                                            }}
+                                        >
+                                            {procesando
+                                                ? "Registrando..."
+                                                : "Confirmar agotado"}
+                                        </button>
+                                    </>
+                                )}
                         </div>
                     )}
 
-                {resultado && (
-                    <div
-                        style={resultadoStyle}
-                        role="status"
-                    >
-                        <strong>
-                            {resultado.mensaje}
-                        </strong>
-                    </div>
-                )}
+                {resultado &&
+                    resultado.exitoso && (
+                        <div
+                            style={resultadoStyle}
+                            role="status"
+                        >
+                            <strong>
+                                Plan:{" "}
+                                {Math.round(
+                                    resultado.planDiario ??
+                                    material.planDiario
+                                ).toLocaleString(
+                                    "es-MX"
+                                )}
 
+                                {" | "}
+
+                                Cantidad total surtida:{" "}
+                                {Math.round(
+                                    cantidadTotalSurtida
+                                ).toLocaleString(
+                                    "es-MX"
+                                )}
+
+                                {" | "}
+
+                                Restante por surtir:{" "}
+                                {Math.round(
+                                    resultado.pendiente ??
+                                    material.pendiente
+                                ).toLocaleString(
+                                    "es-MX"
+                                )}
+
+                                {" | "}
+
+                                Restante en línea:{" "}
+                                {Math.round(
+                                    resultado.enLinea ??
+                                    material.enLinea ??
+                                    0
+                                ).toLocaleString(
+                                    "es-MX"
+                                )}
+                            </strong>
+                        </div>
+                    )}
                 {(error ||
                     errorDisponibilidad) && (
                         <div
@@ -671,7 +865,6 @@ const resumenStyle = {
     gap: "10px",
     marginTop: "20px",
 } as const;
-
 const datoStyle = {
     padding: "12px",
     border: "1px solid #dbe3ee",
@@ -728,16 +921,21 @@ const labelStyle = {
 const entradaGrupoStyle = {
     display: "flex",
     width: "100%",
+    gap: "10px",
+    alignItems: "stretch",
+    flexWrap: "wrap",
 } as const;
 
 const inputStyle = {
-    width: "100%",
+    flex: "1 1 300px",
+    minWidth: 0,
     minHeight: "48px",
     padding: "0 13px",
     border: "2px solid #2563eb",
     borderRadius: "9px",
     fontSize: "16px",
     outline: "none",
+    boxSizing: "border-box",
 } as const;
 
 
@@ -775,4 +973,40 @@ const botonCerrarStyle = {
     color: "#334155",
     fontWeight: 700,
     cursor: "pointer",
+} as const;
+
+const botonEnviarStyle = {
+    flex: "0 0 auto",
+    minWidth: "175px",
+    minHeight: "48px",
+    padding: "0 18px",
+    border: "none",
+    borderRadius: "9px",
+    background: "#2563eb",
+    color: "#ffffff",
+    fontWeight: 800,
+} as const;
+
+const porRecibirStyle = {
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
+    marginTop: "18px",
+    padding: "16px",
+    border: "1px solid #3b82f6",
+    borderRadius: "10px",
+    background: "#eff6ff",
+    color: "#1d4ed8",
+} as const;
+
+const botonAgotadoStyle = {
+    alignSelf: "flex-start",
+    minHeight: "42px",
+    marginTop: "8px",
+    padding: "0 16px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#c2410c",
+    color: "#ffffff",
+    fontWeight: 800,
 } as const;

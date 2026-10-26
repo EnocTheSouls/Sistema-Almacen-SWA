@@ -153,12 +153,18 @@ public sealed class DisponibilidadPicsDto
         get;
         set;
     }
+    public string Estado
+    { 
+        get;
+        set;
+    } ="AGOTADO";
 
     public string Mensaje
     {
         get;
         set;
     } = string.Empty;
+
 }
 
 
