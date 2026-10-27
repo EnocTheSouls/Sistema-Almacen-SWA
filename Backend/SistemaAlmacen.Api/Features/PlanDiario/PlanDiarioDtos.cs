@@ -4,18 +4,21 @@ public sealed class EscaneoPlanDiarioDto
 {
     public long IdBomDetalle { get; set; }
 
-    public string SerialKit { get; set; } =
-        string.Empty;
+    public string SerialKit { get; set; } = string.Empty;
 
-    public string Proyecto { get; set; } =
-        string.Empty;
+    public string Proyecto { get; set; } = string.Empty;
 
-    public string Familia { get; set; } =
-        string.Empty;
+    public string Familia { get; set; } = string.Empty;
 
     public DateTime FechaSurtido { get; set; }
 
     public int IdUsuario { get; set; }
+
+    public string? TipoEntrega { get; set; }
+
+    public decimal? CantidadRollos { get; set; }
+
+    public bool ModoPrueba { get; set; }
 }
 public sealed class ResultadoEscaneoDto
 {
@@ -23,6 +26,11 @@ public sealed class ResultadoEscaneoDto
 
     public string Mensaje { get; set; } =
         string.Empty;
+    public long? IdBomDetalle
+    {
+        get;
+        set;
+    }
 
     public long? IdMaterialKit { get; set; }
 
@@ -53,6 +61,115 @@ public sealed class ResultadoEscaneoDto
     public decimal? EnLinea { get; set; }
 
     public decimal? CantidadReportada
+    {
+        get;
+        set;
+    }
+    // Indica si el material utiliza conversión
+    // entre metros y rollos.
+    public bool EsTape
+    {
+        get;
+        set;
+    }
+
+    public string TipoControl
+    {
+        get;
+        set;
+    } = "UNIDAD";
+
+    public string UnidadPlan
+    {
+        get;
+        set;
+    } = "UNIDAD";
+
+    public string UnidadSurtido
+    {
+        get;
+        set;
+    } = "UNIDAD";
+
+    public decimal? MetrosPorRollo
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosPorCajaReferencia
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosDisponibles
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosRequeridos
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosPendientes
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosEntregados
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosAplicados
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosRestantesKit
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosExcedenteLinea
+    {
+        get;
+        set;
+    }
+
+    public decimal? MetrosAplicadosPlan
+    {
+        get;
+        set;
+    }
+
+    public decimal? MetrosExcedenteLinea
+    {
+        get;
+        set;
+    }
+
+    public bool PermiteEntregaCompleta
+    {
+        get;
+        set;
+    }
+
+    public bool PermiteEntregaParcial
+    {
+        get;
+        set;
+    }
+
+    public bool RequiereSeleccionTipoEntrega
     {
         get;
         set;
@@ -92,6 +209,112 @@ public sealed class MaterialPlanDiarioDto
     }
 
     public bool SinKitPics { get; set; }
+
+    public bool EsTape
+    {
+        get;
+        set;
+    }
+
+    public string TipoControl
+    {
+        get;
+        set;
+    } = "UNIDAD";
+
+    public string UnidadPlan
+    {
+        get;
+        set;
+    } = "UNIDAD";
+
+    public string UnidadSurtido
+    {
+        get;
+        set;
+    } = "UNIDAD";
+
+    public decimal? MetrosPorRollo
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosPorCajaReferencia
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosRequeridos
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosConsumidos
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosPendientes
+    {
+        get;
+        set;
+    }
+
+    public decimal? RollosEnLinea
+    {
+        get;
+        set;
+    }
+
+    public decimal? MetrosEquivalentesEnLinea
+    {
+        get;
+        set;
+    }
+
+    public long? IdPosposicion
+    {
+        get;
+        set;
+    }
+
+    public string? EstadoPosposicion
+    {
+        get;
+        set;
+    }
+
+    public string? CausaPosposicion
+    {
+        get;
+        set;
+    }
+
+    public string? PrioridadPosposicion
+    {
+        get;
+        set;
+    }
+
+    // Solo será true cuando la posposición
+    // esté autorizada.
+    public bool Pospuesto
+    {
+        get;
+        set;
+    }
+
+    // Una solicitud pendiente todavía
+    // no permite omitir el material.
+    public bool PosposicionPendiente
+    {
+        get;
+        set;
+    }
 }
 
 
@@ -154,10 +377,10 @@ public sealed class DisponibilidadPicsDto
         set;
     }
     public string Estado
-    { 
+    {
         get;
         set;
-    } ="AGOTADO";
+    } = "AGOTADO";
 
     public string Mensaje
     {
@@ -246,6 +469,52 @@ public sealed class RegistrarSerialAlternativoDto
     }
     public decimal Cantidad
     {
+        get;
+        set;
+    }
+
+
+}
+public sealed class SurtirTapeDto
+{
+    public long IdBomDetalle
+    {
+        get;
+        set;
+    }
+
+    public string NumeroParte
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    public DateTime FechaSurtido
+    {
+        get;
+        set;
+    }
+
+    public string Proyecto
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    public string Familia
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    public int IdUsuario
+    {
+        get;
+        set;
+    }
+
+    public bool ModoPrueba 
+    { 
         get;
         set;
     }

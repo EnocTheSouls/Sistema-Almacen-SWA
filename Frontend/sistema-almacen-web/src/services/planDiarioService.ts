@@ -16,6 +16,23 @@ export interface MaterialPlanDiario {
     pendiente: number;
     enLinea: number;
     sinKitPics: boolean;
+    esTape: boolean;
+    tipoControl: string;
+    unidadPlan: string;
+    unidadSurtido: string;
+    metrosPorRollo: number | null;
+    rollosPorCajaReferencia: number | null;
+    rollosRequeridos: number | null;
+    rollosConsumidos: number | null;
+    rollosPendientes: number | null;
+    rollosEnLinea: number | null;
+    metrosEquivalentesEnLinea: number | null;
+    idPosposicion: number | null;
+    estadoPosposicion: string | null;
+    causaPosposicion: string | null;
+    prioridadPosposicion: string | null;
+    pospuesto: boolean;
+    posposicionPendiente: boolean;
 }
 
 
@@ -26,11 +43,13 @@ export type EscaneoPlanDiarioRequest = {
     familia: string;
     fechaSurtido: string;
     idUsuario: number;
+    modoPrueba?: boolean;
 };
 
 export type ResultadoEscaneoPlanDiario = {
     exitoso: boolean;
     mensaje: string;
+    idBomDetalle: number | null;
     idMaterialKit: number | null;
     idRequerimiento: number | null;
     idMaterial: number | null;
@@ -84,7 +103,31 @@ export async function escanearPlanDiario(
     return respuesta.data;
 }
 
+// Surte todo el pendiente de un Tape
+// confirmando su número de parte.
+export async function surtirTapePlanDiario(
+    solicitud: SurtirTapeRequest
+) {
+    const respuesta =
+        await apiClient.post<
+            ResultadoEscaneoPlanDiario
+        >(
+            "/plan-diario/surtir-tape",
+            solicitud
+        );
 
+    return respuesta.data;
+}
+
+export type SurtirTapeRequest = {
+    idBomDetalle: number;
+    numeroParte: string;
+    proyecto: string;
+    familia: string;
+    fechaSurtido: string;
+    idUsuario: number;
+    modoPrueba?: boolean;
+};
 export type RegistrarSinKitPicsRequest = {
     idBomDetalle: number;
     proyecto: string;

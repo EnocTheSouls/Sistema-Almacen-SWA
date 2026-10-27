@@ -77,6 +77,46 @@ public sealed class PlanDiarioRepository
                 ) AS nivel_diseno,
 
                 m.id_material,
+                CASE
+                    WHEN mc.id_material IS NOT NULL
+                        THEN TRUE
+                    ELSE FALSE
+                END AS es_tape,
+
+                COALESCE(
+                    mc.tipo_control,
+                    'UNIDAD'
+                ) AS tipo_control,
+
+                COALESCE(
+                    mc.unidad_plan,
+                    COALESCE(
+                        m.unidad_medida,
+                        'UNIDAD'
+                    )
+                ) AS unidad_plan,
+
+                COALESCE(
+                    mc.unidad_surtido,
+                    COALESCE(
+                        m.unidad_medida,
+                        'UNIDAD'
+                    )
+                ) AS unidad_surtido,
+
+                mc.metros_por_rollo,
+
+                mc.rollos_por_caja_referencia,
+
+                COALESCE(
+                    mc.permite_entrega_completa,
+                    FALSE
+                ) AS permite_entrega_completa,
+
+                COALESCE(
+                    mc.permite_entrega_parcial,
+                    FALSE
+                ) AS permite_entrega_parcial,
 
                 UPPER(
                     TRIM(
@@ -107,7 +147,65 @@ public sealed class PlanDiarioRepository
                     ),
                     0
                 ) AS pendiente,
+                    CASE
+                    WHEN mc.id_material IS NOT NULL
+                    AND mc.metros_por_rollo > 0
+                    THEN CEILING(
+                        bd.plan_diario /
+                        mc.metros_por_rollo
+                    )
+                    ELSE NULL
+                END AS rollos_requeridos,
 
+                CASE
+                    WHEN mc.id_material IS NOT NULL
+                    THEN COALESCE(
+                        consumos.rollos_consumidos,
+                        0
+                    )
+                    ELSE NULL
+                END AS rollos_consumidos,
+
+                CASE
+                    WHEN mc.id_material IS NOT NULL
+                    AND mc.metros_por_rollo > 0
+                    THEN CEILING(
+                        GREATEST(
+                            bd.plan_diario
+                            -
+                            COALESCE(
+                                consumos.consumido,
+                                0
+                            ),
+                            0
+                        ) /
+                        mc.metros_por_rollo
+                    )
+                    ELSE NULL
+                END AS rollos_pendientes,
+
+                CASE
+                    WHEN mc.id_material IS NOT NULL
+                    THEN COALESCE(
+                        inventario_linea_actual
+                            .cantidad_disponible,
+                        0
+                    )
+                    ELSE NULL
+                END AS rollos_en_linea,
+
+                CASE
+                    WHEN mc.id_material IS NOT NULL
+                    THEN
+                        COALESCE(
+                            inventario_linea_actual
+                                .cantidad_disponible,
+                            0
+                        )
+                        *
+                        mc.metros_por_rollo
+                    ELSE NULL
+                END AS metros_equivalentes_en_linea,
                 COALESCE(
                     inventario_linea_actual
                         .cantidad_disponible,
@@ -135,7 +233,32 @@ public sealed class PlanDiarioRepository
                 )
 
                     
-                ) AS sin_kit_pics
+                ) AS sin_kit_pics,
+
+                    posposicion_actual.id_posposicion,
+
+                    posposicion_actual.estado
+                        AS estado_posposicion,
+
+                    posposicion_actual.causa
+                        AS causa_posposicion,
+
+                    posposicion_actual.prioridad
+                        AS prioridad_posposicion,
+
+                    CASE
+                        WHEN posposicion_actual.estado =
+                            'AUTORIZADA'
+                            THEN TRUE
+                        ELSE FALSE
+                    END AS pospuesto,
+
+                    CASE
+                        WHEN posposicion_actual.estado =
+                            'PENDIENTE_AUTORIZACION'
+                            THEN TRUE
+                        ELSE FALSE
+                    END AS posposicion_pendiente
 
                 
             FROM bom_detalle AS bd
@@ -143,6 +266,10 @@ public sealed class PlanDiarioRepository
             INNER JOIN materiales AS m
                 ON m.id_material =
                    bd.id_material
+            LEFT JOIN material_conversion AS mc
+                ON mc.id_material =
+                    m.id_material
+                AND mc.activo = TRUE
 
             INNER JOIN bom AS b
                 ON b.id_bom =
@@ -159,23 +286,29 @@ public sealed class PlanDiarioRepository
             INNER JOIN proyectos AS p
                 ON p.id_proyecto =
                 f.id_proyecto
+                LEFT JOIN (
+                    SELECT
+                        id_bom_detalle,
 
-            LEFT JOIN (
-                SELECT
-                    id_bom_detalle,
+                        SUM(
+                            cantidad_consumida
+                        ) AS consumido,
 
-                    SUM(
-                        cantidad_consumida
-                    ) AS consumido
+                        SUM(
+                            COALESCE(
+                                rollos_aplicados,
+                                0
+                            )
+                        ) AS rollos_consumidos
 
-                FROM plan_diario_consumos
+                    FROM plan_diario_consumos
 
-                WHERE fecha_surtido =
-                    @fechaSurtido
+                    WHERE fecha_surtido =
+                        @fechaSurtido
 
-                GROUP BY
-                    id_bom_detalle
-            ) AS consumos
+                    GROUP BY
+                        id_bom_detalle
+                ) AS consumos
                 ON consumos.id_bom_detalle =
                    bd.id_detalle
 
@@ -190,6 +323,20 @@ public sealed class PlanDiarioRepository
 
             AND inventario_linea_actual.id_material =
                 bd.id_material
+
+            LEFT JOIN plan_diario_posposiciones
+            AS posposicion_actual
+
+            ON posposicion_actual.id_bom_detalle =
+            bd.id_detalle
+
+            AND posposicion_actual.fecha_surtido =
+                @fechaSurtido
+
+            AND posposicion_actual.estado IN (
+                'PENDIENTE_AUTORIZACION',
+                'AUTORIZADA'
+            )
 
             WHERE UPPER(
                       TRIM(p.nombre)
@@ -294,6 +441,49 @@ public sealed class PlanDiarioRepository
                             "id_material"
                         ),
 
+                    EsTape =
+                        reader.GetBoolean(
+                            "es_tape"
+                    ),
+
+                    TipoControl =
+                        reader.GetString(
+                            "tipo_control"
+                    ),
+
+                    UnidadPlan =
+                        reader.GetString(
+                            "unidad_plan"
+                    ),
+
+                    UnidadSurtido =
+                        reader.GetString(
+                            "unidad_surtido"
+                    ),
+
+                    MetrosPorRollo =
+                    reader.IsDBNull(
+                        reader.GetOrdinal(
+                            "metros_por_rollo"
+                        )
+                    )
+                        ? null
+                        : reader.GetDecimal(
+                            "metros_por_rollo"
+                        ),
+
+                    RollosPorCajaReferencia =
+                    reader.IsDBNull(
+                        reader.GetOrdinal(
+                            "rollos_por_caja_referencia"
+                        )
+                    )
+                        ? null
+                        : reader.GetDecimal(
+                            "rollos_por_caja_referencia"
+                        ),
+
+
                     NumeroParte =
                         reader.GetString(
                             "numero_parte_material"
@@ -324,10 +514,122 @@ public sealed class PlanDiarioRepository
                             "en_linea"
                         ),
 
+                    RollosRequeridos =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "rollos_requeridos"
+                            )
+                        )
+                            ? null
+                            : reader.GetDecimal(
+                                "rollos_requeridos"
+                            ),
+
+                    RollosConsumidos =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "rollos_consumidos"
+                            )
+                        )
+                            ? null
+                            : reader.GetDecimal(
+                                "rollos_consumidos"
+                            ),
+
+                    RollosPendientes =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "rollos_pendientes"
+                            )
+                        )
+                            ? null
+                            : reader.GetDecimal(
+                                "rollos_pendientes"
+                            ),
+
+                    RollosEnLinea =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "rollos_en_linea"
+                            )
+                        )
+                            ? null
+                            : reader.GetDecimal(
+                                "rollos_en_linea"
+                            ),
+
+                    MetrosEquivalentesEnLinea =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "metros_equivalentes_en_linea"
+                            )
+                        )
+                            ? null
+                            : reader.GetDecimal(
+                                "metros_equivalentes_en_linea"
+                            ),
+
                     SinKitPics =
                         reader.GetBoolean(
                             "sin_kit_pics"
+                        ),
+                    IdPosposicion =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "id_posposicion"
+                            )
                         )
+                            ? null
+                            : reader.GetInt64(
+                                "id_posposicion"
+                            ),
+
+                    EstadoPosposicion =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "estado_posposicion"
+                            )
+                        )
+                            ? null
+                            : reader.GetString(
+                                "estado_posposicion"
+                            ),
+
+                    CausaPosposicion =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "causa_posposicion"
+                            )
+                        )
+                            ? null
+                            : reader.GetString(
+                                "causa_posposicion"
+                            ),
+
+                    PrioridadPosposicion =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "prioridad_posposicion"
+                            )
+                        )
+                            ? null
+                            : reader.GetString(
+                                "prioridad_posposicion"
+                            ),
+
+                    Pospuesto =
+                        reader.GetBoolean(
+                            "pospuesto"
+                        ),
+
+                    PosposicionPendiente =
+                        reader.GetBoolean(
+                            "posposicion_pendiente"
+                        )
+
+
+
+
                 }
             );
         }
@@ -483,70 +785,139 @@ public sealed class PlanDiarioRepository
                             SUM(
                                 pdc.cantidad_consumida
                             )
-
-                        FROM plan_diario_consumos
-                            AS pdc
-
+                        FROM plan_diario_consumos AS pdc
                         WHERE pdc.id_bom_detalle =
-                              bd.id_detalle
-
-                          AND pdc.fecha_surtido =
-                              @fechaSurtido
+                            bd.id_detalle
+                        AND pdc.fecha_surtido =
+                            @fechaSurtido
                     ),
                     0
-                ) AS consumido
+                ) AS consumido,
+
+                CASE
+                    WHEN mc.id_material IS NOT NULL
+                        THEN TRUE
+                    ELSE FALSE
+                END AS es_tape,
+
+                COALESCE(
+                    mc.tipo_control,
+                    'UNIDAD'
+                ) AS tipo_control,
+
+                COALESCE(
+                    mc.unidad_plan,
+                    COALESCE(
+                        m.unidad_medida,
+                        'UNIDAD'
+                    )
+                ) AS unidad_plan,
+
+                COALESCE(
+                    mc.unidad_surtido,
+                    COALESCE(
+                        m.unidad_medida,
+                        'UNIDAD'
+                    )
+                ) AS unidad_surtido,
+
+                mc.metros_por_rollo,
+
+                mc.rollos_por_caja_referencia,
+
+                COALESCE(
+                    mc.permite_entrega_completa,
+                    FALSE
+                ) AS permite_entrega_completa,
+
+                COALESCE(
+                    mc.permite_entrega_parcial,
+                    FALSE
+                ) AS permite_entrega_parcial,
+
+                mk.unidad_cantidad,
+
+                CASE
+                    WHEN mc.id_material IS NULL
+                        THEN NULL
+
+                    WHEN mk.cantidad_rollos IS NOT NULL
+                        THEN mk.cantidad_rollos
+
+                    WHEN mk.unidad_cantidad = 'METRO'
+                    AND mc.metros_por_rollo > 0
+                        THEN CEILING(
+                            mk.cantidad_disponible /
+                            mc.metros_por_rollo
+                        )
+
+                    ELSE mk.cantidad_disponible
+                END AS rollos_disponibles
 
             FROM bom_detalle AS bd
 
+            INNER JOIN materiales AS m
+                ON m.id_material =
+                bd.id_material
+
             INNER JOIN bom AS b
                 ON b.id_bom =
-                   bd.id_bom
+                bd.id_bom
 
             INNER JOIN arneses AS a
                 ON a.id_arnes =
-                   b.id_arnes
+                b.id_arnes
 
             INNER JOIN familias AS f
                 ON f.id_familia =
-                   a.id_familia
+                a.id_familia
 
             INNER JOIN proyectos AS p
                 ON p.id_proyecto =
-                   f.id_proyecto
+                f.id_proyecto
 
-                   WHERE bd.id_detalle =
-                    @idBomDetalle
+            LEFT JOIN material_conversion AS mc
+                ON mc.id_material =
+                bd.id_material
+            AND mc.activo = TRUE
 
-                    AND UPPER(
-                        TRIM(p.nombre)
-                    ) = @proyecto
+            LEFT JOIN material_kit AS mk
+                ON mk.id_material_kit =
+                @idMaterialKit
 
-                    AND (
-                        UPPER(
-                            TRIM(f.nombre)
-                        ) = @familia
+            WHERE bd.id_detalle =
+                @idBomDetalle
 
-                        OR UPPER(
-                            TRIM(f.nombre)
-                        ) LIKE CONCAT(
-                            @familia,
-                            ' %'
+            AND UPPER(
+                TRIM(p.nombre)
+            ) = @proyecto
+
+            AND (
+                UPPER(
+                    TRIM(f.nombre)
+                ) = @familia
+
+                OR UPPER(
+                    TRIM(f.nombre)
+                ) LIKE CONCAT(
+                    @familia,
+                    ' %'
+                )
+            )
+
+            AND bd.plan_diario > 0
+
+            AND NOT (
+                bd.numero_fila >= 9000
+                AND UPPER(
+                    TRIM(
+                        COALESCE(
+                            bd.localizacion_bom,
+                            ''
                         )
                     )
-
-                    AND bd.plan_diario > 0
-              AND NOT (
-                  bd.numero_fila >= 9000
-
-                  AND UPPER(
-                      TRIM(
-                          COALESCE(
-                              bd.localizacion_bom,
-                              ''
-                          )
-                      )
-                  ) = 'CONVEYER'
-              )
+                ) = 'CONVEYER'
+            )
 
             LIMIT 1;
             """;
@@ -554,6 +925,11 @@ public sealed class PlanDiarioRepository
         command.Parameters.AddWithValue(
             "@idBomDetalle",
             request.IdBomDetalle
+        );
+
+        command.Parameters.AddWithValue(
+            "@idMaterialKit",
+            kit.IdMaterialKit
         );
 
         command.Parameters.AddWithValue(
@@ -599,7 +975,68 @@ public sealed class PlanDiarioRepository
             reader.GetDecimal(
                 "consumido"
             );
+        var esTape =
+    reader.GetBoolean(
+        "es_tape"
+    );
 
+        var tipoControl =
+            reader.GetString(
+                "tipo_control"
+            );
+
+        var unidadPlan =
+            reader.GetString(
+                "unidad_plan"
+            );
+
+        var unidadSurtido =
+            reader.GetString(
+                "unidad_surtido"
+            );
+
+        decimal? metrosPorRollo =
+            reader.IsDBNull(
+                reader.GetOrdinal(
+                    "metros_por_rollo"
+                )
+            )
+                ? null
+                : reader.GetDecimal(
+                    "metros_por_rollo"
+                );
+
+        decimal? rollosPorCajaReferencia =
+            reader.IsDBNull(
+                reader.GetOrdinal(
+                    "rollos_por_caja_referencia"
+                )
+            )
+                ? null
+                : reader.GetDecimal(
+                    "rollos_por_caja_referencia"
+                );
+
+        decimal? rollosDisponibles =
+            reader.IsDBNull(
+                reader.GetOrdinal(
+                    "rollos_disponibles"
+                )
+            )
+                ? null
+                : reader.GetDecimal(
+                    "rollos_disponibles"
+                );
+
+        var permiteEntregaCompleta =
+            reader.GetBoolean(
+                "permite_entrega_completa"
+            );
+
+        var permiteEntregaParcial =
+            reader.GetBoolean(
+                "permite_entrega_parcial"
+            );
         if (kit.IdMaterial !=
             idMaterialPlan)
         {
@@ -637,6 +1074,7 @@ public sealed class PlanDiarioRepository
                         consumido,
                         0
                     )
+
             };
         }
 
@@ -646,6 +1084,50 @@ public sealed class PlanDiarioRepository
                 consumido,
                 0
             );
+        decimal? rollosRequeridos = null;
+        decimal? rollosPendientes = null;
+
+        if (esTape)
+        {
+            if (
+                metrosPorRollo is null ||
+                metrosPorRollo <= 0
+            )
+            {
+                return new ResultadoEscaneoDto
+                {
+                    Exitoso = false,
+
+                    Mensaje =
+                        "El material Tape no tiene configurados los metros por rollo.",
+
+                    EsTape = true,
+
+                    IdMaterial =
+                        idMaterialPlan,
+
+                    NumeroParte =
+                        kit.NumeroParteMaterial,
+
+                    SerialKit =
+                        kit.SerialCaja
+                };
+            }
+
+            rollosRequeridos =
+                Math.Ceiling(
+                    planDiario /
+                    metrosPorRollo.Value
+                );
+
+            rollosPendientes =
+                pendiente > 0
+                    ? Math.Ceiling(
+                        pendiente /
+                        metrosPorRollo.Value
+                    )
+                    : 0;
+        }
 
         if (pendiente <= 0)
         {
@@ -717,13 +1199,16 @@ public sealed class PlanDiarioRepository
             };
         }
 
-        // Todavía no descuenta ni registra.
+        // Solo valida. Todavía no descuenta
+        // ni registra información.
         return new ResultadoEscaneoDto
         {
             Exitoso = true,
 
             Mensaje =
-                "Serial validado correctamente.",
+                esTape
+                    ? "Tape validado. Seleccione entrega completa o parcial."
+                    : "Serial validado correctamente.",
 
             IdMaterialKit =
                 kit.IdMaterialKit,
@@ -750,7 +1235,43 @@ public sealed class PlanDiarioRepository
                 consumido,
 
             Pendiente =
-                pendiente
+                pendiente,
+
+            EsTape =
+                esTape,
+
+            TipoControl =
+                tipoControl,
+
+            UnidadPlan =
+                unidadPlan,
+
+            UnidadSurtido =
+                unidadSurtido,
+
+            MetrosPorRollo =
+                metrosPorRollo,
+
+            RollosPorCajaReferencia =
+                rollosPorCajaReferencia,
+
+            RollosDisponibles =
+                rollosDisponibles,
+
+            RollosRequeridos =
+                rollosRequeridos,
+
+            RollosPendientes =
+                rollosPendientes,
+
+            PermiteEntregaCompleta =
+                permiteEntregaCompleta,
+
+            PermiteEntregaParcial =
+                permiteEntregaParcial,
+
+            RequiereSeleccionTipoEntrega =
+                esTape
         };
     }
 
@@ -838,6 +1359,61 @@ public sealed class PlanDiarioRepository
             return CrearError(
                 "No se pudo identificar al usuario."
             );
+        }
+
+        var puedeOmitirOrden =
+    false;
+
+        if (request.ModoPrueba)
+        {
+            await using var rolConnection =
+                _connectionFactory.CreateConnection();
+
+            await rolConnection.OpenAsync();
+
+            await using var rolCommand =
+                rolConnection.CreateCommand();
+
+            rolCommand.CommandText = """
+        SELECT
+            UPPER(
+                TRIM(r.nombre)
+            )
+        FROM usuarios AS u
+        INNER JOIN roles AS r
+            ON r.id_rol =
+               u.id_rol
+        WHERE u.id_usuario =
+              @idUsuario
+          AND u.activo = TRUE
+        LIMIT 1;
+        """;
+
+            rolCommand.Parameters.AddWithValue(
+                "@idUsuario",
+                request.IdUsuario
+            );
+
+            var rolResultado =
+                await rolCommand.ExecuteScalarAsync();
+
+            var rol =
+                rolResultado is null ||
+                rolResultado is DBNull
+                    ? string.Empty
+                    : Convert.ToString(
+                        rolResultado
+                    ) ?? string.Empty;
+
+            if (rol != "ADMINISTRADOR")
+            {
+                return CrearError(
+                    "El modo de prueba está disponible "
+                    + "únicamente para Administrador."
+                );
+            }
+
+            puedeOmitirOrden = true;
         }
 
         await using var connection =
@@ -948,7 +1524,21 @@ public sealed class PlanDiarioRepository
 
                 AND incidencia.id_incidencia
                     IS NULL
+                    
+                    AND NOT EXISTS (
+                    SELECT 1
+                    FROM plan_diario_posposiciones
+                        AS posposicion
 
+                    WHERE posposicion.fecha_surtido =
+                        @fechaSurtido
+
+                    AND posposicion.id_bom_detalle =
+                        bd.id_detalle
+
+                    AND posposicion.estado =
+                        'AUTORIZADA'
+                )
                 AND NOT (
                     bd.numero_fila >= 9000
 
@@ -995,27 +1585,34 @@ public sealed class PlanDiarioRepository
                         .ExecuteScalarAsync();
 
                 if (
-                    idBomDetalleActual is null ||
-                    idBomDetalleActual is DBNull
-                )
+                        idBomDetalleActual is null ||
+                        idBomDetalleActual is DBNull
+                    )
                 {
-                    await transaction.RollbackAsync();
+                    if (!puedeOmitirOrden)
+                    {
+                        await transaction.RollbackAsync();
 
-                    return CrearError(
-                        "No existen materiales pendientes en el orden de surtido."
-                    );
+                        return CrearError(
+                            "No existen materiales pendientes "
+                            + "en el orden de surtido."
+                        );
+                    }
                 }
-
-                if (
+                else if (
                     Convert.ToInt64(
                         idBomDetalleActual
-                    ) != request.IdBomDetalle
+                    ) != request.IdBomDetalle &&
+                    !puedeOmitirOrden
                 )
                 {
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "No puede omitir este material. Primero debe atender el número de parte actual."
+                        "No puede omitir este material. "
+                        + "Primero debe atender el número "
+                        + "de parte actual o solicitar "
+                        + "su posposición."
                     );
                 }
             }
@@ -2064,7 +2661,7 @@ public sealed class PlanDiarioRepository
                 Exitoso = true,
 
                 Mensaje = cantidadExcedenteLinea > 0
-                ? $"Plan: {pendientePlan:N0} | Cantidad Surtida: {cantidadEntregada:N0} | En línea: {cantidadExcedenteLinea:N0}."
+                ? $"Plan: {pendientePlan:N0} | Cantidad Surtida: {cantidadEntregada:N0} | Restante en línea: {cantidadExcedenteLinea:N0}."
                 : $"Plan: {pendientePlan:N0} | Cantidad Surtida: {cantidadEntregada:N0}",
 
                 IdMaterialKit = idMaterialKit,
@@ -2469,6 +3066,811 @@ public sealed class PlanDiarioRepository
                 "Material agotado. El Plan Diario requiere este número de parte, pero no existe cantidad disponible en PICS."
         };
     }
+
+    // Surte todo el pendiente de un material Tape
+    // confirmando únicamente su número de parte.
+    // No modifica kits ni inventario PICS.
+    public async Task<ResultadoEscaneoDto>
+        SurtirTapeAsync(
+            SurtirTapeDto request)
+    {
+        if (request.IdBomDetalle <= 0)
+        {
+            return CrearError(
+                "Debe seleccionar un material Tape."
+            );
+        }
+
+        if (request.FechaSurtido == default)
+        {
+            return CrearError(
+                "Debe seleccionar la fecha de surtido."
+            );
+        }
+
+        if (request.IdUsuario <= 0)
+        {
+            return CrearError(
+                "No se pudo identificar al usuario."
+            );
+        }
+
+        var numeroParteCapturado =
+            request.NumeroParte
+                .Trim()
+                .ToUpperInvariant();
+
+        if (
+            string.IsNullOrWhiteSpace(
+                numeroParteCapturado
+            )
+        )
+        {
+            return CrearError(
+                "Debe capturar o escanear "
+                + "el número de parte Tape."
+            );
+        }
+
+        var proyectoConsulta =
+            request.Proyecto
+                .Trim()
+                .ToUpperInvariant();
+
+        if (
+            proyectoConsulta == "RIVIAN" ||
+            proyectoConsulta == "RIV 2" ||
+            proyectoConsulta == "RIV2"
+        )
+        {
+            proyectoConsulta = "RIV";
+        }
+
+        var familiaConsulta =
+            request.Familia
+                .Trim()
+                .ToUpperInvariant();
+
+        if (
+            string.IsNullOrWhiteSpace(
+                proyectoConsulta
+            )
+        )
+        {
+            return CrearError(
+                "Debe seleccionar un proyecto."
+            );
+        }
+
+        if (
+            string.IsNullOrWhiteSpace(
+                familiaConsulta
+            )
+        )
+        {
+            return CrearError(
+                "Debe seleccionar una familia."
+            );
+        }
+
+        var esAdministrador = false;
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var transaction =
+            await connection.BeginTransactionAsync();
+
+        try
+        {
+            // Confirma que el usuario exista, esté activo
+            // y obtiene su rol real desde la base de datos.
+            await using (
+                var usuarioCommand =
+                    connection.CreateCommand()
+            )
+            {
+                usuarioCommand.Transaction =
+                    transaction;
+
+                usuarioCommand.CommandText = """
+    SELECT
+        UPPER(
+            TRIM(r.nombre)
+        ) AS rol
+    FROM usuarios AS u
+
+    INNER JOIN roles AS r
+        ON r.id_rol =
+           u.id_rol
+
+    WHERE u.id_usuario =
+          @idUsuario
+
+      AND u.activo = TRUE
+
+    LIMIT 1;
+    """;
+
+                usuarioCommand.Parameters.AddWithValue(
+                    "@idUsuario",
+                    request.IdUsuario
+                );
+
+                var resultadoRol =
+                    await usuarioCommand
+                        .ExecuteScalarAsync();
+
+                if (
+                    resultadoRol is null ||
+                    resultadoRol is DBNull
+                )
+                {
+                    await transaction.RollbackAsync();
+
+                    return CrearError(
+                        "El usuario no existe "
+                        + "o se encuentra inactivo."
+                    );
+                }
+
+                var rolUsuario =
+                    Convert.ToString(
+                        resultadoRol
+                    )
+                    ?.Trim()
+                    .ToUpperInvariant() ?? "";
+
+                esAdministrador =
+                    rolUsuario == "ADMINISTRADOR" ||
+                    rolUsuario == "ADMIN";
+            }
+            var puedeOmitirOrden =
+    request.ModoPrueba &&
+    esAdministrador;
+
+            if (!puedeOmitirOrden)
+            {
+
+
+                // Valida que sea el primer material
+                // pendiente dentro del orden.
+                await using (
+                    var ordenCommand =
+                        connection.CreateCommand()
+                )
+                {
+                    ordenCommand.Transaction =
+                        transaction;
+
+                    ordenCommand.CommandText = """
+                SELECT
+                    bd.id_detalle
+                FROM bom_detalle AS bd
+
+                INNER JOIN materiales AS m
+                    ON m.id_material =
+                       bd.id_material
+
+                INNER JOIN bom AS b
+                    ON b.id_bom =
+                       bd.id_bom
+
+                INNER JOIN arneses AS a
+                    ON a.id_arnes =
+                       b.id_arnes
+
+                INNER JOIN familias AS f
+                    ON f.id_familia =
+                       a.id_familia
+
+                INNER JOIN proyectos AS p
+                    ON p.id_proyecto =
+                       f.id_proyecto
+
+                LEFT JOIN (
+                    SELECT
+                        id_bom_detalle,
+
+                        SUM(
+                            cantidad_consumida
+                        ) AS consumido
+
+                    FROM plan_diario_consumos
+
+                    WHERE fecha_surtido =
+                          @fechaSurtido
+
+                    GROUP BY
+                        id_bom_detalle
+                ) AS consumos
+                    ON consumos.id_bom_detalle =
+                       bd.id_detalle
+
+                LEFT JOIN plan_diario_incidencias
+                    AS incidencia
+
+                    ON incidencia.id_bom_detalle =
+                       bd.id_detalle
+
+                   AND incidencia.fecha_surtido =
+                       @fechaSurtido
+
+                   AND incidencia.tipo_incidencia IN (
+                       'SIN_KIT_PICS',
+                       'SERIAL_ALTERNATIVO'
+                   )
+
+                WHERE UPPER(
+                          TRIM(p.nombre)
+                      ) = @proyecto
+
+                  AND (
+                      UPPER(
+                          TRIM(f.nombre)
+                      ) = @familia
+
+                      OR UPPER(
+                          TRIM(f.nombre)
+                      ) LIKE CONCAT(
+                          @familia,
+                          ' %'
+                      )
+                  )
+
+                  AND bd.plan_diario > 0
+
+                  AND GREATEST(
+                      bd.plan_diario
+                      -
+                      COALESCE(
+                          consumos.consumido,
+                          0
+                      ),
+                      0
+                  ) > 0
+
+                  AND incidencia.id_incidencia
+                      IS NULL
+
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM plan_diario_posposiciones
+                          AS posposicion
+
+                      WHERE posposicion.fecha_surtido =
+                            @fechaSurtido
+
+                        AND posposicion.id_bom_detalle =
+                            bd.id_detalle
+
+                        AND posposicion.estado =
+                            'AUTORIZADA'
+                  )
+
+                  AND NOT (
+                      bd.numero_fila >= 9000
+
+                      AND UPPER(
+                          TRIM(
+                              COALESCE(
+                                  bd.localizacion_bom,
+                                  ''
+                              )
+                          )
+                      ) = 'CONVEYER'
+                  )
+
+                ORDER BY
+                    UPPER(
+                        TRIM(
+                            m.numero_parte_material
+                        )
+                    ),
+                    bd.id_detalle
+
+                LIMIT 1
+                FOR UPDATE;
+                """;
+
+                    ordenCommand.Parameters.AddWithValue(
+                        "@fechaSurtido",
+                        request.FechaSurtido.Date
+                    );
+
+                    ordenCommand.Parameters.AddWithValue(
+                        "@proyecto",
+                        proyectoConsulta
+                    );
+
+                    ordenCommand.Parameters.AddWithValue(
+                        "@familia",
+                        familiaConsulta
+                    );
+
+                    var resultadoOrden =
+                        await ordenCommand
+                            .ExecuteScalarAsync();
+
+                    if (
+                        resultadoOrden is null ||
+                        resultadoOrden is DBNull
+                    )
+                    {
+                        await transaction.RollbackAsync();
+
+                        return CrearError(
+                            "No existen materiales pendientes "
+                            + "en el orden de surtido."
+                        );
+                    }
+
+                    var idActual =
+                        Convert.ToInt64(
+                            resultadoOrden
+                        );
+
+                    if (
+     idActual !=
+     request.IdBomDetalle
+ )
+                    {
+                        await transaction.RollbackAsync();
+
+                        return CrearError(
+                            "No puede omitir el material actual. "
+                            + "Primero debe atender el número "
+                            + "de parte habilitado."
+                        );
+                    }
+                }
+            }
+
+            int idProyecto;
+            int idFamilia;
+            int idMaterial;
+            string numeroParteReal;
+            decimal planDiario;
+            decimal consumido;
+            decimal pendiente;
+            string tipoControl;
+            string unidadPlan;
+            string unidadSurtido;
+            decimal? metrosPorRollo;
+
+            // Consulta y bloquea el Tape seleccionado.
+            await using (
+                var tapeCommand =
+                    connection.CreateCommand()
+            )
+            {
+                tapeCommand.Transaction =
+                    transaction;
+
+                tapeCommand.CommandText = """
+                SELECT
+                    p.id_proyecto,
+                    f.id_familia,
+                    bd.id_material,
+
+                    UPPER(
+                        TRIM(
+                            m.numero_parte_material
+                        )
+                    ) AS numero_parte,
+
+                    bd.plan_diario,
+
+                    COALESCE(
+                        (
+                            SELECT
+                                SUM(
+                                    pdc.cantidad_consumida
+                                )
+                            FROM plan_diario_consumos
+                                AS pdc
+
+                            WHERE pdc.id_bom_detalle =
+                                  bd.id_detalle
+
+                              AND pdc.fecha_surtido =
+                                  @fechaSurtido
+                        ),
+                        0
+                    ) AS consumido,
+
+                    mc.tipo_control,
+                    mc.unidad_plan,
+                    mc.unidad_surtido,
+                    mc.metros_por_rollo
+
+                FROM bom_detalle AS bd
+
+                INNER JOIN materiales AS m
+                    ON m.id_material =
+                       bd.id_material
+
+                INNER JOIN bom AS b
+                    ON b.id_bom =
+                       bd.id_bom
+
+                INNER JOIN arneses AS a
+                    ON a.id_arnes =
+                       b.id_arnes
+
+                INNER JOIN familias AS f
+                    ON f.id_familia =
+                       a.id_familia
+
+                INNER JOIN proyectos AS p
+                    ON p.id_proyecto =
+                       f.id_proyecto
+
+                INNER JOIN material_conversion AS mc
+                    ON mc.id_material =
+                       bd.id_material
+
+                   AND mc.activo = TRUE
+
+                WHERE bd.id_detalle =
+                      @idBomDetalle
+
+                  AND UPPER(
+                      TRIM(p.nombre)
+                  ) = @proyecto
+
+                  AND (
+                      UPPER(
+                          TRIM(f.nombre)
+                      ) = @familia
+
+                      OR UPPER(
+                          TRIM(f.nombre)
+                      ) LIKE CONCAT(
+                          @familia,
+                          ' %'
+                      )
+                  )
+
+                  AND bd.plan_diario > 0
+
+                  AND UPPER(
+                      TRIM(
+                          mc.tipo_control
+                      )
+                  ) = 'ROLLO'
+
+                LIMIT 1
+                FOR UPDATE;
+                """;
+
+                tapeCommand.Parameters.AddWithValue(
+                    "@idBomDetalle",
+                    request.IdBomDetalle
+                );
+
+                tapeCommand.Parameters.AddWithValue(
+                    "@fechaSurtido",
+                    request.FechaSurtido.Date
+                );
+
+                tapeCommand.Parameters.AddWithValue(
+                    "@proyecto",
+                    proyectoConsulta
+                );
+
+                tapeCommand.Parameters.AddWithValue(
+                    "@familia",
+                    familiaConsulta
+                );
+
+                await using var reader =
+                    await tapeCommand
+                        .ExecuteReaderAsync();
+
+                if (!await reader.ReadAsync())
+                {
+                    await reader.DisposeAsync();
+
+                    await transaction.RollbackAsync();
+
+                    return CrearError(
+                        "El material seleccionado no está "
+                        + "configurado como Tape."
+                    );
+                }
+
+                idProyecto =
+                    reader.GetInt32(
+                        "id_proyecto"
+                    );
+
+                idFamilia =
+                    reader.GetInt32(
+                        "id_familia"
+                    );
+
+                idMaterial =
+                    reader.GetInt32(
+                        "id_material"
+                    );
+
+                numeroParteReal =
+                    reader.GetString(
+                        "numero_parte"
+                    );
+
+                planDiario =
+                    reader.GetDecimal(
+                        "plan_diario"
+                    );
+
+                consumido =
+                    reader.GetDecimal(
+                        "consumido"
+                    );
+
+                tipoControl =
+                    reader.GetString(
+                        "tipo_control"
+                    );
+
+                unidadPlan =
+                    reader.GetString(
+                        "unidad_plan"
+                    );
+
+                unidadSurtido =
+                    reader.GetString(
+                        "unidad_surtido"
+                    );
+
+                metrosPorRollo =
+                    reader.IsDBNull(
+                        reader.GetOrdinal(
+                            "metros_por_rollo"
+                        )
+                    )
+                        ? null
+                        : reader.GetDecimal(
+                            "metros_por_rollo"
+                        );
+            }
+
+            if (
+                !string.Equals(
+                    numeroParteCapturado,
+                    numeroParteReal,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+            {
+                await transaction.RollbackAsync();
+
+                return CrearError(
+                    "El número de parte capturado "
+                    + "no corresponde al Tape actual."
+                );
+            }
+
+            pendiente =
+                Math.Max(
+                    planDiario -
+                    consumido,
+                    0
+                );
+
+            if (pendiente <= 0)
+            {
+                await transaction.RollbackAsync();
+
+                return CrearError(
+                    "El Tape seleccionado "
+                    + "ya está completamente surtido."
+                );
+            }
+
+            var referencia =
+                $"TAPE-NP-{numeroParteReal}";
+
+            // Registra todo el pendiente del Tape.
+            await using (
+                var insertarCommand =
+                    connection.CreateCommand()
+            )
+            {
+                insertarCommand.Transaction =
+                    transaction;
+
+                insertarCommand.CommandText = """
+                INSERT INTO plan_diario_consumos (
+                    fecha_surtido,
+                    id_proyecto,
+                    id_familia,
+                    id_material,
+                    id_bom_detalle,
+                    id_material_kit,
+                    id_requerimiento,
+                    serial_kit,
+                    tipo_control,
+                    unidad_plan,
+                    unidad_surtido,
+                    tipo_entrega,
+                    metros_por_rollo,
+                    metros_aplicados_plan,
+                    cantidad_consumida,
+                    cantidad_entregada,
+                    cantidad_excedente_linea,
+                    cantidad_aplicada_linea,
+                    numero_req,
+                    fecha_orden,
+                    id_usuario
+                )
+                VALUES (
+                    @fechaSurtido,
+                    @idProyecto,
+                    @idFamilia,
+                    @idMaterial,
+                    @idBomDetalle,
+                    NULL,
+                    NULL,
+                    @referencia,
+                    @tipoControl,
+                    @unidadPlan,
+                    @unidadSurtido,
+                    NULL,
+                    @metrosPorRollo,
+                    @cantidadConsumida,
+                    @cantidadConsumida,
+                    @cantidadConsumida,
+                    0,
+                    0,
+                    NULL,
+                    NULL,
+                    @idUsuario
+                );
+                """;
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@fechaSurtido",
+                    request.FechaSurtido.Date
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@idProyecto",
+                    idProyecto
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@idFamilia",
+                    idFamilia
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@idMaterial",
+                    idMaterial
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@idBomDetalle",
+                    request.IdBomDetalle
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@referencia",
+                    referencia
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@tipoControl",
+                    tipoControl
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@unidadPlan",
+                    unidadPlan
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@unidadSurtido",
+                    unidadSurtido
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@metrosPorRollo",
+                    metrosPorRollo.HasValue
+                        ? metrosPorRollo.Value
+                        : DBNull.Value
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@cantidadConsumida",
+                    pendiente
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@idUsuario",
+                    request.IdUsuario
+                );
+
+                await insertarCommand
+                    .ExecuteNonQueryAsync();
+            }
+
+            await transaction.CommitAsync();
+
+            return new ResultadoEscaneoDto
+            {
+                Exitoso = true,
+
+                Mensaje =
+                    $"Tape {numeroParteReal} surtido correctamente. "
+                    + $"Cantidad aplicada: {pendiente:N0} m.",
+
+                IdBomDetalle =
+                    request.IdBomDetalle,
+
+                IdMaterial =
+                    idMaterial,
+
+                NumeroParte =
+                    numeroParteReal,
+
+                SerialKit =
+                    referencia,
+
+                CantidadDisponible =
+                    pendiente,
+
+                CantidadConsumida =
+                    pendiente,
+
+                PlanDiario =
+                    planDiario,
+
+                Consumido =
+                    consumido + pendiente,
+
+                Pendiente =
+                    0,
+
+                EnLinea =
+                    0,
+
+                EsTape =
+                    true,
+
+                TipoControl =
+                    tipoControl,
+
+                UnidadPlan =
+                    unidadPlan,
+
+                UnidadSurtido =
+                    unidadSurtido,
+
+                MetrosPorRollo =
+                    metrosPorRollo,
+
+                MetrosAplicadosPlan =
+                    pendiente
+            };
+        }
+        catch
+        {
+            if (
+                transaction.Connection
+                is not null
+            )
+            {
+                await transaction.RollbackAsync();
+            }
+
+            throw;
+        }
+    }
     private static ResultadoEscaneoDto
     CrearError(
         string mensaje)
@@ -2806,8 +4208,7 @@ public sealed class PlanDiarioRepository
             {
                 Exitoso = true,
 
-                Mensaje =
-                    "El material surtido correctamente",
+                Mensaje = "Material marcado como agotado. La incidencia quedó registrada.",
 
                 IdMaterial =
                     idMaterial,
@@ -2856,6 +4257,7 @@ public sealed class PlanDiarioRepository
                 "No se pudo identificar al usuario."
             );
         }
+
 
         var serialReferencia =
     request.SerialReferencia

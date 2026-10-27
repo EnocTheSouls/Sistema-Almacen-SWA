@@ -39,6 +39,7 @@ builder.Services.AddScoped<ImportacionFiveMfRepository>();
 builder.Services.AddScoped<BomRepository>();
 builder.Services.AddScoped<BomImportService>();
 builder.Services.AddScoped<PlanDiarioRepository>();
+builder.Services.AddScoped<PlanDiarioPosposicionRepository>();
 builder.Services.AddScoped<FiveMfImportService>();
 builder.Services.AddScoped<BomListExportService>();
 builder.Services.AddScoped<IpsExportService>();
@@ -53,6 +54,7 @@ builder.Services.AddScoped<PasswordHasher<Usuario>>();
 builder.Services.AddScoped<PasswordService>();
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddScoped<JwtService>();
+
 
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
@@ -333,5 +335,6 @@ app.MapMrpEndpoints();
 app.MapMaterialKitEndpoints();
 app.MapSurtidoMrpEndpoints();
 app.MapPlanDiarioEndpoints();
+app.MapPlanDiarioPosposicionEndpoints();
 app.MapHub<NotificacionHub>("/hubs/notificaciones");
 app.Run();

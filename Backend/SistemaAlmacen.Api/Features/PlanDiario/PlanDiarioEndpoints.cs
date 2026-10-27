@@ -80,6 +80,26 @@ public static class PlanDiarioEndpoints
                     : Results.BadRequest(resultado);
             }
         );
+        // Surte un material Tape usando
+        // solamente el número de parte.
+        app.MapPost(
+            "/api/plan-diario/surtir-tape",
+            async (
+                SurtirTapeDto request,
+                PlanDiarioRepository repository
+            ) =>
+            {
+                var resultado =
+                    await repository
+                        .SurtirTapeAsync(
+                            request
+                        );
+
+                return resultado.Exitoso
+                    ? Results.Ok(resultado)
+                    : Results.BadRequest(resultado);
+            }
+        );
 
         app.MapPost(
             "/api/plan-diario/sin-kit-pics",
@@ -111,7 +131,7 @@ public static class PlanDiarioEndpoints
                         .RegistrarSerialAlternativoAsync(
                             request
                         );
-                        
+
 
                 return resultado.Exitoso
                     ? Results.Ok(resultado)

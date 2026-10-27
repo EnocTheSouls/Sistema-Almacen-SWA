@@ -336,7 +336,12 @@ VALUES
 ('Cancelada', 'Solicitud cancelada', 'Gris', TRUE);
 
 
-SELECT *
-FROM plan_diario_incidencias
-WHERE fecha_surtido = '2026-10-26'
-  AND id_material = 709;
+
+--------------------------------------------------------------------------------------------
+
+
+CREATE UNIQUE INDEX uq_posposicion_abierta
+ON almacen_db.plan_diario_posposiciones (
+    fecha_surtido,
+    posposicion_abierta
+);

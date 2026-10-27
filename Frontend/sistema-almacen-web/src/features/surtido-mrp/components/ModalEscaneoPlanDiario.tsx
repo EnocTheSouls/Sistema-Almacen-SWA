@@ -37,6 +37,10 @@ type ModalEscaneoPlanDiarioProps = {
         serial: string
     ) => Promise<boolean>;
 
+    onSurtirTape: (
+        numeroParte: string
+    ) => Promise<boolean>;
+
     onSinKitPics: () => Promise<void>;
 };
 
@@ -48,6 +52,7 @@ export function ModalEscaneoPlanDiario({
     error,
     onCerrar,
     onEscanear,
+    onSurtirTape,
     onSinKitPics,
 }: ModalEscaneoPlanDiarioProps) {
     const [
@@ -143,6 +148,17 @@ export function ModalEscaneoPlanDiario({
             setSerial("");
             setDisponibilidad(null);
             setErrorDisponibilidad("");
+
+            return;
+        }
+
+        // Los Tape se surten confirmando el número
+        // de parte y no requieren consulta PICS.
+        if (material.esTape) {
+            setSerial("");
+            setDisponibilidad(null);
+            setErrorDisponibilidad("");
+            setConsultandoPics(false);
 
             return;
         }
@@ -267,18 +283,26 @@ export function ModalEscaneoPlanDiario({
 
 
     const procesarSerial = async (
-        serialCapturado: string
+        valorCapturado: string
     ) => {
-        const serialLimpio =
-            serialCapturado
+        const valorLimpio =
+            valorCapturado
                 .trim()
                 .toUpperCase();
 
         if (
-            !serialLimpio ||
+            !valorLimpio ||
             !material ||
             procesando ||
-            enviandoRef.current ||
+            enviandoRef.current
+        ) {
+            return;
+        }
+
+        // Los materiales normales requieren
+        // disponibilidad PICS.
+        if (
+            !material.esTape &&
             !disponibilidad?.disponible
         ) {
             return;
@@ -288,9 +312,13 @@ export function ModalEscaneoPlanDiario({
 
         try {
             const exitoso =
-                await onEscanear(
-                    serialLimpio
-                );
+                material.esTape
+                    ? await onSurtirTape(
+                        valorLimpio
+                    )
+                    : await onEscanear(
+                        valorLimpio
+                    );
 
             if (exitoso) {
                 setSerial("");
@@ -310,7 +338,6 @@ export function ModalEscaneoPlanDiario({
             }, 100);
         }
     };
-
     const manejarEnvio = (
         event: FormEvent<HTMLFormElement>
     ) => {
@@ -450,9 +477,13 @@ export function ModalEscaneoPlanDiario({
                     </div>
                 )}
 
-                {!consultandoPics &&
-                    disponibilidad?.estado ===
-                    "DISPONIBLE" && (
+                {!resultado?.exitoso &&
+                    !consultandoPics &&
+                    (
+                        material.esTape ||
+                        disponibilidad?.estado ===
+                        "DISPONIBLE"
+                    ) && (
                         <form
                             onSubmit={
                                 manejarEnvio
@@ -467,7 +498,9 @@ export function ModalEscaneoPlanDiario({
                                     labelStyle
                                 }
                             >
-                                Serial KITS o SAMP
+                                {material.esTape
+                                    ? "Número de parte Tape"
+                                    : "Serial KITS o SAMP"}
                             </label>
 
                             <div
@@ -482,7 +515,11 @@ export function ModalEscaneoPlanDiario({
                                     value={serial}
                                     autoComplete="off"
                                     disabled={procesando}
-                                    placeholder="Escanea o captura el serial"
+                                    placeholder={
+                                        material.esTape
+                                            ? "Escanea o captura el número de parte"
+                                            : "Escanea o captura el serial"
+                                    }
                                     style={inputStyle}
                                     onChange={(event) => {
                                         const nuevoSerial =
@@ -553,10 +590,15 @@ export function ModalEscaneoPlanDiario({
                                             nuevoSerial.trim();
 
                                         const formatoValido =
-                                            /^[A-Z0-9-]{8,}$/
-                                                .test(
-                                                    serialLimpio
-                                                );
+                                            material.esTape
+                                                ? serialLimpio ===
+                                                material.numeroParte
+                                                    .trim()
+                                                    .toUpperCase()
+                                                : /^[A-Z0-9-]{8,}$/
+                                                    .test(
+                                                        serialLimpio
+                                                    );
 
                                         const caracterRapido =
                                             tiempoEntreCaracteres ===
@@ -620,12 +662,15 @@ export function ModalEscaneoPlanDiario({
                                 >
                                     {procesando
                                         ? "Procesando..."
-                                        : "Enviar"}
+                                        : material.esTape
+                                            ? "Surtir Tape"
+                                            : "Enviar"}
                                 </button>
                             </div>
                         </form>
                     )}
-                {!consultandoPics &&
+                {!material.esTape &&
+                    !consultandoPics &&
                     disponibilidad &&
                     !disponibilidad.disponible && (
                         <div
@@ -704,43 +749,7 @@ export function ModalEscaneoPlanDiario({
                             role="status"
                         >
                             <strong>
-                                Plan:{" "}
-                                {Math.round(
-                                    resultado.planDiario ??
-                                    material.planDiario
-                                ).toLocaleString(
-                                    "es-MX"
-                                )}
-
-                                {" | "}
-
-                                Cantidad total surtida:{" "}
-                                {Math.round(
-                                    cantidadTotalSurtida
-                                ).toLocaleString(
-                                    "es-MX"
-                                )}
-
-                                {" | "}
-
-                                Restante por surtir:{" "}
-                                {Math.round(
-                                    resultado.pendiente ??
-                                    material.pendiente
-                                ).toLocaleString(
-                                    "es-MX"
-                                )}
-
-                                {" | "}
-
-                                Restante en línea:{" "}
-                                {Math.round(
-                                    resultado.enLinea ??
-                                    material.enLinea ??
-                                    0
-                                ).toLocaleString(
-                                    "es-MX"
-                                )}
+                                {resultado.mensaje}
                             </strong>
                         </div>
                     )}

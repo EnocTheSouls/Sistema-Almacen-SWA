@@ -17,19 +17,20 @@ type TablaPlanDiarioProps = {
 
     cargando: boolean;
 
+    modoPruebaAdministrador: boolean;
+
     onSeleccionar: (
         material: MaterialPlanDiario
     ) => void;
 };
-
 const TAMANO_PAGINA = 15;
+
 const esMaterialTape = (
     material: MaterialPlanDiario
 ) =>
-    material.descripcion
-        .trim()
-        .toUpperCase()
-        .startsWith("TP");
+    material.esTape === true;
+
+
 
 const formatearCantidad = (
     cantidad: number,
@@ -54,6 +55,7 @@ export function TablaPlanDiario({
     materiales,
     materialSeleccionado,
     cargando,
+    modoPruebaAdministrador,
     onSeleccionar,
 }: TablaPlanDiarioProps) {
     const [
@@ -85,8 +87,20 @@ export function TablaPlanDiario({
             pagina,
         ]);
 
-    // Regresa a la primera página
-    // cuando cambia la lista.
+    const primerMaterialAtendible =
+        useMemo(
+            () =>
+                materiales.find(
+                    (material) =>
+                        material.pendiente > 0 &&
+                        !material.sinKitPics &&
+                        !material.pospuesto
+                ) ?? null,
+            [
+                materiales,
+            ]
+        );
+
     useEffect(() => {
         setPagina(1);
     }, [
@@ -211,26 +225,65 @@ export function TablaPlanDiario({
                                 const sinKitPics =
                                     material.sinKitPics;
 
+                                const pospuesto =
+                                    material.pospuesto === true;
+
+                                const posposicionPendiente =
+                                    material.posposicionPendiente === true;
+
                                 const enSurtido =
                                     !completado &&
                                     !sinKitPics &&
+                                    !pospuesto &&
                                     material.consumido > 0;
 
-                                const estado =
-                                    completado
-                                        ? "COMPLETADO"
-                                        : sinKitPics
-                                            ? "AGOTADO"
-                                            : enSurtido
-                                                ? "EN SURTIDO"
-                                                : "PENDIENTE";
+                                const esMaterialActual =
+                                    primerMaterialAtendible
+                                        ?.idBomDetalle ===
+                                    material.idBomDetalle;
+
+                                const tape = esMaterialTape(material);
+
                                 const seleccionado =
                                     materialSeleccionado
                                         ?.idBomDetalle ===
                                     material.idBomDetalle;
 
                                 const bloqueado =
-                                    !seleccionado;
+                                    !modoPruebaAdministrador &&
+                                    !completado &&
+                                    !sinKitPics &&
+                                    !pospuesto &&
+                                    !esMaterialActual;
+
+                                const puedeAbrir =
+                                    modoPruebaAdministrador
+                                        ? material.pendiente > 0 &&
+                                        !material.pospuesto
+                                        : !bloqueado &&
+                                        !completado &&
+                                        !sinKitPics &&
+                                        !pospuesto &&
+                                        !posposicionPendiente;
+
+                                const estado =
+                                    completado
+                                        ? "COMPLETADO"
+                                        : pospuesto
+                                            ? "POSPUESTO"
+                                            : posposicionPendiente
+                                                ? "POR AUTORIZAR"
+                                                : sinKitPics
+                                                    ? "AGOTADO"
+                                                    : enSurtido
+                                                        ? "EN SURTIDO"
+                                                        : esMaterialActual
+                                                            ? "ACTUAL"
+                                                            : "PENDIENTE";
+
+
+
+
 
                                 return (
                                     <tr
@@ -316,19 +369,32 @@ export function TablaPlanDiario({
                                                     background:
                                                         completado
                                                             ? "#dcfce7"
-                                                            : sinKitPics
-                                                                ? "#ffedd5"
-                                                                : enSurtido
-                                                                    ? "#fef3c7"
-                                                                    : "#e2e8f0",
+                                                            : pospuesto
+                                                                ? "#ede9fe"
+                                                                : posposicionPendiente
+                                                                    ? "#dbeafe"
+                                                                    : sinKitPics
+                                                                        ? "#ffedd5"
+                                                                        : enSurtido
+                                                                            ? "#fef3c7"
+                                                                            : esMaterialActual
+                                                                                ? "#dcfce7"
+                                                                                : "#e2e8f0",
+
                                                     color:
                                                         completado
                                                             ? "#166534"
-                                                            : sinKitPics
-                                                                ? "#9a3412"
-                                                                : enSurtido
-                                                                    ? "#92400e"
-                                                                    : "#475569",
+                                                            : pospuesto
+                                                                ? "#6d28d9"
+                                                                : posposicionPendiente
+                                                                    ? "#1d4ed8"
+                                                                    : sinKitPics
+                                                                        ? "#9a3412"
+                                                                        : enSurtido
+                                                                            ? "#92400e"
+                                                                            : esMaterialActual
+                                                                                ? "#166534"
+                                                                                : "#475569",
                                                 }}
                                             >
                                                 {estado}
@@ -342,11 +408,9 @@ export function TablaPlanDiario({
                                         >
                                             <button
                                                 type="button"
-                                                disabled={
-                                                    bloqueado
-                                                }
+                                                disabled={!puedeAbrir}
                                                 onClick={() => {
-                                                    if (bloqueado) {
+                                                    if (!puedeAbrir) {
                                                         return;
                                                     }
 
@@ -360,31 +424,64 @@ export function TablaPlanDiario({
                                                     background:
                                                         seleccionado
                                                             ? "#2563eb"
-                                                            : "#f1f5f9",
+                                                            : esMaterialActual
+                                                                ? "#16a34a"
+                                                                : modoPruebaAdministrador &&
+                                                                    puedeAbrir
+                                                                    ? "#7c3aed"
+                                                                    : "#f1f5f9",
 
                                                     color:
-                                                        seleccionado
+                                                        seleccionado ||
+                                                            esMaterialActual ||
+                                                            (
+                                                                modoPruebaAdministrador &&
+                                                                puedeAbrir
+                                                            )
                                                             ? "#ffffff"
                                                             : "#94a3b8",
 
+                                                    borderColor:
+                                                        esMaterialActual
+                                                            ? "#16a34a"
+                                                            : modoPruebaAdministrador &&
+                                                                puedeAbrir
+                                                                ? "#7c3aed"
+                                                                : "#93c5fd",
+
                                                     cursor:
-                                                        bloqueado
-                                                            ? "not-allowed"
-                                                            : "pointer",
+                                                        puedeAbrir
+                                                            ? "pointer"
+                                                            : "not-allowed",
 
                                                     opacity:
-                                                        bloqueado
-                                                            ? 0.65
-                                                            : 1,
+                                                        puedeAbrir
+                                                            ? 1
+                                                            : 0.65,
                                                 }}
                                             >
-                                                {seleccionado
-                                                    ? "Abrir"
-                                                    : completado
-                                                        ? "Surtido"
-                                                        : sinKitPics
-                                                            ? "Agotado"
-                                                            : "Bloqueado"}
+                                                {completado
+                                                    ? "Surtido"
+                                                    : pospuesto
+                                                        ? "Pospuesto"
+                                                        : posposicionPendiente &&
+                                                            !modoPruebaAdministrador
+                                                            ? "Por autorizar"
+                                                            : seleccionado
+                                                                ? tape
+                                                                    ? "Tape abierto"
+                                                                    : "Abierto"
+                                                                : esMaterialActual
+                                                                    ? tape
+                                                                        ? "Surtir Tape"
+                                                                        : "Escanear"
+                                                                    : modoPruebaAdministrador
+                                                                        ? tape
+                                                                            ? "Probar Tape"
+                                                                            : "Probar"
+                                                                        : sinKitPics
+                                                                            ? "Agotado"
+                                                                            : "Bloqueado"}
                                             </button>
                                         </td>
                                     </tr>

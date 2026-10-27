@@ -90,6 +90,7 @@ import {
     escanearPlanDiario,
     obtenerPlanDiario,
     registrarSinKitPics,
+    surtirTapePlanDiario,
 } from "../services/planDiarioService";
 
 import type {
@@ -126,6 +127,17 @@ function obtenerFechaActualLocal() {
     return `${anio}-${mes}-${dia}`;
 }
 
+
+// Indica si la fecha seleccionada
+// es posterior al día actual.
+function esFechaFutura(
+    fechaSeleccionada: string
+) {
+    return (
+        fechaSeleccionada >
+        obtenerFechaActualLocal()
+    );
+}
 // Conserva únicamente la semana laboral
 // correspondiente a la fecha más reciente.
 function obtenerSemanaMasVigente(
@@ -248,6 +260,9 @@ export function SurtidoMrpPage() {
         normalizarRol(
             usuarioActual?.role
         );
+    const modoPruebaAdministrador =
+        rolActual === "ADMINISTRADOR" ||
+        rolActual === "ADMIN";
 
     const puedeImportar =
         ROLES_IMPORTACION.includes(
@@ -257,6 +272,10 @@ export function SurtidoMrpPage() {
 
     const inputArchivoMrpRef =
         useRef<HTMLInputElement | null>(
+            null
+        );
+    const temporizadorCierreModalRef =
+        useRef<number | null>(
             null
         );
 
@@ -463,6 +482,7 @@ export function SurtidoMrpPage() {
         errorEscaneo,
         setErrorEscaneo,
     ] = useState("");
+
 
     const [
         modalEscaneoAbierto,
@@ -877,32 +897,18 @@ export function SurtidoMrpPage() {
 
                         return;
                     }
+                    const fechaActual =
+                        obtenerFechaActualLocal();
 
                     setFecha(
-                        (fechaGuardada) => {
-                            if (
-                                fechaGuardada &&
-                                fechasOrdenadas.includes(
-                                    fechaGuardada
-                                )
-                            ) {
-                                return fechaGuardada;
-                            }
-
-                            const fechaActual =
-                                obtenerFechaActualLocal();
-
-                            if (
-                                fechasOrdenadas.includes(
-                                    fechaActual
-                                )
-                            ) {
-                                return fechaActual;
-                            }
-
-                            return fechasOrdenadas[0];
-                        }
+                        fechasOrdenadas.includes(
+                            fechaActual
+                        )
+                            ? fechaActual
+                            : fechasOrdenadas[0]
                     );
+
+
                 } catch (errorCarga) {
                     console.error(
                         "Error al cargar fechas:",
@@ -1108,23 +1114,39 @@ export function SurtidoMrpPage() {
     ]);
 
 
-    // Selecciona automáticamente el primer material
-    // pendiente que no tenga incidencia SIN KIT PICS.
+    // Conserva el material seleccionado después
+    // de actualizar el plan. Si no existe una
+    // selección, toma el primer material pendiente.
     useEffect(() => {
         if (materialesPlanDiario.length === 0) {
             setMaterialPlanSeleccionado(null);
             return;
         }
 
-        const materialActual =
-            materialesPlanDiario.find(
-                (material) =>
-                    material.pendiente > 0 &&
-                    !material.sinKitPics
-            ) ?? null;
-
         setMaterialPlanSeleccionado(
-            materialActual
+            (seleccionActual) => {
+                if (seleccionActual) {
+                    const materialActualizado =
+                        materialesPlanDiario.find(
+                            (material) =>
+                                material.idBomDetalle ===
+                                seleccionActual.idBomDetalle
+                        );
+
+                    if (materialActualizado) {
+                        return materialActualizado;
+                    }
+                }
+
+                return (
+                    materialesPlanDiario.find(
+                        (material) =>
+                            material.pendiente > 0 &&
+                            !material.sinKitPics &&
+                            !material.pospuesto
+                    ) ?? null
+                );
+            }
         );
     }, [
         materialesPlanDiario,
@@ -1177,6 +1199,23 @@ export function SurtidoMrpPage() {
         recepcionPics,
 
     ]);
+
+
+    useEffect(() => {
+        return () => {
+            if (
+                temporizadorCierreModalRef.current !==
+                null
+            ) {
+                window.clearTimeout(
+                    temporizadorCierreModalRef.current
+                );
+            }
+        };
+    }, []);
+
+
+
 
 
     const alternarTipoMaterial = (
@@ -1242,6 +1281,15 @@ export function SurtidoMrpPage() {
             return;
         }
 
+        if (esFechaFutura(fecha)) {
+            setErrorEscaneo(
+                "No se permite registrar incidencias "
+                + "en una fecha posterior al día actual."
+            );
+
+            return;
+        }
+
         if (idUsuarioActual <= 0) {
             setErrorEscaneo(
                 "No se pudo identificar al usuario actual."
@@ -1274,16 +1322,18 @@ export function SurtidoMrpPage() {
                         "No se encontró kit disponible durante el surtido.",
                 });
 
-
             setResultadoEscaneo(
                 resultado
             );
 
-            // Cierra el modal antes de seleccionar
-            // el siguiente material.
-            setModalEscaneoAbierto(
-                false
-            );
+            if (!resultado.exitoso) {
+                setErrorEscaneo(
+                    resultado.mensaje ||
+                    "No se pudo registrar la incidencia."
+                );
+
+                return;
+            }
 
             const materialesActualizados =
                 await obtenerPlanDiario(
@@ -1300,11 +1350,21 @@ export function SurtidoMrpPage() {
                 materialesActualizados.find(
                     (material) =>
                         material.pendiente > 0 &&
-                        !material.sinKitPics
+                        !material.sinKitPics &&
+                        !material.pospuesto &&
+                        !material.posposicionPendiente
                 ) ?? null;
+
+            setModalEscaneoAbierto(
+                false
+            );
 
             setMaterialPlanSeleccionado(
                 siguienteMaterial
+            );
+
+            setResultadoEscaneo(
+                null
             );
         } catch (errorActual) {
             setErrorEscaneo(
@@ -1318,13 +1378,22 @@ export function SurtidoMrpPage() {
         }
     };
 
-    const manejarEscaneoPlanDiario =
+    // Surte un Tape confirmando únicamente
+    const manejarSurtidoTape =
         async (
-            serial: string
+            numeroParte: string
         ) => {
             if (!materialPlanSeleccionado) {
                 setErrorEscaneo(
-                    "Selecciona un material antes de escanear."
+                    "Selecciona un material Tape."
+                );
+
+                return false;
+            }
+
+            if (!materialPlanSeleccionado.esTape) {
+                setErrorEscaneo(
+                    "El material seleccionado no es Tape."
                 );
 
                 return false;
@@ -1349,6 +1418,36 @@ export function SurtidoMrpPage() {
 
                 return false;
             }
+            if (esFechaFutura(fecha)) {
+                setErrorEscaneo(
+                    "No se permite surtir Tape "
+                    + "de una fecha posterior al día actual."
+                );
+
+                return false;
+            }
+
+            const numeroParteLimpio =
+                numeroParte
+                    .trim()
+                    .toUpperCase();
+
+            if (
+                numeroParteLimpio !==
+                materialPlanSeleccionado.numeroParte
+                    .trim()
+                    .toUpperCase()
+            ) {
+                setErrorEscaneo(
+                    "El número de parte capturado "
+                    + "no corresponde al Tape actual."
+                );
+
+                return false;
+            }
+
+            const idTapeSeleccionado =
+                materialPlanSeleccionado.idBomDetalle;
 
             try {
                 setProcesandoEscaneo(true);
@@ -1356,37 +1455,220 @@ export function SurtidoMrpPage() {
                 setResultadoEscaneo(null);
 
                 const resultado =
-                    await escanearPlanDiario(
-                        {
-                            idBomDetalle:
-                                materialPlanSeleccionado
-                                    .idBomDetalle,
+                    await surtirTapePlanDiario({
+                        idBomDetalle:
+                            idTapeSeleccionado,
+                        numeroParte:
+                            numeroParteLimpio,
 
-                            serialKit:
-                                serial,
+                        proyecto,
 
-                            proyecto,
+                        familia,
 
-                            familia,
+                        fechaSurtido:
+                            fecha,
 
-                            fechaSurtido:
-                                fecha,
+                        idUsuario:
+                            idUsuarioActual,
 
-                            idUsuario:
-                                idUsuarioActual,
-                        }
-                    );
+                        modoPrueba:
+                            modoPruebaAdministrador,
+                    });
 
                 setResultadoEscaneo(
                     resultado
                 );
 
-                // Actualiza inmediatamente el material
+                if (!resultado.exitoso) {
+                    setErrorEscaneo(
+                        resultado.mensaje ||
+                        "No fue posible surtir el Tape."
+                    );
+
+                    return false;
+                }
+                const materialesActualizados =
+                    await obtenerPlanDiario(
+                        fecha,
+                        proyecto,
+                        familia
+                    );
+
+                setMaterialesPlanDiario(
+                    materialesActualizados
+                );
+
+                const materialTapeActualizado =
+                    materialesActualizados.find(
+                        (material) =>
+                            material.idBomDetalle ===
+                            idTapeSeleccionado
+                    ) ?? null;
+
+                setMaterialPlanSeleccionado(
+                    materialTapeActualizado
+                );
+
+                // Conserva visible el resultado del Tape
+                // durante 1.5 segundos antes de cerrar.
+                if (
+                    temporizadorCierreModalRef.current !==
+                    null
+                ) {
+                    window.clearTimeout(
+                        temporizadorCierreModalRef.current
+                    );
+                }
+
+                temporizadorCierreModalRef.current =
+                    window.setTimeout(() => {
+                        setModalEscaneoAbierto(
+                            false
+                        );
+
+                        setResultadoEscaneo(
+                            null
+                        );
+
+                        setErrorEscaneo(
+                            ""
+                        );
+
+                        temporizadorCierreModalRef.current =
+                            null;
+                    }, 1500);
+
+                return true;
+
+            } catch (errorActual) {
+                console.error(
+                    "Error al surtir Tape:",
+                    errorActual
+                );
+
+                setErrorEscaneo(
+                    obtenerMensajeError(
+                        errorActual,
+                        "No se pudo registrar el surtido Tape."
+                    )
+                );
+
+                return false;
+            } finally {
+                setProcesandoEscaneo(false);
+            }
+        };
+
+    const manejarEscaneoPlanDiario =
+        async (
+            serial: string
+        ) => {
+            if (!materialPlanSeleccionado) {
+                setErrorEscaneo(
+                    "Selecciona un material antes de escanear."
+                );
+
+                return false;
+            }
+
+            if (
+                !fecha ||
+                !proyecto ||
+                !familia
+            ) {
+                setErrorEscaneo(
+                    "Selecciona fecha, proyecto y familia."
+                );
+
+                return false;
+            }
+            if (esFechaFutura(fecha)) {
+                setErrorEscaneo(
+                    "No se permite surtir material "
+                    + "de una fecha posterior al día actual."
+                );
+
+                return false;
+            }
+
+            if (idUsuarioActual <= 0) {
+                setErrorEscaneo(
+                    "No se pudo identificar al usuario actual."
+                );
+
+                return false;
+            }
+
+            // Evita enviar otro serial si el material
+            // ya alcanzó el plan diario.
+            if (
+                materialPlanSeleccionado.pendiente <= 0
+            ) {
+                setErrorEscaneo(
+                    "El plan diario de este material "
+                    + "ya fue completado."
+                );
+
+                return false;
+            }
+
+            try {
+                setProcesandoEscaneo(true);
+                setErrorEscaneo("");
+                setResultadoEscaneo(null);
+
+                const idMaterialEscaneado =
+                    materialPlanSeleccionado
+                        .idBomDetalle;
+
+                const resultado =
+                    await escanearPlanDiario({
+                        idBomDetalle:
+                            idMaterialEscaneado,
+
+                        serialKit:
+                            serial.trim().toUpperCase(),
+
+                        proyecto,
+
+                        familia,
+
+                        fechaSurtido:
+                            fecha,
+
+                        idUsuario:
+                            idUsuarioActual,
+
+                        modoPrueba:
+                            modoPruebaAdministrador,
+                    });
+
+                setResultadoEscaneo(
+                    resultado
+                );
+
+                if (!resultado.exitoso) {
+                    setErrorEscaneo(
+                        resultado.mensaje ||
+                        "No se pudo registrar el consumo."
+                    );
+
+                    return false;
+                }
+
+                const planCompletado =
+                    (resultado.pendiente ?? 0) <= 0;
+
+                // Actualiza inmediatamente el resumen
                 // mostrado dentro del modal.
                 setMaterialPlanSeleccionado(
                     (materialActual) => {
-                        if (!materialActual) {
-                            return null;
+                        if (
+                            !materialActual ||
+                            materialActual.idBomDetalle !==
+                            idMaterialEscaneado
+                        ) {
+                            return materialActual;
                         }
 
                         return {
@@ -1407,8 +1689,7 @@ export function SurtidoMrpPage() {
                     }
                 );
 
-                // Actualiza inmediatamente la misma fila
-                // dentro de la tabla del plan diario.
+                // Actualiza inmediatamente la fila.
                 setMaterialesPlanDiario(
                     (materialesActuales) =>
                         materialesActuales.map(
@@ -1416,8 +1697,7 @@ export function SurtidoMrpPage() {
                                 if (
                                     materialActual
                                         .idBomDetalle !==
-                                    materialPlanSeleccionado
-                                        .idBomDetalle
+                                    idMaterialEscaneado
                                 ) {
                                     return materialActual;
                                 }
@@ -1441,8 +1721,8 @@ export function SurtidoMrpPage() {
                         )
                 );
 
-                // Vuelve a consultar el backend para asegurar
-                // que la pantalla coincida con la base de datos.
+                // Consulta nuevamente para sincronizar
+                // la pantalla con la base de datos.
                 const materialesActualizados =
                     await obtenerPlanDiario(
                         fecha,
@@ -1454,14 +1734,64 @@ export function SurtidoMrpPage() {
                     materialesActualizados
                 );
 
-                setMaterialPlanSeleccionado(
+                const materialActualizado =
                     materialesActualizados.find(
                         (material) =>
                             material.idBomDetalle ===
-                            materialPlanSeleccionado
-                                .idBomDetalle
-                    ) ?? null
+                            idMaterialEscaneado
+                    ) ?? null;
+
+                setMaterialPlanSeleccionado(
+                    materialActualizado
                 );
+
+                // Si todavía falta material, mantiene
+                // abierto el modal para otro escaneo.
+                if (!planCompletado) {
+                    return true;
+                }
+
+                // Si completó el plan, conserva visible
+                // el resultado durante 1.5 segundos.
+                if (
+                    temporizadorCierreModalRef.current !==
+                    null
+                ) {
+                    window.clearTimeout(
+                        temporizadorCierreModalRef.current
+                    );
+                }
+
+                temporizadorCierreModalRef.current =
+                    window.setTimeout(() => {
+                        const siguienteMaterial =
+                            materialesActualizados.find(
+                                (material) =>
+                                    material.pendiente > 0 &&
+                                    !material.sinKitPics &&
+                                    !material.pospuesto &&
+                                    !material.posposicionPendiente
+                            ) ?? null;
+
+                        setModalEscaneoAbierto(
+                            false
+                        );
+
+                        setMaterialPlanSeleccionado(
+                            siguienteMaterial
+                        );
+
+                        setResultadoEscaneo(
+                            null
+                        );
+
+                        setErrorEscaneo(
+                            ""
+                        );
+
+                        temporizadorCierreModalRef.current =
+                            null;
+                    }, 1500);
 
                 return true;
             } catch (errorEscaneoActual) {
@@ -1482,6 +1812,9 @@ export function SurtidoMrpPage() {
                 setProcesandoEscaneo(false);
             }
         };
+
+
+
 
     return (
         <Layout>
@@ -1720,9 +2053,10 @@ export function SurtidoMrpPage() {
                             materialesPlanDiario.length
                         }
                     />
-
-
                     <TablaPlanDiario
+
+
+
                         materiales={
                             materialesPlanDiario
                         }
@@ -1732,19 +2066,72 @@ export function SurtidoMrpPage() {
                         cargando={
                             cargandoPlanDiario
                         }
+                        modoPruebaAdministrador={
+                            modoPruebaAdministrador
+                        }
                         onSeleccionar={(material) => {
+                            if (esFechaFutura(fecha)) {
+                                setErrorEscaneo(
+                                    "No se permite surtir material "
+                                    + "de una fecha posterior al día actual."
+                                );
+
+                                return;
+                            }
                             const esMaterialActual =
                                 materialPlanSeleccionado
                                     ?.idBomDetalle ===
                                 material.idBomDetalle;
 
-                            if (!esMaterialActual) {
+                            if (
+                                !modoPruebaAdministrador &&
+                                !esMaterialActual
+                            ) {
                                 setErrorEscaneo(
-                                    "Primero debe atender el número de parte actual."
+                                    "Primero debe atender "
+                                    + "el número de parte actual."
                                 );
 
                                 return;
                             }
+
+                            if (
+                                material.pendiente <= 0
+                            ) {
+                                setErrorEscaneo(
+                                    "Este material ya está surtido."
+                                );
+
+                                return;
+                            }
+
+                            if (
+                                material.pospuesto
+                            ) {
+                                setErrorEscaneo(
+                                    "Este material se encuentra pospuesto."
+                                );
+
+                                return;
+                            }
+
+                            if (
+                                material.posposicionPendiente &&
+                                !modoPruebaAdministrador
+                            ) {
+                                setErrorEscaneo(
+                                    "La solicitud de posposición "
+                                    + "está pendiente de autorización."
+                                );
+
+                                return;
+                            }
+
+                            // Necesario para que Administrador
+                            // pueda abrir cualquier fila.
+                            setMaterialPlanSeleccionado(
+                                material
+                            );
 
                             setResultadoEscaneo(
                                 null
@@ -1758,9 +2145,7 @@ export function SurtidoMrpPage() {
                                 true
                             );
                         }}
-
                     />
-
                     <ModalEscaneoPlanDiario
                         abierto={
                             modalEscaneoAbierto
@@ -1796,6 +2181,9 @@ export function SurtidoMrpPage() {
                         }}
                         onEscanear={
                             manejarEscaneoPlanDiario
+                        }
+                        onSurtirTape={
+                            manejarSurtidoTape
                         }
                         onSinKitPics={
                             manejarSinKitPics

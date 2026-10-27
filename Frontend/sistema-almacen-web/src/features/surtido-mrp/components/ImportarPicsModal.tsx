@@ -190,8 +190,7 @@ export function ImportarPicsModal({
 
                     {importando && (
                         <div style={importMessageStyle}>
-                            Importando PICS. No cierres
-                            esta ventana.
+                           Esto puede tardar unos minutos, no cierres esta ventana...
                         </div>
                     )}
 
