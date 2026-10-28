@@ -16,6 +16,8 @@ import type {
 
 import {
     obtenerDisponibilidadPics,
+    obtenerSerialesSurtidos,
+    type SerialSurtido,
 } from "../../../services/planDiarioService";
 
 type ModalEscaneoPlanDiarioProps = {
@@ -78,6 +80,11 @@ export function ModalEscaneoPlanDiario({
         setErrorDisponibilidad,
     ] = useState("");
 
+    const [
+        seriales,
+        setSeriales,
+    ] = useState<SerialSurtido[]>([]);
+
     const inputRef =
         useRef<HTMLInputElement | null>(
             null
@@ -113,32 +120,6 @@ export function ModalEscaneoPlanDiario({
             }
         };
     }, []);
-
-    useEffect(() => {
-        if (
-            !abierto ||
-            !material ||
-            procesando
-        ) {
-            return;
-        }
-
-        const temporizador =
-            window.setTimeout(() => {
-                inputRef.current?.focus();
-                inputRef.current?.select();
-            }, 100);
-
-        return () => {
-            window.clearTimeout(
-                temporizador
-            );
-        };
-    }, [
-        abierto,
-        material?.idBomDetalle,
-        procesando,
-    ]);
 
     useEffect(() => {
         if (
@@ -189,14 +170,6 @@ export function ModalEscaneoPlanDiario({
                         resultadoPics.estado ===
                         "DISPONIBLE"
                     ) {
-                        window.setTimeout(
-                            () => {
-                                inputRef.current
-                                    ?.focus();
-                            },
-                            0
-                        );
-
                         return;
                     }
 
@@ -248,6 +221,41 @@ export function ModalEscaneoPlanDiario({
         abierto,
         material?.idBomDetalle,
     ]);
+
+    useEffect(() => {
+
+        if (!abierto || !material) {
+            setSeriales([]);
+            return;
+        }
+
+        const cargarSeriales =
+            async () => {
+
+                try {
+
+                    const datos =
+                        await obtenerSerialesSurtidos(
+                            material.idBomDetalle
+                        );
+
+                    setSeriales(datos);
+
+                } catch {
+
+                    setSeriales([]);
+                }
+            };
+
+        void cargarSeriales();
+
+    }, [
+        abierto,
+        material?.idBomDetalle,
+    ]);
+
+
+
     useEffect(() => {
         if (!abierto) {
             return;
@@ -288,7 +296,8 @@ export function ModalEscaneoPlanDiario({
         const valorLimpio =
             valorCapturado
                 .trim()
-                .toUpperCase();
+                .toUpperCase()
+                .replace(/^P(?=\d+$)/, "");
 
         if (
             !valorLimpio ||
@@ -311,6 +320,11 @@ export function ModalEscaneoPlanDiario({
         enviandoRef.current = true;
 
         try {
+            // Oculta el resultado anterior.
+            if (resultado) {
+                setSerial("");
+            }
+
             const exitoso =
                 material.esTape
                     ? await onSurtirTape(
@@ -365,17 +379,6 @@ export function ModalEscaneoPlanDiario({
     ) {
         return null;
     }
-
-    const cantidadTotalSurtida =
-        (
-            resultado?.consumido ??
-            material.consumido
-        ) +
-        (
-            resultado?.enLinea ??
-            material.enLinea ??
-            0
-        );
 
     return (
         <div
@@ -439,14 +442,13 @@ export function ModalEscaneoPlanDiario({
                             material.planDiario
                         }
                     />
-
                     <Dato
-                        etiqueta="Cantidad total surtida"
+                        etiqueta="Entregado"
                         valor={
-                            cantidadTotalSurtida
+                            resultado?.consumido ??
+                            material.consumido
                         }
                     />
-
                     <Dato
                         etiqueta="Restante por surtir"
                         valor={
@@ -463,10 +465,47 @@ export function ModalEscaneoPlanDiario({
                             0
                         }
                     />
-                </div>
+                </div>{seriales.length > 0 && (
+                    <>
+                        <h3
+                            style={{
+                                marginTop: "20px",
+                                marginBottom: "10px",
+                            }}
+                        >
+                            Seriales surtidos
+                        </h3>
 
+                        <table
+                            style={{
+                                width: "100%",
+                                borderCollapse: "collapse",
+                            }}
+                        >
+                            <tbody>
+                                {seriales.map((serial) => (
+                                    <tr key={serial.serialKit}>
+                                        <td>
+                                            {serial.serialKit}
+                                        </td>
 
+                                        <td>
+                                            {serial.cantidadConsumida}
+                                        </td>
 
+                                        <td>
+                                            {new Date(
+                                                serial.fechaSurtido
+                                            ).toLocaleDateString(
+                                                "es-MX"
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </>
+                )}
                 {consultandoPics && (
                     <div
                         style={consultandoStyle}
@@ -477,8 +516,7 @@ export function ModalEscaneoPlanDiario({
                     </div>
                 )}
 
-                {!resultado?.exitoso &&
-                    !consultandoPics &&
+                {!consultandoPics &&
                     (
                         material.esTape ||
                         disponibilidad?.estado ===
@@ -742,17 +780,16 @@ export function ModalEscaneoPlanDiario({
                         </div>
                     )}
 
-                {resultado &&
-                    resultado.exitoso && (
-                        <div
-                            style={resultadoStyle}
-                            role="status"
-                        >
-                            <strong>
-                                {resultado.mensaje}
-                            </strong>
-                        </div>
-                    )}
+                {resultado && (
+                    <div
+                        style={resultadoStyle}
+                        role="status"
+                    >
+                        <strong>
+                            {resultado.mensaje}
+                        </strong>
+                    </div>
+                )}
                 {(error ||
                     errorDisponibilidad) && (
                         <div
@@ -869,10 +906,10 @@ const cerrarStyle = {
 
 const resumenStyle = {
     display: "grid",
-    gridTemplateColumns:
-        "repeat(4, minmax(120px, 1fr))",
+    gridTemplateColumns: "repeat(4, 1fr)",
     gap: "10px",
     marginTop: "20px",
+    width: "100%",
 } as const;
 const datoStyle = {
     padding: "12px",

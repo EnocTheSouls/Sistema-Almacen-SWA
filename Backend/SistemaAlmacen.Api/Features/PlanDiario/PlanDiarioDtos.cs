@@ -202,14 +202,34 @@ public sealed class MaterialPlanDiarioDto
 
     public decimal Pendiente { get; set; }
 
-    public decimal EnLinea
+    public bool YaEscaneado
     {
         get;
         set;
     }
 
-    public bool SinKitPics { get; set; }
+    public decimal CantidadEscaneada
+    {
+        get;
+        set;
+    }
 
+
+    public decimal EnLinea
+    {
+        get;
+        set;
+    }
+    public decimal MaterialEnLinea
+    {
+        get;
+        set;
+    }
+    public bool SinKitPics
+    {
+        get;
+        set;
+    }
     public bool EsTape
     {
         get;
@@ -315,6 +335,15 @@ public sealed class MaterialPlanDiarioDto
         get;
         set;
     }
+
+    public List<SerialSurtidoDto> SerialesSurtidos
+    {
+        get;
+        set;
+    } = [];
+
+
+
 }
 
 
@@ -513,8 +542,29 @@ public sealed class SurtirTapeDto
         set;
     }
 
-    public bool ModoPrueba 
-    { 
+    public bool ModoPrueba
+    {
+        get;
+        set;
+    }
+}
+
+public sealed class SerialSurtidoDto
+{
+    public string SerialKit
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    public decimal CantidadConsumida
+    {
+        get;
+        set;
+    }
+
+    public DateTime FechaSurtido
+    {
         get;
         set;
     }

@@ -160,6 +160,25 @@ public static class PlanDiarioEndpoints
             }
         );
 
+        app.MapGet(
+    "/api/plan-diario/{idBomDetalle:long}/seriales",
+    async (
+        long idBomDetalle,
+        PlanDiarioRepository repository
+    ) =>
+    {
+        var seriales =
+            await repository
+                .ObtenerSerialesSurtidosAsync(
+                    idBomDetalle
+                );
+
+        return Results.Ok(
+            seriales
+        );
+    }
+);
+
 
 
 

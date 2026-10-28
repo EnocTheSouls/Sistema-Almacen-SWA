@@ -897,16 +897,46 @@ export function SurtidoMrpPage() {
 
                         return;
                     }
+                    console.log(
+                        "Fecha guardada:",
+                        filtrosGuardados.fecha
+                    );
+
+                    console.log(
+                        "Proyecto guardado:",
+                        filtrosGuardados.proyecto
+                    );
+
+                    console.log(
+                        "Familia guardada:",
+                        filtrosGuardados.familia
+                    );
+
+                    console.log(
+                        "Fechas disponibles:",
+                        fechasOrdenadas
+                    );
+
+
                     const fechaActual =
                         obtenerFechaActualLocal();
 
-                    setFecha(
-                        fechasOrdenadas.includes(
+                    setFecha((fechaGuardada) => {
+                        if (
+                            fechaGuardada &&
+                            fechasOrdenadas.includes(
+                                fechaGuardada
+                            )
+                        ) {
+                            return fechaGuardada;
+                        }
+
+                        return fechasOrdenadas.includes(
                             fechaActual
                         )
                             ? fechaActual
-                            : fechasOrdenadas[0]
-                    );
+                            : fechasOrdenadas[0];
+                    });
 
 
                 } catch (errorCarga) {
@@ -1418,14 +1448,14 @@ export function SurtidoMrpPage() {
 
                 return false;
             }
-            if (esFechaFutura(fecha)) {
+            /* if (esFechaFutura(fecha)) {
                 setErrorEscaneo(
                     "No se permite surtir Tape "
                     + "de una fecha posterior al día actual."
                 );
 
                 return false;
-            }
+            } */
 
             const numeroParteLimpio =
                 numeroParte
@@ -1582,14 +1612,14 @@ export function SurtidoMrpPage() {
 
                 return false;
             }
-            if (esFechaFutura(fecha)) {
+            /* if (esFechaFutura(fecha)) {
                 setErrorEscaneo(
                     "No se permite surtir material "
                     + "de una fecha posterior al día actual."
                 );
 
                 return false;
-            }
+            } */
 
             if (idUsuarioActual <= 0) {
                 setErrorEscaneo(
@@ -1598,9 +1628,6 @@ export function SurtidoMrpPage() {
 
                 return false;
             }
-
-            // Evita enviar otro serial si el material
-            // ya alcanzó el plan diario.
             if (
                 materialPlanSeleccionado.pendiente <= 0
             ) {
@@ -2069,82 +2096,12 @@ export function SurtidoMrpPage() {
                         modoPruebaAdministrador={
                             modoPruebaAdministrador
                         }
+
                         onSeleccionar={(material) => {
-                            if (esFechaFutura(fecha)) {
-                                setErrorEscaneo(
-                                    "No se permite surtir material "
-                                    + "de una fecha posterior al día actual."
-                                );
-
-                                return;
-                            }
-                            const esMaterialActual =
-                                materialPlanSeleccionado
-                                    ?.idBomDetalle ===
-                                material.idBomDetalle;
-
-                            if (
-                                !modoPruebaAdministrador &&
-                                !esMaterialActual
-                            ) {
-                                setErrorEscaneo(
-                                    "Primero debe atender "
-                                    + "el número de parte actual."
-                                );
-
-                                return;
-                            }
-
-                            if (
-                                material.pendiente <= 0
-                            ) {
-                                setErrorEscaneo(
-                                    "Este material ya está surtido."
-                                );
-
-                                return;
-                            }
-
-                            if (
-                                material.pospuesto
-                            ) {
-                                setErrorEscaneo(
-                                    "Este material se encuentra pospuesto."
-                                );
-
-                                return;
-                            }
-
-                            if (
-                                material.posposicionPendiente &&
-                                !modoPruebaAdministrador
-                            ) {
-                                setErrorEscaneo(
-                                    "La solicitud de posposición "
-                                    + "está pendiente de autorización."
-                                );
-
-                                return;
-                            }
-
-                            // Necesario para que Administrador
-                            // pueda abrir cualquier fila.
-                            setMaterialPlanSeleccionado(
-                                material
-                            );
-
-                            setResultadoEscaneo(
-                                null
-                            );
-
-                            setErrorEscaneo(
-                                ""
-                            );
-
-                            setModalEscaneoAbierto(
-                                true
-                            );
+                            setMaterialPlanSeleccionado(material);
+                            setModalEscaneoAbierto(true);
                         }}
+
                     />
                     <ModalEscaneoPlanDiario
                         abierto={

@@ -207,6 +207,10 @@ export function TablaPlanDiario({
                                 Pendiente
                             </th>
 
+                            <th style={numeroEncabezadoStyle}>
+                                Excedente
+                            </th>
+
                             <th style={centroEncabezadoStyle}>
                                 Estado
                             </th>
@@ -251,20 +255,19 @@ export function TablaPlanDiario({
 
                                 const bloqueado =
                                     !modoPruebaAdministrador &&
-                                    !completado &&
                                     !sinKitPics &&
                                     !pospuesto &&
-                                    !esMaterialActual;
+                                    !esMaterialActual &&
+                                    material.pendiente > 0;
 
                                 const puedeAbrir =
                                     modoPruebaAdministrador
-                                        ? material.pendiente > 0 &&
-                                        !material.pospuesto
+                                        ? !material.pospuesto
                                         : !bloqueado &&
-                                        !completado &&
-                                        !sinKitPics &&
                                         !pospuesto &&
                                         !posposicionPendiente;
+
+
 
                                 const estado =
                                     completado
@@ -345,7 +348,6 @@ export function TablaPlanDiario({
                                                 material
                                             )}
                                         </td>
-
                                         <td
                                             style={
                                                 numeroCeldaStyle
@@ -359,9 +361,22 @@ export function TablaPlanDiario({
 
                                         <td
                                             style={
+                                                numeroCeldaStyle
+                                            }
+                                        >
+                                            {formatearCantidad(
+                                                material.enLinea,
+                                                material
+                                            )}
+                                        </td>
+
+                                        <td
+                                            style={
                                                 centroCeldaStyle
                                             }
                                         >
+
+
                                             <span
                                                 style={{
                                                     ...estadoStyle,
@@ -428,8 +443,8 @@ export function TablaPlanDiario({
                                                                 ? "#16a34a"
                                                                 : modoPruebaAdministrador &&
                                                                     puedeAbrir
-                                                                    ? "#7c3aed"
-                                                                    : "#f1f5f9",
+                                                                    ? "#99989bb9"
+                                                                    : "#000000",
 
                                                     color:
                                                         seleccionado ||
@@ -446,7 +461,7 @@ export function TablaPlanDiario({
                                                             ? "#16a34a"
                                                             : modoPruebaAdministrador &&
                                                                 puedeAbrir
-                                                                ? "#7c3aed"
+                                                                ? "#f7f7f7"
                                                                 : "#93c5fd",
 
                                                     cursor:
@@ -461,7 +476,7 @@ export function TablaPlanDiario({
                                                 }}
                                             >
                                                 {completado
-                                                    ? "Surtido"
+                                                    ? "Ver detalles"
                                                     : pospuesto
                                                         ? "Pospuesto"
                                                         : posposicionPendiente &&
@@ -477,8 +492,8 @@ export function TablaPlanDiario({
                                                                         : "Escanear"
                                                                     : modoPruebaAdministrador
                                                                         ? tape
-                                                                            ? "Probar Tape"
-                                                                            : "Probar"
+                                                                            ? "Capturar Tape"
+                                                                            : "Capturar"
                                                                         : sinKitPics
                                                                             ? "Agotado"
                                                                             : "Bloqueado"}
@@ -577,7 +592,7 @@ const tablaStyle = {
     width: "100%",
     borderCollapse: "collapse",
     tableLayout: "fixed",
-    minWidth: "920px",
+    minWidth: "1050px",
 } as const;
 
 const encabezadoBaseStyle = {
@@ -604,7 +619,7 @@ const centroEncabezadoStyle = {
 } as const;
 
 const celdaBaseStyle = {
-    padding: "11px 12px",
+    padding: "7px 12px",
     borderBottom: "1px solid #e2e8f0",
     color: "#334155",
     verticalAlign: "middle",

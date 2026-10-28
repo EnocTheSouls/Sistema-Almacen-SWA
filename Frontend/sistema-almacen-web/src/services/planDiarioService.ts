@@ -1,4 +1,5 @@
 import {
+    
     apiClient,
 } from "../api/apiClient";
 
@@ -202,6 +203,24 @@ export async function obtenerFechasDisponibles() {
             FechaDisponiblePlanDiario[]
         >(
             "/plan-diario/fechas-disponibles"
+        );
+
+    return respuesta.data;
+}
+
+export type SerialSurtido = {
+    serialKit: string;
+    cantidadConsumida: number;
+    fechaSurtido: string;
+};
+
+export async function obtenerSerialesSurtidos(
+    idBomDetalle: number
+): Promise<SerialSurtido[]> {
+
+    const respuesta =
+        await apiClient.get<SerialSurtido[]>(
+            `/plan-diario/${idBomDetalle}/seriales`
         );
 
     return respuesta.data;
