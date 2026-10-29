@@ -290,9 +290,11 @@ export function ModalEscaneoPlanDiario({
     ]);
 
 
+
     const procesarSerial = async (
         valorCapturado: string
     ) => {
+
         const valorLimpio =
             valorCapturado
                 .trim()
@@ -314,6 +316,16 @@ export function ModalEscaneoPlanDiario({
             !material.esTape &&
             !disponibilidad?.disponible
         ) {
+
+            alert(
+                "BLOQUEADO POR DISPONIBILIDAD PICS"
+            );
+
+            console.log(
+                "DISPONIBILIDAD",
+                disponibilidad
+            );
+
             return;
         }
 
@@ -324,6 +336,7 @@ export function ModalEscaneoPlanDiario({
             if (resultado) {
                 setSerial("");
             }
+           
 
             const exitoso =
                 material.esTape

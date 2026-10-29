@@ -91,6 +91,8 @@ import {
     obtenerPlanDiario,
     registrarSinKitPics,
     surtirTapePlanDiario,
+    resolverPosposicion,
+    solicitarPosposicion,
 } from "../services/planDiarioService";
 
 import type {
@@ -107,7 +109,10 @@ import {
 } from "../features/surtido-mrp/components/TablaPlanDiario";
 
 
-// Devuelve la fecha local en formato YYYY-MM-DD.
+
+
+
+
 function obtenerFechaActualLocal() {
     const hoy = new Date();
 
@@ -593,9 +598,7 @@ export function SurtidoMrpPage() {
             setRecepcionPics("");
             setTiposMaterial([]);
             setPagina(1);
-
             setMaterialesPlanDiario([]);
-
             setMaterialPlanSeleccionado(null);
             setResultadoEscaneo(null);
             setErrorEscaneo("");
@@ -1115,6 +1118,14 @@ export function SurtidoMrpPage() {
         estado,
     ]);
 
+    const [refreshKey, setRefreshKey] =
+        useState(0);
+
+
+
+
+
+
     // Efecto del plan diario
 
     useEffect(() => {
@@ -1143,45 +1154,78 @@ export function SurtidoMrpPage() {
         familia,
     ]);
 
-
-    // Conserva el material seleccionado después
-    // de actualizar el plan. Si no existe una
-    // selección, toma el primer material pendiente.
-    useEffect(() => {
-        if (materialesPlanDiario.length === 0) {
-            setMaterialPlanSeleccionado(null);
-            return;
-        }
-
-        setMaterialPlanSeleccionado(
-            (seleccionActual) => {
-                if (seleccionActual) {
-                    const materialActualizado =
-                        materialesPlanDiario.find(
-                            (material) =>
-                                material.idBomDetalle ===
-                                seleccionActual.idBomDetalle
-                        );
-
-                    if (materialActualizado) {
-                        return materialActualizado;
-                    }
-                }
-
-                return (
-                    materialesPlanDiario.find(
-                        (material) =>
-                            material.pendiente > 0 &&
-                            !material.sinKitPics &&
-                            !material.pospuesto
-                    ) ?? null
-                );
-            }
-        );
-    }, [
-        materialesPlanDiario,
-    ]);
-
+    /*  useEffect(() => {
+ 
+         if (
+             !fecha ||
+             !proyecto ||
+             !familia
+         ) {
+             return;
+         }
+ 
+         const intervalo =
+             window.setInterval(() => {
+ 
+                 void cargarPlanDiario(
+                     fecha,
+                     proyecto,
+                     familia
+                 );
+ 
+             }, 10000);
+ 
+         return () => {
+             window.clearInterval(
+                 intervalo
+             );
+         };
+ 
+     }, [
+         fecha,
+         proyecto,
+         familia
+     ]);
+ 
+  */
+    /*  // Conserva el material seleccionado después
+     // de actualizar el plan. Si no existe una
+     // selección, toma el primer material pendiente.
+     useEffect(() => {
+         if (materialesPlanDiario.length === 0) {
+             setMaterialPlanSeleccionado(null);
+             return;
+         }
+ 
+         setMaterialPlanSeleccionado(
+             (seleccionActual) => {
+                 if (seleccionActual) {
+                     const materialActualizado =
+                         materialesPlanDiario.find(
+                             (material) =>
+                                 material.idBomDetalle ===
+                                 seleccionActual.idBomDetalle
+                         );
+ 
+                     if (materialActualizado) {
+                         return materialActualizado;
+                     }
+                 }
+ 
+                 return (
+                     materialesPlanDiario.find(
+                         (material) =>
+                             material.pendiente > 0 &&
+                             !material.sinKitPics &&
+                             !material.pospuesto
+                     ) ?? null
+                 );
+             }
+         );
+     }, [
+         materialesPlanDiario,
+     ]);
+  */
     // Cierra el selector de tipos
     // al hacer clic fuera.
     useEffect(() => {
@@ -1365,6 +1409,10 @@ export function SurtidoMrpPage() {
                 return;
             }
 
+            await new Promise(resolve =>
+                setTimeout(resolve, 1000)
+            );
+
             const materialesActualizados =
                 await obtenerPlanDiario(
                     fecha,
@@ -1372,9 +1420,27 @@ export function SurtidoMrpPage() {
                     familia
                 );
 
+            await new Promise(resolve =>
+                setTimeout(resolve, 1500)
+            );
+
+            await cargarPlanDiario(
+                fecha,
+                proyecto,
+                familia
+            );
+
+
+
             setMaterialesPlanDiario(
                 materialesActualizados
             );
+
+            console.log(
+                "SET EJECUTADO"
+            );
+
+
 
             const siguienteMaterial =
                 materialesActualizados.find(
@@ -1509,6 +1575,63 @@ export function SurtidoMrpPage() {
                     resultado
                 );
 
+                setMaterialesPlanDiario(
+                    (materialesActuales) =>
+                        materialesActuales.map(
+                            (materialActual) => {
+                                if (
+                                    materialActual.idBomDetalle !==
+                                    idTapeSeleccionado
+                                ) {
+                                    return materialActual;
+                                }
+
+                                return {
+                                    ...materialActual,
+
+                                    consumido:
+                                        resultado.consumido ??
+                                        materialActual.consumido,
+
+                                    pendiente:
+                                        resultado.pendiente ??
+                                        materialActual.pendiente,
+
+                                    enLinea:
+                                        resultado.enLinea ??
+                                        materialActual.enLinea,
+                                };
+                            }
+                        )
+                );
+                setMaterialPlanSeleccionado(
+                    (materialActual) => {
+                        if (
+                            !materialActual ||
+                            materialActual.idBomDetalle !==
+                            idTapeSeleccionado
+                        ) {
+                            return materialActual;
+                        }
+
+                        return {
+                            ...materialActual,
+
+                            consumido:
+                                resultado.consumido ??
+                                materialActual.consumido,
+
+                            pendiente:
+                                resultado.pendiente ??
+                                materialActual.pendiente,
+
+                            enLinea:
+                                resultado.enLinea ??
+                                materialActual.enLinea,
+                        };
+                    }
+                );
+
                 if (!resultado.exitoso) {
                     setErrorEscaneo(
                         resultado.mensaje ||
@@ -1525,7 +1648,14 @@ export function SurtidoMrpPage() {
                     );
 
                 setMaterialesPlanDiario(
-                    materialesActualizados
+                    [...materialesActualizados]
+                );
+
+                console.log(
+                    "REFRESH TAPE",
+                    materialesActualizados.find(
+                        x => x.idBomDetalle === idTapeSeleccionado
+                    )
                 );
 
                 const materialTapeActualizado =
@@ -1550,23 +1680,6 @@ export function SurtidoMrpPage() {
                     );
                 }
 
-                temporizadorCierreModalRef.current =
-                    window.setTimeout(() => {
-                        setModalEscaneoAbierto(
-                            false
-                        );
-
-                        setResultadoEscaneo(
-                            null
-                        );
-
-                        setErrorEscaneo(
-                            ""
-                        );
-
-                        temporizadorCierreModalRef.current =
-                            null;
-                    }, 1500);
 
                 return true;
 
@@ -1593,6 +1706,7 @@ export function SurtidoMrpPage() {
         async (
             serial: string
         ) => {
+
             if (!materialPlanSeleccionado) {
                 setErrorEscaneo(
                     "Selecciona un material antes de escanear."
@@ -1648,8 +1762,10 @@ export function SurtidoMrpPage() {
                     materialPlanSeleccionado
                         .idBomDetalle;
 
+
                 const resultado =
                     await escanearPlanDiario({
+
                         idBomDetalle:
                             idMaterialEscaneado,
 
@@ -1670,11 +1786,19 @@ export function SurtidoMrpPage() {
                             modoPruebaAdministrador,
                     });
 
+
+
                 setResultadoEscaneo(
                     resultado
                 );
 
                 if (!resultado.exitoso) {
+
+                    console.log(
+                        "NO EXITOSO",
+                        resultado
+                    );
+
                     setErrorEscaneo(
                         resultado.mensaje ||
                         "No se pudo registrar el consumo."
@@ -1682,7 +1806,6 @@ export function SurtidoMrpPage() {
 
                     return false;
                 }
-
                 const planCompletado =
                     (resultado.pendiente ?? 0) <= 0;
 
@@ -1715,7 +1838,6 @@ export function SurtidoMrpPage() {
                         };
                     }
                 );
-
                 // Actualiza inmediatamente la fila.
                 setMaterialesPlanDiario(
                     (materialesActuales) =>
@@ -1748,8 +1870,7 @@ export function SurtidoMrpPage() {
                         )
                 );
 
-                // Consulta nuevamente para sincronizar
-                // la pantalla con la base de datos.
+
                 const materialesActualizados =
                     await obtenerPlanDiario(
                         fecha,
@@ -1757,10 +1878,40 @@ export function SurtidoMrpPage() {
                         familia
                     );
 
-                setMaterialesPlanDiario(
-                    materialesActualizados
+                console.log(
+                    "PLAN RECARGADO",
+                    materialesActualizados.length
                 );
 
+                setMaterialesPlanDiario(
+                    materialesActualizados.map(
+                        material => ({ ...material })
+                    )
+                );
+
+                setRefreshKey(
+                    valor => valor + 1
+                );
+
+                console.log(
+                    "TABLA ACTUALIZADA"
+                );
+
+
+                console.table(
+                    materialesActualizados.map(x => ({
+                        parte: x.numeroParte,
+                        consumido: x.consumido,
+                        pendiente: x.pendiente
+                    }))
+                );
+
+
+                setMaterialesPlanDiario(
+                    materialesActualizados.map(
+                        material => ({ ...material })
+                    )
+                );
                 const materialActualizado =
                     materialesActualizados.find(
                         (material) =>
@@ -1770,6 +1921,8 @@ export function SurtidoMrpPage() {
 
                 setMaterialPlanSeleccionado(
                     materialActualizado
+                        ? { ...materialActualizado }
+                        : null
                 );
 
                 // Si todavía falta material, mantiene
@@ -1818,7 +1971,7 @@ export function SurtidoMrpPage() {
 
                         temporizadorCierreModalRef.current =
                             null;
-                    }, 1500);
+                    }, 100);
 
                 return true;
             } catch (errorEscaneoActual) {
@@ -2081,27 +2234,54 @@ export function SurtidoMrpPage() {
                         }
                     />
                     <TablaPlanDiario
+                        key={refreshKey}
+                        materiales={materialesPlanDiario}
+                        materialSeleccionado={materialPlanSeleccionado}
+                        cargando={cargandoPlanDiario}
+                        modoPruebaAdministrador={modoPruebaAdministrador}
 
+                        onAutorizar={async (material) => {
 
+                            if (!material.idPosposicion) {
+                                return;
+                            }
 
-                        materiales={
-                            materialesPlanDiario
-                        }
-                        materialSeleccionado={
-                            materialPlanSeleccionado
-                        }
-                        cargando={
-                            cargandoPlanDiario
-                        }
-                        modoPruebaAdministrador={
-                            modoPruebaAdministrador
-                        }
+                            await resolverPosposicion({
+                                idPosposicion:
+                                    material.idPosposicion,
 
-                        onSeleccionar={(material) => {
-                            setMaterialPlanSeleccionado(material);
-                            setModalEscaneoAbierto(true);
+                                accion:
+                                    "AUTORIZAR",
+
+                                idUsuario:
+                                    idUsuarioActual
+                            });
+
+                            await cargarPlanDiario(
+                                fecha,
+                                proyecto,
+                                familia
+                            );
                         }}
 
+                        onEscanear={(material) => {
+
+                            setMaterialPlanSeleccionado(
+                                material
+                            );
+
+                            setResultadoEscaneo(
+                                null
+                            );
+
+                            setErrorEscaneo(
+                                ""
+                            );
+
+                            setModalEscaneoAbierto(
+                                true
+                            );
+                        }}
                     />
                     <ModalEscaneoPlanDiario
                         abierto={

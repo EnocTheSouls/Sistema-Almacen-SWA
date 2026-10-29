@@ -19,7 +19,11 @@ type TablaPlanDiarioProps = {
 
     modoPruebaAdministrador: boolean;
 
-    onSeleccionar: (
+    onAutorizar: (
+        material: MaterialPlanDiario
+    ) => void;
+
+    onEscanear: (
         material: MaterialPlanDiario
     ) => void;
 };
@@ -56,8 +60,10 @@ export function TablaPlanDiario({
     materialSeleccionado,
     cargando,
     modoPruebaAdministrador,
-    onSeleccionar,
+    onAutorizar,
+    onEscanear,
 }: TablaPlanDiarioProps) {
+
     const [
         pagina,
         setPagina,
@@ -71,21 +77,17 @@ export function TablaPlanDiario({
                 TAMANO_PAGINA
             )
         );
+    const inicio =
+        (pagina - 1) *
+        TAMANO_PAGINA;
 
     const materialesPaginados =
-        useMemo(() => {
-            const inicio =
-                (pagina - 1) *
-                TAMANO_PAGINA;
+        materiales.slice(
+            inicio,
+            inicio + TAMANO_PAGINA
+        );
 
-            return materiales.slice(
-                inicio,
-                inicio + TAMANO_PAGINA
-            );
-        }, [
-            materiales,
-            pagina,
-        ]);
+
 
     const primerMaterialAtendible =
         useMemo(
@@ -102,10 +104,23 @@ export function TablaPlanDiario({
         );
 
     useEffect(() => {
+        console.log(
+            "PRIMER MATERIAL ATENDIBLE",
+            primerMaterialAtendible
+        );
+    }, [
+        primerMaterialAtendible,
+    ]);
+
+    useEffect(() => {
         setPagina(1);
     }, [
-        materiales.length,
+        materiales,
     ]);
+
+
+
+
 
     // Muestra automáticamente la página
     // que contiene el material seleccionado.
@@ -152,7 +167,6 @@ export function TablaPlanDiario({
             </p>
         );
     }
-
     return (
         <section style={seccionStyle}>
             <div style={resumenTablaStyle}>
@@ -246,7 +260,6 @@ export function TablaPlanDiario({
                                         ?.idBomDetalle ===
                                     material.idBomDetalle;
 
-                                const tape = esMaterialTape(material);
 
                                 const seleccionado =
                                     materialSeleccionado
@@ -261,11 +274,13 @@ export function TablaPlanDiario({
                                     material.pendiente > 0;
 
                                 const puedeAbrir =
-                                    modoPruebaAdministrador
-                                        ? !material.pospuesto
-                                        : !bloqueado &&
-                                        !pospuesto &&
-                                        !posposicionPendiente;
+                                    completado
+                                        ? true
+                                        : posposicionPendiente
+                                            ? modoPruebaAdministrador
+                                            : pospuesto
+                                                ? true
+                                                : !bloqueado;
 
 
 
@@ -273,20 +288,14 @@ export function TablaPlanDiario({
                                     completado
                                         ? "COMPLETADO"
                                         : pospuesto
-                                            ? "POSPUESTO"
+                                            ? "AUTORIZADO"
                                             : posposicionPendiente
                                                 ? "POR AUTORIZAR"
                                                 : sinKitPics
                                                     ? "AGOTADO"
                                                     : enSurtido
                                                         ? "EN SURTIDO"
-                                                        : esMaterialActual
-                                                            ? "ACTUAL"
-                                                            : "PENDIENTE";
-
-
-
-
+                                                        : "PENDIENTE";
 
                                 return (
                                     <tr
@@ -380,7 +389,6 @@ export function TablaPlanDiario({
                                             <span
                                                 style={{
                                                     ...estadoStyle,
-
                                                     background:
                                                         completado
                                                             ? "#dcfce7"
@@ -392,9 +400,7 @@ export function TablaPlanDiario({
                                                                         ? "#ffedd5"
                                                                         : enSurtido
                                                                             ? "#fef3c7"
-                                                                            : esMaterialActual
-                                                                                ? "#dcfce7"
-                                                                                : "#e2e8f0",
+                                                                            : "#e2e8f0",
 
                                                     color:
                                                         completado
@@ -407,9 +413,7 @@ export function TablaPlanDiario({
                                                                         ? "#9a3412"
                                                                         : enSurtido
                                                                             ? "#92400e"
-                                                                            : esMaterialActual
-                                                                                ? "#166534"
-                                                                                : "#475569",
+                                                                            : "#475569",
                                                 }}
                                             >
                                                 {estado}
@@ -421,83 +425,50 @@ export function TablaPlanDiario({
                                                 centroCeldaStyle
                                             }
                                         >
-                                            <button
-                                                type="button"
-                                                disabled={!puedeAbrir}
-                                                onClick={() => {
-                                                    if (!puedeAbrir) {
-                                                        return;
-                                                    }
-
-                                                    onSeleccionar(
-                                                        material
-                                                    );
-                                                }}
+                                            <div
                                                 style={{
-                                                    ...botonStyle,
-
-                                                    background:
-                                                        seleccionado
-                                                            ? "#2563eb"
-                                                            : esMaterialActual
-                                                                ? "#16a34a"
-                                                                : modoPruebaAdministrador &&
-                                                                    puedeAbrir
-                                                                    ? "#99989bb9"
-                                                                    : "#000000",
-
-                                                    color:
-                                                        seleccionado ||
-                                                            esMaterialActual ||
-                                                            (
-                                                                modoPruebaAdministrador &&
-                                                                puedeAbrir
-                                                            )
-                                                            ? "#ffffff"
-                                                            : "#94a3b8",
-
-                                                    borderColor:
-                                                        esMaterialActual
-                                                            ? "#16a34a"
-                                                            : modoPruebaAdministrador &&
-                                                                puedeAbrir
-                                                                ? "#f7f7f7"
-                                                                : "#93c5fd",
-
-                                                    cursor:
-                                                        puedeAbrir
-                                                            ? "pointer"
-                                                            : "not-allowed",
-
-                                                    opacity:
-                                                        puedeAbrir
-                                                            ? 1
-                                                            : 0.65,
+                                                    display: "flex",
+                                                    gap: "6px",
+                                                    justifyContent: "center",
                                                 }}
                                             >
-                                                {completado
-                                                    ? "Ver detalles"
-                                                    : pospuesto
-                                                        ? "Pospuesto"
-                                                        : posposicionPendiente &&
-                                                            !modoPruebaAdministrador
-                                                            ? "Por autorizar"
-                                                            : seleccionado
-                                                                ? tape
-                                                                    ? "Tape abierto"
-                                                                    : "Abierto"
-                                                                : esMaterialActual
-                                                                    ? tape
-                                                                        ? "Surtir Tape"
-                                                                        : "Escanear"
-                                                                    : modoPruebaAdministrador
-                                                                        ? tape
-                                                                            ? "Capturar Tape"
-                                                                            : "Capturar"
-                                                                        : sinKitPics
-                                                                            ? "Agotado"
-                                                                            : "Bloqueado"}
-                                            </button>
+                                                {posposicionPendiente &&
+                                                    modoPruebaAdministrador && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                onAutorizar(
+                                                                    material
+                                                                )
+                                                            }
+                                                            style={{
+                                                                ...botonStyle,
+                                                                background: "#16a34a",
+                                                                color: "#ffffff",
+                                                            }}
+                                                        >
+                                                            Autorizar
+                                                        </button>
+                                                    )}
+                                                {pospuesto && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            onEscanear(
+                                                                material
+                                                            )
+                                                        }
+                                                        style={{
+                                                            ...botonStyle,
+                                                            background: "#2563eb",
+                                                            color: "#ffffff",
+                                                        }}
+                                                    >
+                                                        Escanear
+                                                    </button>
+                                                )}
+
+                                            </div>
                                         </td>
                                     </tr>
                                 );

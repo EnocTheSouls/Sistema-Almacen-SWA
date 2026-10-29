@@ -1,5 +1,5 @@
 import {
-    
+
     apiClient,
 } from "../api/apiClient";
 
@@ -84,6 +84,7 @@ export async function obtenerPlanDiario(
                     fecha,
                     proyecto,
                     familia,
+                    timestamp: Date.now(),
                 },
             }
         );
@@ -224,4 +225,60 @@ export async function obtenerSerialesSurtidos(
         );
 
     return respuesta.data;
+}
+
+export async function reactivarPosposicion(
+    payload: {
+        idPosposicion: number;
+        comentario?: string;
+        idUsuario: number;
+    }
+) {
+    const response =
+
+        await apiClient.post(
+            "/plan-diario/posposiciones/reactivar",
+            payload
+        );
+
+    return response.data;
+}
+
+
+export async function resolverPosposicion(
+    payload: {
+        idPosposicion: number;
+        accion: "AUTORIZAR" | "RECHAZAR";
+        comentario?: string;
+        idUsuario: number;
+    }
+) {
+    const response =
+        await apiClient.post(
+            "/plan-diario/posposiciones/resolver",
+            payload
+        );
+
+    return response.data;
+}
+
+export async function solicitarPosposicion(
+    payload: {
+        idBomDetalle: number;
+        fechaSurtido: string;
+        proyecto: string;
+        familia: string;
+        causa: string;
+        prioridad: string;
+        observaciones?: string;
+        idUsuario: number;
+    }
+) {
+    const response =
+        await apiClient.post(
+            "/plan-diario/posposiciones",
+            payload
+        );
+
+    return response.data;
 }
