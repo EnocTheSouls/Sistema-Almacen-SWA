@@ -249,6 +249,9 @@ public sealed class PlanDiarioRepository
                     posposicion_actual.prioridad
                         AS prioridad_posposicion,
 
+                    posposicion_actual.fecha_resolucion
+                        AS fecha_autorizacion,
+
                     CASE
                         WHEN posposicion_actual.estado =
                             'AUTORIZADA'
@@ -646,6 +649,17 @@ public sealed class PlanDiarioRepository
                             ? null
                             : reader.GetString(
                                 "prioridad_posposicion"
+                            ),
+
+                    FechaAutorizacion =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "fecha_autorizacion"
+                            )
+                        )
+                            ? null
+                            : reader.GetDateTime(
+                                "fecha_autorizacion"
                             ),
 
                     Pospuesto =
@@ -4883,10 +4897,10 @@ WHERE id_material =
             throw;
         }
     }
-
     public async Task<List<SerialSurtidoDto>>
     ObtenerSerialesSurtidosAsync(
-        long idBomDetalle)
+        long idBomDetalle,
+        DateTime fechaSurtido)
     {
         var seriales =
             new List<SerialSurtidoDto>();
@@ -4907,6 +4921,10 @@ WHERE id_material =
         FROM plan_diario_consumos
         WHERE id_bom_detalle =
               @idBomDetalle
+          AND fecha_surtido >=
+              @fechaInicio
+          AND fecha_surtido <
+              @fechaFin
         ORDER BY
             fecha_surtido DESC,
             id_consumo DESC;
@@ -4915,6 +4933,16 @@ WHERE id_material =
         command.Parameters.AddWithValue(
             "@idBomDetalle",
             idBomDetalle
+        );
+
+        command.Parameters.AddWithValue(
+            "@fechaInicio",
+            fechaSurtido.Date
+        );
+
+        command.Parameters.AddWithValue(
+            "@fechaFin",
+            fechaSurtido.Date.AddDays(1)
         );
 
         await using var reader =

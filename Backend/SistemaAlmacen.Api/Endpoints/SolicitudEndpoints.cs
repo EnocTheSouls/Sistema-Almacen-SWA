@@ -741,13 +741,14 @@ public static class SolicitudEndpoints
 
           })
           .WithName("CrearSolicitud")
-          .RequireAuthorization(policy =>
-              policy.RequireRole(
-                  "Administrador",
-                  "Supervisor",
-                  "Materialista",
-                  "Produccion"
-              ));
+            .RequireAuthorization(policy =>
+                policy.RequireRole(
+                    "Administrador",
+                    "Supervisor",
+                    "Materialista",
+                    "Produccion",
+                    "Surtidor"
+                ));
         // Cambia el estado operativo de una solicitud.
         grupo.MapPatch(
             "/{idSolicitud:long}/estado",

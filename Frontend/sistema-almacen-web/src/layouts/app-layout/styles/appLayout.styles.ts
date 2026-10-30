@@ -1,9 +1,11 @@
 
 export const layoutStyle = {
   width: "100%",
-  minHeight: "100vh",
+
+  minHeight: "calc(100vh - 58px)",
 
   display: "flex",
+  
   alignItems: "stretch",
 
   overflowX: "hidden" as const,
@@ -18,7 +20,7 @@ export const contentContainerStyle = {
 
   width: "100%",
   minWidth: 0,
-  minHeight: "100vh",
+  minHeight: "calc(100vh - 58px)",
 
   alignSelf: "stretch",
 

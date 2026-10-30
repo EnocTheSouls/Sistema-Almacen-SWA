@@ -32,8 +32,10 @@ export interface MaterialPlanDiario {
     estadoPosposicion: string | null;
     causaPosposicion: string | null;
     prioridadPosposicion: string | null;
+    fechaAutorizacion: string | null;
     pospuesto: boolean;
     posposicionPendiente: boolean;
+
 }
 
 
@@ -216,17 +218,22 @@ export type SerialSurtido = {
 };
 
 export async function obtenerSerialesSurtidos(
-    idBomDetalle: number
+    idBomDetalle: number,
+    fechaSurtido: string
 ): Promise<SerialSurtido[]> {
-
-    const respuesta =
+    const response =
         await apiClient.get<SerialSurtido[]>(
-            `/plan-diario/${idBomDetalle}/seriales`
+            "/plan-diario/seriales-surtidos",
+            {
+                params: {
+                    idBomDetalle,
+                    fechaSurtido,
+                },
+            }
         );
 
-    return respuesta.data;
+    return response.data;
 }
-
 export async function reactivarPosposicion(
     payload: {
         idPosposicion: number;

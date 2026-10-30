@@ -314,35 +314,13 @@ public sealed class MaterialPlanDiarioDto
         set;
     }
 
-    public string? PrioridadPosposicion
-    {
-        get;
-        set;
-    }
+    public string? PrioridadPosposicion { get; set; }
+    public bool Pospuesto { get; set; }
+    public bool PosposicionPendiente { get; set; }
+ 
+    public List<SerialSurtidoDto> SerialesSurtidos { get; set; } = [];
 
-    // Solo será true cuando la posposición
-    // esté autorizada.
-    public bool Pospuesto
-    {
-        get;
-        set;
-    }
-
-    // Una solicitud pendiente todavía
-    // no permite omitir el material.
-    public bool PosposicionPendiente
-    {
-        get;
-        set;
-    }
-
-    public List<SerialSurtidoDto> SerialesSurtidos
-    {
-        get;
-        set;
-    } = [];
-
-
+    public DateTime? FechaAutorizacion { get; set; }
 
 }
 

@@ -1205,39 +1205,75 @@ export function NuevaSolicitudModal({
 
     return "No se pudo validar la etiqueta QR.";
   };
-
   const obtenerMensajeError = (
     errorSolicitud: unknown
   ) => {
-    if (
-      axios.isAxiosError(
-        errorSolicitud
-      )
-    ) {
-      const mensaje =
-        errorSolicitud.response
-          ?.data?.mensaje;
-
-      if (
-        typeof mensaje === "string"
-      ) {
-        return mensaje;
-      }
-
-      const detalle =
-        errorSolicitud.response
-          ?.data?.detail;
-
-      if (
-        typeof detalle === "string"
-      ) {
-        return detalle;
-      }
+    if (!axios.isAxiosError(errorSolicitud)) {
+      return errorSolicitud instanceof Error
+        ? errorSolicitud.message
+        : "Ocurrió un error desconocido al registrar la solicitud.";
     }
 
-    return "No se pudo registrar la solicitud.";
-  };
+    const estado =
+      errorSolicitud.response?.status;
 
+    const datos =
+      errorSolicitud.response?.data;
+
+    if (!errorSolicitud.response) {
+      return (
+        "No hubo respuesta del servidor. " +
+        `API utilizada: ${errorSolicitud.config?.baseURL ?? "desconocida"}. ` +
+        "Verifica la conexión de la tablet con el puerto 5042."
+      );
+    }
+
+    if (
+      typeof datos?.mensaje === "string"
+    ) {
+      return `Error ${estado}: ${datos.mensaje}`;
+    }
+
+    if (
+      typeof datos?.detail === "string"
+    ) {
+      return `Error ${estado}: ${datos.detail}`;
+    }
+
+    if (
+      typeof datos?.title === "string"
+    ) {
+      const erroresValidacion =
+        datos.errors &&
+          typeof datos.errors === "object"
+          ? Object.entries(datos.errors)
+            .map(
+              ([campo, mensajes]) =>
+                `${campo}: ${Array.isArray(mensajes)
+                  ? mensajes.join(", ")
+                  : String(mensajes)
+                }`
+            )
+            .join(" | ")
+          : "";
+
+      return [
+        `Error ${estado}: ${datos.title}`,
+        erroresValidacion,
+      ]
+        .filter(Boolean)
+        .join(" - ");
+    }
+
+    if (typeof datos === "string") {
+      return `Error ${estado}: ${datos}`;
+    }
+
+    return (
+      `El servidor respondió con error ${estado}. ` +
+      `API: ${errorSolicitud.config?.baseURL ?? "desconocida"}`
+    );
+  };
   const guardarSolicitud = async (
     event: FormEvent<HTMLFormElement>
   ) => {
@@ -1316,71 +1352,105 @@ export function NuevaSolicitudModal({
     try {
       setEnviando(true);
 
+
+      const datosSolicitud: Parameters<
+        typeof crearSolicitud
+      >[0] = {
+        idProyecto,
+        idFamilia,
+        idEstacion,
+
+        origenSolicitud:
+          solicitudConQr
+            ? "ESCANEO"
+            : "MANUAL",
+
+        materiales:
+          materiales.map(
+            (material) => ({
+              idMaterial:
+                material.idMaterial,
+
+              idBomDetalle:
+                material.idBomDetalle,
+
+              idArnes:
+                material.idArnes,
+
+              idEstacion:
+                material.idEstacion,
+
+              requiereCantidad:
+                material.requiereCantidad,
+
+              cantidadBolsas:
+                material.requiereCantidad
+                  ? material.cantidadBolsas
+                  : null,
+
+              stdPackHistorico:
+                material.requiereCantidad
+                  ? material.stdPackHistorico
+                  : null,
+
+              cantidadSolicitada:
+                material.requiereCantidad
+                  ? Number(material.cantidad)
+                  : 0,
+            })
+          ),
+      };
+
+      console.log(
+        "Solicitud enviada:",
+        datosSolicitud
+      );
+
       const solicitudCreada =
-        await crearSolicitud({
-          idProyecto,
-          idFamilia,
-          idEstacion,
-
-          origenSolicitud:
-            solicitudConQr
-              ? "ESCANEO"
-              : "MANUAL",
-
-          materiales:
-            materiales.map(
-              (material) => ({
-                idMaterial:
-                  material.idMaterial,
-
-                idBomDetalle:
-                  material.idBomDetalle,
-
-                idArnes:
-                  material.idArnes,
-
-                idEstacion:
-                  material.idEstacion,
-
-                requiereCantidad:
-                  material.requiereCantidad,
-
-                cantidadBolsas:
-                  material.requiereCantidad
-                    ? material
-                      .cantidadBolsas
-                    : null,
-
-                stdPackHistorico:
-                  material.requiereCantidad
-                    ? material
-                      .stdPackHistorico
-                    : null,
-
-                cantidadSolicitada:
-                  material.requiereCantidad
-                    ? Number(
-                      material.cantidad
-                    )
-                    : 0,
-              })
-            ),
-        });
+        await crearSolicitud(
+          datosSolicitud
+        );
 
       onSolicitudCreada(
         solicitudCreada
       );
     } catch (errorSolicitud) {
+      const mensajeError =
+        obtenerMensajeError(
+          errorSolicitud
+        );
+
       console.error(
         "Error al crear solicitud:",
         errorSolicitud
       );
 
-      setError(
-        obtenerMensajeError(
+      if (
+        axios.isAxiosError(
           errorSolicitud
         )
-      );
+      ) {
+        console.error(
+          "Estado HTTP:",
+          errorSolicitud.response?.status
+        );
+
+        console.error(
+          "Respuesta del servidor:",
+          errorSolicitud.response?.data
+        );
+
+        console.error(
+          "URL:",
+          `${errorSolicitud.config?.baseURL ?? ""}${errorSolicitud.config?.url ?? ""}`
+        );
+      }
+
+      setError(mensajeError);
+
+      // Temporalmente muestra el error completo
+      // en la tablet.
+      window.alert(mensajeError);
     } finally {
       setEnviando(false);
     }

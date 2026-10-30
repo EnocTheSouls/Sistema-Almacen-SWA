@@ -164,13 +164,15 @@ public static class PlanDiarioEndpoints
     "/api/plan-diario/{idBomDetalle:long}/seriales",
     async (
         long idBomDetalle,
+        DateTime fechaSurtido,
         PlanDiarioRepository repository
     ) =>
     {
         var seriales =
             await repository
                 .ObtenerSerialesSurtidosAsync(
-                    idBomDetalle
+                    idBomDetalle,
+                    fechaSurtido
                 );
 
         return Results.Ok(

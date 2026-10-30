@@ -265,7 +265,17 @@ export function SurtidoMrpPage() {
         normalizarRol(
             usuarioActual?.role
         );
-    const modoPruebaAdministrador =
+
+    // Admin y Supervisor pueden autorizar
+    // o reactivar una omisión.
+    const puedeGestionarOmisiones =
+        rolActual === "ADMINISTRADOR" ||
+        rolActual === "ADMIN" ||
+        rolActual === "SUPERVISOR";
+
+    // Solo Admin puede omitir el orden
+    // mediante el modo de prueba.
+    const puedeEscanearLibre =
         rolActual === "ADMINISTRADOR" ||
         rolActual === "ADMIN";
 
@@ -1339,6 +1349,82 @@ export function SurtidoMrpPage() {
         // Cierra y limpia la sesión visual.
 
     };
+    const manejarSolicitudOmision =
+        async () => {
+            if (
+                !materialPlanSeleccionado ||
+                !fecha ||
+                !proyecto ||
+                !familia
+            ) {
+                setErrorEscaneo(
+                    "No se pudo identificar el material seleccionado."
+                );
+
+                return;
+            }
+
+            if (idUsuarioActual <= 0) {
+                setErrorEscaneo(
+                    "No se pudo identificar al usuario actual."
+                );
+
+                return;
+            }
+
+            try {
+                setProcesandoEscaneo(true);
+                setErrorEscaneo("");
+
+                await solicitarPosposicion({
+                    idBomDetalle:
+                        materialPlanSeleccionado
+                            .idBomDetalle,
+
+                    fechaSurtido:
+                        fecha,
+
+                    proyecto,
+
+                    familia,
+
+                    causa:
+                        "PENDIENTE_VALIDACION",
+
+                    prioridad:
+                        "NORMAL",
+
+                    observaciones:
+                        "Solicitud para omitir temporalmente el material actual.",
+
+                    idUsuario:
+                        idUsuarioActual,
+                });
+
+                setModalEscaneoAbierto(
+                    false
+                );
+
+                setMaterialPlanSeleccionado(
+                    null
+                );
+
+                await cargarPlanDiario(
+                    fecha,
+                    proyecto,
+                    familia
+                );
+            } catch (errorActual) {
+                setErrorEscaneo(
+                    obtenerMensajeError(
+                        errorActual,
+                        "No se pudo solicitar la omisión."
+                    )
+                );
+            } finally {
+                setProcesandoEscaneo(false);
+            }
+        };
 
 
     const manejarSinKitPics = async () => {
@@ -1568,7 +1654,7 @@ export function SurtidoMrpPage() {
                             idUsuarioActual,
 
                         modoPrueba:
-                            modoPruebaAdministrador,
+                            puedeEscanearLibre,
                     });
 
                 setResultadoEscaneo(
@@ -1783,7 +1869,7 @@ export function SurtidoMrpPage() {
                             idUsuarioActual,
 
                         modoPrueba:
-                            modoPruebaAdministrador,
+                            puedeEscanearLibre,
                     });
 
 
@@ -2235,37 +2321,60 @@ export function SurtidoMrpPage() {
                     />
                     <TablaPlanDiario
                         key={refreshKey}
-                        materiales={materialesPlanDiario}
-                        materialSeleccionado={materialPlanSeleccionado}
-                        cargando={cargandoPlanDiario}
-                        modoPruebaAdministrador={modoPruebaAdministrador}
+                        materiales={
+                            materialesPlanDiario
+                        }
+                        materialSeleccionado={
+                            materialPlanSeleccionado
+                        }
+                        cargando={
+                            cargandoPlanDiario
+                        }
+                        puedeEscanearLibre={
+                            puedeGestionarOmisiones
+                        }
+
 
                         onAutorizar={async (material) => {
-
-                            if (!material.idPosposicion) {
+                            if (
+                                !puedeGestionarOmisiones ||
+                                !material.idPosposicion
+                            ) {
                                 return;
                             }
 
-                            await resolverPosposicion({
-                                idPosposicion:
-                                    material.idPosposicion,
+                            try {
+                                setError("");
 
-                                accion:
-                                    "AUTORIZAR",
+                                await resolverPosposicion({
+                                    idPosposicion:
+                                        material.idPosposicion,
 
-                                idUsuario:
-                                    idUsuarioActual
-                            });
+                                    accion:
+                                        "AUTORIZAR",
 
-                            await cargarPlanDiario(
-                                fecha,
-                                proyecto,
-                                familia
-                            );
+                                    idUsuario:
+                                        idUsuarioActual,
+
+                                    comentario:
+                                        "Omisión temporal autorizada.",
+                                });
+
+                                await cargarPlanDiario(
+                                    fecha,
+                                    proyecto,
+                                    familia
+                                );
+                            } catch (errorActual) {
+                                setError(
+                                    obtenerMensajeError(
+                                        errorActual,
+                                        "No se pudo autorizar la omisión."
+                                    )
+                                );
+                            }
                         }}
-
                         onEscanear={(material) => {
-
                             setMaterialPlanSeleccionado(
                                 material
                             );
@@ -2292,6 +2401,12 @@ export function SurtidoMrpPage() {
                         }
                         procesando={
                             procesandoEscaneo
+                        }
+                        puedeSolicitarOmision={
+                            !puedeGestionarOmisiones
+                        }
+                        fechaSurtido={
+                            fecha
                         }
                         resultado={
                             resultadoEscaneo
@@ -2324,6 +2439,10 @@ export function SurtidoMrpPage() {
                         }
                         onSinKitPics={
                             manejarSinKitPics
+                        }
+
+                        onSolicitarOmision={
+                            manejarSolicitudOmision
                         }
                     />
                 </section>

@@ -23,15 +23,17 @@ import {
 type ModalEscaneoPlanDiarioProps = {
     abierto: boolean;
 
-    material:
-    MaterialPlanDiario | null;
+    material: MaterialPlanDiario | null;
 
     procesando: boolean;
 
-    resultado:
-    ResultadoEscaneoPlanDiario | null;
+    resultado: ResultadoEscaneoPlanDiario | null;
 
     error: string;
+
+    puedeSolicitarOmision: boolean;
+
+    fechaSurtido: string;
 
     onCerrar: () => void;
 
@@ -44,18 +46,26 @@ type ModalEscaneoPlanDiarioProps = {
     ) => Promise<boolean>;
 
     onSinKitPics: () => Promise<void>;
+
+
+    onSolicitarOmision: () => Promise<void>;
+
+
 };
 
 export function ModalEscaneoPlanDiario({
     abierto,
+    fechaSurtido,
     material,
     procesando,
+    puedeSolicitarOmision,
     resultado,
     error,
     onCerrar,
     onEscanear,
     onSurtirTape,
     onSinKitPics,
+    onSolicitarOmision,
 }: ModalEscaneoPlanDiarioProps) {
     const [
         serial,
@@ -133,9 +143,13 @@ export function ModalEscaneoPlanDiario({
             return;
         }
 
-        // Los Tape se surten confirmando el número
-        // de parte y no requieren consulta PICS.
-        if (material.esTape) {
+        // Los Tape no requieren consulta PICS.
+        // Una incidencia ya confirmada tampoco
+        // necesita volver a consultarse.
+        if (
+            material.esTape ||
+            material.sinKitPics
+        ) {
             setSerial("");
             setDisponibilidad(null);
             setErrorDisponibilidad("");
@@ -220,41 +234,42 @@ export function ModalEscaneoPlanDiario({
     }, [
         abierto,
         material?.idBomDetalle,
+        material?.sinKitPics,
     ]);
 
     useEffect(() => {
-
-        if (!abierto || !material) {
+        if (
+            !abierto ||
+            !material ||
+            !fechaSurtido
+        ) {
             setSeriales([]);
             return;
         }
 
         const cargarSeriales =
             async () => {
-
                 try {
-
                     const datos =
                         await obtenerSerialesSurtidos(
-                            material.idBomDetalle
+                            material.idBomDetalle,
+                            fechaSurtido
                         );
 
-                    setSeriales(datos);
-
+                    setSeriales(
+                        datos
+                    );
                 } catch {
-
                     setSeriales([]);
                 }
             };
 
         void cargarSeriales();
-
     }, [
         abierto,
         material?.idBomDetalle,
+        fechaSurtido,
     ]);
-
-
 
     useEffect(() => {
         if (!abierto) {
@@ -336,7 +351,7 @@ export function ModalEscaneoPlanDiario({
             if (resultado) {
                 setSerial("");
             }
-           
+
 
             const exitoso =
                 material.esTape
@@ -392,6 +407,13 @@ export function ModalEscaneoPlanDiario({
     ) {
         return null;
     }
+    const materialAgotadoPics =
+        !material.esTape &&
+        (
+            material.sinKitPics ||
+            disponibilidad?.estado ===
+            "AGOTADO"
+        );
 
     return (
         <div
@@ -519,6 +541,22 @@ export function ModalEscaneoPlanDiario({
                         </table>
                     </>
                 )}
+
+                {material.sinKitPics && (
+                    <div
+                        style={noDisponibleStyle}
+                        role="status"
+                    >
+                        <strong>
+                            Incidencia confirmada
+                        </strong>
+
+                        <span>
+                            Este material fue confirmado
+                            como agotado en PICS.
+                        </span>
+                    </div>
+                )}
                 {consultandoPics && (
                     <div
                         style={consultandoStyle}
@@ -529,7 +567,8 @@ export function ModalEscaneoPlanDiario({
                     </div>
                 )}
 
-                {!consultandoPics &&
+                {!material.sinKitPics &&
+                    !consultandoPics &&
                     (
                         material.esTape ||
                         disponibilidad?.estado ===
@@ -754,7 +793,8 @@ export function ModalEscaneoPlanDiario({
                                 )}
 
                             {disponibilidad.estado ===
-                                "AGOTADO" && (
+                                "AGOTADO" &&
+                                !material.sinKitPics && (
                                     <>
                                         <span>
                                             Si no existe material
@@ -814,7 +854,47 @@ export function ModalEscaneoPlanDiario({
                         </div>
                     )}
 
-                <footer style={pieStyle}>
+                <footer
+                    style={{
+                        ...pieStyle,
+                        justifyContent:
+                            "space-between",
+                        gap:
+                            "10px",
+                    }}
+                >
+                    {puedeSolicitarOmision &&
+                        !materialAgotadoPics &&
+                        material.pendiente > 0 &&
+                        !material.pospuesto &&
+                        !material.posposicionPendiente && (
+                            <button
+                                type="button"
+                                disabled={procesando}
+                                onClick={() => {
+                                    void onSolicitarOmision();
+                                }}
+                                style={{
+                                    ...botonAgotadoStyle,
+                                    marginTop: 0,
+                                    background:
+                                        "#c2410c",
+                                    opacity:
+                                        procesando
+                                            ? 0.6
+                                            : 1,
+                                    cursor:
+                                        procesando
+                                            ? "not-allowed"
+                                            : "pointer",
+                                }}
+                            >
+                                {procesando
+                                    ? "Procesando..."
+                                    : "Solicitar pasar al siguiente"}
+                            </button>
+                        )}
+
                     <button
                         type="button"
                         disabled={procesando}

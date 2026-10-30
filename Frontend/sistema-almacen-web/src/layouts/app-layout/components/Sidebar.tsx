@@ -247,7 +247,7 @@ export function Sidebar({
         minHeight:
           modoMovil
             ? "100dvh"
-            : "100%",
+            : 0,
 
         alignSelf:
           modoMovil
@@ -302,15 +302,10 @@ export function Sidebar({
           title="Acerca el puntero para abrir el menú"
           style={{
             width: "42px",
-            height: "100vh",
+            height: "100%",
             display: "flex",
-
-            alignItems:
-              "center",
-
-            justifyContent:
-              "center",
-
+            alignItems: "center",
+            justifyContent: "center",
             cursor: "pointer",
           }}
         >

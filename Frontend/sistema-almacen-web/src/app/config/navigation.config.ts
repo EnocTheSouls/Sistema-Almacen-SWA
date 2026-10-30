@@ -22,10 +22,14 @@ export const navigationItems:
         ROLES_INICIO,
     },
     {
-      etiqueta: "Usuarios",
-      ruta: "/usuarios",
+      etiqueta: "Plan Surtido",
+      ruta: "/surtido-mrp",
       rolesPermitidos:
-        ROLES_ADMIN,
+        ROLES_SURTIDO_MRP,
+    },
+    {
+      etiqueta: "Requisiciones",
+      ruta: "/solicitudes",
     },
     {
       etiqueta: "Proyectos",
@@ -34,26 +38,23 @@ export const navigationItems:
         ROLES_PROYECTOS,
     },
     {
-      etiqueta: "Requisiciones",
-      ruta: "/solicitudes",
-    },
-    {
       etiqueta: "Materiales",
       ruta: "/materiales",
       rolesPermitidos:
         ROLES_MATERIALES,
     },
-    {
-      etiqueta: "Plan Surtido",
-      ruta: "/surtido-mrp",
-      rolesPermitidos:
-        ROLES_SURTIDO_MRP,
-    },
+
     {
       etiqueta: "Bitácora",
       ruta: "/kardex",
       rolesPermitidos:
         ROLES_BITACORA,
+    },
+    {
+      etiqueta: "Usuarios",
+      ruta: "/usuarios",
+      rolesPermitidos:
+        ROLES_ADMIN,
     },
   ];
 

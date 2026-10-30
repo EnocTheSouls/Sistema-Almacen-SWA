@@ -17,7 +17,7 @@ type TablaPlanDiarioProps = {
 
     cargando: boolean;
 
-    modoPruebaAdministrador: boolean;
+    puedeEscanearLibre: boolean;
 
     onAutorizar: (
         material: MaterialPlanDiario
@@ -27,14 +27,13 @@ type TablaPlanDiarioProps = {
         material: MaterialPlanDiario
     ) => void;
 };
+
 const TAMANO_PAGINA = 15;
 
 const esMaterialTape = (
     material: MaterialPlanDiario
 ) =>
     material.esTape === true;
-
-
 
 const formatearCantidad = (
     cantidad: number,
@@ -59,7 +58,7 @@ export function TablaPlanDiario({
     materiales,
     materialSeleccionado,
     cargando,
-    modoPruebaAdministrador,
+    puedeEscanearLibre,
     onAutorizar,
     onEscanear,
 }: TablaPlanDiarioProps) {
@@ -68,6 +67,14 @@ export function TablaPlanDiario({
         pagina,
         setPagina,
     ] = useState(1);
+
+    const [
+        ahora,
+        setAhora,
+    ] = useState(
+        Date.now()
+    );
+
 
     const totalPaginas =
         Math.max(
@@ -117,6 +124,21 @@ export function TablaPlanDiario({
     }, [
         materiales,
     ]);
+
+    useEffect(() => {
+        const intervalo =
+            window.setInterval(() => {
+                setAhora(
+                    Date.now()
+                );
+            }, 1000);
+
+        return () => {
+            window.clearInterval(
+                intervalo
+            );
+        };
+    }, []);
 
 
 
@@ -229,7 +251,13 @@ export function TablaPlanDiario({
                                 Estado
                             </th>
 
-                            <th style={centroEncabezadoStyle}>
+                            <th
+                                style={{
+                                    ...centroEncabezadoStyle,
+                                    width: "250px",
+                                }}
+                            >
+                                Acciones
                             </th>
                         </tr>
                     </thead>
@@ -246,56 +274,59 @@ export function TablaPlanDiario({
                                 const pospuesto =
                                     material.pospuesto === true;
 
+                                const fechaAutorizacion =
+                                    material.fechaAutorizacion
+                                        ? new Date(
+                                            material.fechaAutorizacion
+                                        ).getTime()
+                                        : 0;
+
+                                const tiempoDesdeAutorizacion =
+                                    ahora - fechaAutorizacion;
+
+                                const autorizacionReciente =
+                                    pospuesto &&
+                                    fechaAutorizacion > 0 &&
+                                    tiempoDesdeAutorizacion >= 0 &&
+                                    tiempoDesdeAutorizacion < 5000;
+
+
                                 const posposicionPendiente =
                                     material.posposicionPendiente === true;
 
-                                const enSurtido =
-                                    !completado &&
-                                    !sinKitPics &&
-                                    !pospuesto &&
-                                    material.consumido > 0;
 
                                 const esMaterialActual =
                                     primerMaterialAtendible
                                         ?.idBomDetalle ===
                                     material.idBomDetalle;
-
-
+                                const puedeEscanear =
+                                    !completado &&
+                                    !sinKitPics &&
+                                    !posposicionPendiente &&
+                                    (
+                                        puedeEscanearLibre ||
+                                        esMaterialActual ||
+                                        pospuesto
+                                    );
+                                const puedeAutorizar =
+                                    puedeEscanearLibre &&
+                                    posposicionPendiente &&
+                                    !completado &&
+                                    !sinKitPics;
                                 const seleccionado =
                                     materialSeleccionado
                                         ?.idBomDetalle ===
                                     material.idBomDetalle;
-
-                                const bloqueado =
-                                    !modoPruebaAdministrador &&
-                                    !sinKitPics &&
-                                    !pospuesto &&
-                                    !esMaterialActual &&
-                                    material.pendiente > 0;
-
-                                const puedeAbrir =
-                                    completado
-                                        ? true
-                                        : posposicionPendiente
-                                            ? modoPruebaAdministrador
-                                            : pospuesto
-                                                ? true
-                                                : !bloqueado;
-
-
-
                                 const estado =
                                     completado
                                         ? "COMPLETADO"
-                                        : pospuesto
-                                            ? "AUTORIZADO"
+                                        : sinKitPics
+                                            ? "AGOTADO"
                                             : posposicionPendiente
                                                 ? "POR AUTORIZAR"
-                                                : sinKitPics
-                                                    ? "AGOTADO"
-                                                    : enSurtido
-                                                        ? "EN SURTIDO"
-                                                        : "PENDIENTE";
+                                                : autorizacionReciente
+                                                    ? "AUTORIZADO"
+                                                    : "PENDIENTE";
 
                                 return (
                                     <tr
@@ -389,31 +420,28 @@ export function TablaPlanDiario({
                                             <span
                                                 style={{
                                                     ...estadoStyle,
+
                                                     background:
                                                         completado
                                                             ? "#dcfce7"
-                                                            : pospuesto
-                                                                ? "#ede9fe"
+                                                            : sinKitPics
+                                                                ? "#ffedd5"
                                                                 : posposicionPendiente
                                                                     ? "#dbeafe"
-                                                                    : sinKitPics
-                                                                        ? "#ffedd5"
-                                                                        : enSurtido
-                                                                            ? "#fef3c7"
-                                                                            : "#e2e8f0",
+                                                                    : autorizacionReciente
+                                                                        ? "#ede9fe"
+                                                                        : "#e2e8f0",
 
                                                     color:
                                                         completado
                                                             ? "#166534"
-                                                            : pospuesto
-                                                                ? "#6d28d9"
+                                                            : sinKitPics
+                                                                ? "#9a3412"
                                                                 : posposicionPendiente
                                                                     ? "#1d4ed8"
-                                                                    : sinKitPics
-                                                                        ? "#9a3412"
-                                                                        : enSurtido
-                                                                            ? "#92400e"
-                                                                            : "#475569",
+                                                                    : autorizacionReciente
+                                                                        ? "#6d28d9"
+                                                                        : "#475569",
                                                 }}
                                             >
                                                 {estado}
@@ -428,36 +456,22 @@ export function TablaPlanDiario({
                                             <div
                                                 style={{
                                                     display: "flex",
-                                                    gap: "6px",
+                                                    flexDirection: "row",
+                                                    alignItems: "center",
                                                     justifyContent: "center",
+                                                    gap: "6px",
+                                                    flexWrap: "nowrap",
+                                                    whiteSpace: "nowrap",
                                                 }}
                                             >
-                                                {posposicionPendiente &&
-                                                    modoPruebaAdministrador && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                onAutorizar(
-                                                                    material
-                                                                )
-                                                            }
-                                                            style={{
-                                                                ...botonStyle,
-                                                                background: "#16a34a",
-                                                                color: "#ffffff",
-                                                            }}
-                                                        >
-                                                            Autorizar
-                                                        </button>
-                                                    )}
-                                                {pospuesto && (
+                                                {puedeEscanear && (
                                                     <button
                                                         type="button"
-                                                        onClick={() =>
+                                                        onClick={() => {
                                                             onEscanear(
                                                                 material
-                                                            )
-                                                        }
+                                                            );
+                                                        }}
                                                         style={{
                                                             ...botonStyle,
                                                             background: "#2563eb",
@@ -468,6 +482,102 @@ export function TablaPlanDiario({
                                                     </button>
                                                 )}
 
+                                                {puedeAutorizar && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            onAutorizar(
+                                                                material
+                                                            );
+                                                        }}
+                                                        style={{
+                                                            ...botonStyle,
+                                                            background: "#16a34a",
+                                                            color: "#ffffff",
+                                                        }}
+                                                    >
+                                                        Autorizar
+                                                    </button>
+                                                )}
+
+                                                {posposicionPendiente &&
+                                                    !puedeEscanearLibre &&
+                                                    !completado && (
+                                                        <button
+                                                            type="button"
+                                                            disabled
+                                                            style={{
+                                                                ...botonStyle,
+                                                                background: "#dbeafe",
+                                                                color: "#1d4ed8",
+                                                                cursor: "not-allowed",
+                                                                opacity: 0.8,
+                                                            }}
+                                                        >
+                                                            Esperando autorización
+                                                        </button>
+                                                    )}
+
+                                                {sinKitPics &&
+                                                    !completado && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                onEscanear(
+                                                                    material
+                                                                );
+                                                            }}
+                                                            style={{
+                                                                ...botonStyle,
+                                                                background: "#cbd5e1",
+                                                                borderColor: "#94a3b8",
+                                                                color: "#475569",
+                                                            }}
+                                                        >
+                                                            Escanear
+                                                        </button>
+                                                    )}
+
+
+
+                                                {!puedeEscanearLibre &&
+                                                    !esMaterialActual &&
+                                                    !pospuesto &&
+                                                    !posposicionPendiente &&
+                                                    !completado &&
+                                                    !sinKitPics && (
+                                                        <button
+                                                            type="button"
+                                                            disabled
+                                                            style={{
+                                                                ...botonStyle,
+                                                                background: "#e2e8f0",
+                                                                color: "#64748b",
+                                                                cursor: "not-allowed",
+                                                                opacity: 0.75,
+                                                            }}
+                                                        >
+                                                            Bloqueado
+                                                        </button>
+                                                    )}
+
+                                                {completado && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            onEscanear(
+                                                                material
+                                                            );
+                                                        }}
+                                                        style={{
+                                                            ...botonStyle,
+                                                            background: "#64748b",
+                                                            color: "#ffffff",
+                                                        }}
+                                                    >
+                                                        Ver detalles
+                                                    </button>
+                                                )}
                                             </div>
                                         </td>
                                     </tr>

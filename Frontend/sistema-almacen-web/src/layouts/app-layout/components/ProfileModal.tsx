@@ -114,9 +114,7 @@ export function ProfileModal({
         />
 
         <div style={profileNoticeStyle}>
-          En el siguiente paso se podrá
-          modificar el nombre visible y
-          guardar el cambio en MySQL.
+        
         </div>
 
         <div style={modalActionsStyle}>
