@@ -1,6 +1,7 @@
 import {
   useEffect,
   useRef,
+  useState,
 } from "react";
 
 import type {
@@ -26,6 +27,30 @@ export function SolicitudesTable({
       null
     );
 
+  const [paginaActual, setPaginaActual] =
+    useState(1);
+
+  const solicitudesPorPagina = 10;
+
+  const totalPaginas = Math.max(
+    1,
+    Math.ceil(
+      solicitudes.length /
+      solicitudesPorPagina
+    )
+  );
+
+  const indiceInicial =
+    (paginaActual - 1) *
+    solicitudesPorPagina;
+
+  const solicitudesPaginadas =
+    solicitudes.slice(
+      indiceInicial,
+      indiceInicial +
+      solicitudesPorPagina
+    );
+
   // Regresa la tabla a la primera columna
   // cuando cambian las solicitudes.
   useEffect(() => {
@@ -38,6 +63,28 @@ export function SolicitudesTable({
 
     contenedor.scrollLeft = 0;
   }, [solicitudes]);
+
+  // Regresa a la primera página cuando
+// cambia la lista filtrada.
+useEffect(() => {
+  setPaginaActual(1);
+}, [solicitudes]);
+
+// Regresa la tabla a la primera columna
+// cuando cambia la página o la lista.
+useEffect(() => {
+  const contenedor =
+    tableContainerRef.current;
+
+  if (!contenedor) {
+    return;
+  }
+
+  contenedor.scrollLeft = 0;
+}, [
+  solicitudes,
+  paginaActual,
+]);
   if (cargando) {
     return (
       <div style={messageStyle}>
@@ -100,7 +147,7 @@ export function SolicitudesTable({
         </thead>
 
         <tbody>
-          {solicitudes.map(
+          {solicitudesPaginadas.map(
             (solicitud) => (
               <tr
                 key={

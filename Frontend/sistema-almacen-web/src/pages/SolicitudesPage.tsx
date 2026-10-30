@@ -128,6 +128,7 @@ export function SolicitudesPage() {
         "(max-width: 768px)"
       ).matches
   );
+  
 
   // Carga todas las solicitudes registradas.
   const cargarSolicitudes = async () => {
