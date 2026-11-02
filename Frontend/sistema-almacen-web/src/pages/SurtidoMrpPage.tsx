@@ -23,7 +23,6 @@ import {
 } from "../services/surtidoMrpService";
 
 import type {
-    EstadoAbastecimiento,
     KitNoRecibidoMrp,
 } from "../services/surtidoMrpService";
 
@@ -34,6 +33,14 @@ import {
 import {
     ImportarPicsModal,
 } from "../features/surtido-mrp/components/ImportarPicsModal";
+
+import {
+    ImportarMrpModal,
+} from "../features/surtido-mrp/components/ImportarMrpModal";
+
+import {
+    GraficaAvancePlan,
+} from "../features/surtido-mrp/components/GraficaAvancePlan";
 
 import {
     obtenerMensajeError,
@@ -285,10 +292,7 @@ export function SurtidoMrpPage() {
             typeof ROLES_IMPORTACION[number]
         );
 
-    const inputArchivoMrpRef =
-        useRef<HTMLInputElement | null>(
-            null
-        );
+
     const temporizadorCierreModalRef =
         useRef<number | null>(
             null
@@ -336,14 +340,7 @@ export function SurtidoMrpPage() {
         filtrosGuardados.busqueda
     );
 
-    const [
-        estado,
-        setEstado,
-    ] = useState<
-        EstadoAbastecimiento | ""
-    >(
-        filtrosGuardados.estado
-    );
+
 
     const [
         tiposMaterial,
@@ -398,6 +395,17 @@ export function SurtidoMrpPage() {
         importandoMrp,
         setImportandoMrp,
     ] = useState(false);
+
+    const [
+        mostrarImportacionMrp,
+        setMostrarImportacionMrp,
+    ] = useState(false);
+
+
+    const [
+        archivoMrp,
+        setArchivoMrp,
+    ] = useState<File | null>(null);
 
     const [
         mensajeImportacionMrp,
@@ -504,11 +512,34 @@ export function SurtidoMrpPage() {
         setModalEscaneoAbierto,
     ] = useState(false);
 
-    // Importa el archivo MRP y actualiza
-    // automaticamente la semana disponible.
+    const abrirImportacionMrp = () => {
+        if (!puedeImportar) {
+            return;
+        }
+
+        setArchivoMrp(null);
+        setErrorImportacionMrp("");
+        setMensajeImportacionMrp("");
+        setMostrarImportacionMrp(true);
+    };
+
+    const cerrarImportacionMrp = () => {
+        if (importandoMrp) {
+            return;
+        }
+
+        setMostrarImportacionMrp(false);
+        setArchivoMrp(null);
+        setErrorImportacionMrp("");
+    };
+
+    // Importa el archivo semanal MRP
+    // seleccionado desde el modal.
     const manejarArchivoMrp = async (
-        archivo: File
+        event: FormEvent<HTMLFormElement>
     ) => {
+        event.preventDefault();
+
         if (!puedeImportar) {
             setErrorImportacionMrp(
                 "Solo Administrador o Supervisor puede importar el archivo."
@@ -517,35 +548,24 @@ export function SurtidoMrpPage() {
             return;
         }
 
+        if (!archivoMrp) {
+            setErrorImportacionMrp(
+                "Selecciona el archivo semanal MRP."
+            );
+
+            return;
+        }
+
         const extension =
-            archivo.name
+            archivoMrp.name
                 .split(".")
                 .pop()
                 ?.toLowerCase();
 
         if (extension !== "xlsx") {
             setErrorImportacionMrp(
-                "Selecciona un archivo Excel con extension .xlsx."
+                "Selecciona un archivo Excel con extensión .xlsx."
             );
-
-            if (inputArchivoMrpRef.current) {
-                inputArchivoMrpRef.current.value =
-                    "";
-            }
-
-            return;
-        }
-
-        const confirmar =
-            window.confirm(
-                `¿Importar el archivo ${archivo.name}?`
-            );
-
-        if (!confirmar) {
-            if (inputArchivoMrpRef.current) {
-                inputArchivoMrpRef.current.value =
-                    "";
-            }
 
             return;
         }
@@ -558,7 +578,7 @@ export function SurtidoMrpPage() {
 
             const resultado =
                 await importarArchivoMrp(
-                    archivo
+                    archivoMrp
                 );
 
             setMensajeImportacionMrp(
@@ -571,8 +591,6 @@ export function SurtidoMrpPage() {
                 )} rechazados.`
             );
 
-            // Conserva las fechas correspondientes
-            // a la importación PICS vigente.
             const fechasActualizadas =
                 await obtenerFechasSurtidoMrp();
 
@@ -580,6 +598,7 @@ export function SurtidoMrpPage() {
                 obtenerSemanaMasVigente(
                     fechasActualizadas
                 );
+
             setFechas(
                 fechasOrdenadas
             );
@@ -595,16 +614,16 @@ export function SurtidoMrpPage() {
                         return fechaActual;
                     }
 
-                    return fechasOrdenadas[0] ?? "";
+                    return (
+                        fechasOrdenadas[0] ?? ""
+                    );
                 }
             );
-            // Reinicia selecciones dependientes
-            // para cargar los datos nuevos.
+
             setProyecto("");
             setFamilia("");
             setFamilias([]);
             setBusqueda("");
-            setEstado("");
             setRecepcionPics("");
             setTiposMaterial([]);
             setPagina(1);
@@ -612,6 +631,11 @@ export function SurtidoMrpPage() {
             setMaterialPlanSeleccionado(null);
             setResultadoEscaneo(null);
             setErrorEscaneo("");
+
+            // Cierra y limpia el modal
+            // después de una importación exitosa.
+            setMostrarImportacionMrp(false);
+            setArchivoMrp(null);
         } catch (errorImportacion) {
             console.error(
                 "Error al importar MRP:",
@@ -626,11 +650,6 @@ export function SurtidoMrpPage() {
             );
         } finally {
             setImportandoMrp(false);
-
-            if (inputArchivoMrpRef.current) {
-                inputArchivoMrpRef.current.value =
-                    "";
-            }
         }
     };
 
@@ -857,7 +876,6 @@ export function SurtidoMrpPage() {
             proyecto,
             familia,
             busqueda,
-            estado,
             tiposMaterial,
             recepcionPics,
         };
@@ -873,7 +891,6 @@ export function SurtidoMrpPage() {
         proyecto,
         familia,
         busqueda,
-        estado,
         tiposMaterial,
         recepcionPics,
     ]);
@@ -1053,15 +1070,10 @@ export function SurtidoMrpPage() {
         // significa Todos los proyectos.
         if (
             !fecha ||
-            (
-                !proyecto &&
-                estado !== "NO_RECIBIDO"
-            )
+            !proyecto
         ) {
             setFamilias([]);
             setFamilia("");
-
-
             return;
         }
         const cargarFamilias =
@@ -1080,13 +1092,6 @@ export function SurtidoMrpPage() {
 
                     setFamilia(
                         (familiaActual) => {
-                            if (
-                                estado === "NO_RECIBIDO" &&
-                                !familiaActual
-                            ) {
-                                return "";
-                            }
-
                             if (
                                 familiaActual &&
                                 datos.includes(
@@ -1125,7 +1130,6 @@ export function SurtidoMrpPage() {
     }, [
         fecha,
         proyecto,
-        estado,
     ]);
 
     const [refreshKey, setRefreshKey] =
@@ -1278,7 +1282,6 @@ export function SurtidoMrpPage() {
         proyecto,
         familia,
         busqueda,
-        estado,
         tiposMaterial,
         recepcionPics,
 
@@ -1332,7 +1335,6 @@ export function SurtidoMrpPage() {
 
     const limpiarFiltros = () => {
         setBusqueda("");
-        setEstado("");
         setRecepcionPics("");
         setTiposMaterial([]);
 
@@ -2079,25 +2081,21 @@ export function SurtidoMrpPage() {
             }
         };
 
-
-
-
     return (
+
         <Layout>
+
             <div style={pageContainerStyle}>
                 <section style={cardStyle}>
+
+
                     <EncabezadoSurtidoMrp
                         onImportarPics={
                             abrirImportacionKits
                         }
-                        onImportarMrp={() => {
-                            if (!puedeImportar) {
-                                return;
-                            }
-
-                            inputArchivoMrpRef.current
-                                ?.click();
-                        }}
+                        onImportarMrp={
+                            abrirImportacionMrp
+                        }
                         puedeImportarPics={
                             puedeImportar
                         }
@@ -2108,24 +2106,7 @@ export function SurtidoMrpPage() {
                             importandoMrp
                         }
                     />
-                    {puedeImportar && (
-                        <input
-                            ref={inputArchivoMrpRef}
-                            type="file"
-                            accept=".xlsx"
-                            hidden
-                            onChange={(event) => {
-                                const archivo =
-                                    event.target.files?.[0];
 
-                                if (archivo) {
-                                    void manejarArchivoMrp(
-                                        archivo
-                                    );
-                                }
-                            }}
-                        />
-                    )}
 
                     {mensajeImportacionMrp && (
                         <div style={successStyle}>
@@ -2175,9 +2156,6 @@ export function SurtidoMrpPage() {
                             busqueda={
                                 busqueda
                             }
-                            estado={
-                                estado
-                            }
                             cargandoFechas={
                                 cargandoFechas
                             }
@@ -2191,15 +2169,12 @@ export function SurtidoMrpPage() {
                                 nuevaFecha
                             ) => {
                                 setFecha(nuevaFecha);
-
                                 setProyecto("");
                                 setFamilia("");
                                 setFamilias([]);
                                 setBusqueda("");
-                                setEstado("");
                                 setRecepcionPics("");
                                 setTiposMaterial([]);
-
                                 setKitNoRecibidoSeleccionado(
                                     null
                                 );
@@ -2245,19 +2220,7 @@ export function SurtidoMrpPage() {
                                 setMostrarTiposMaterial(false);
                                 setPagina(1);
                             }}
-                            onCambiarEstado={(
-                                nuevoEstado
-                            ) => {
-                                setEstado(
-                                    nuevoEstado
-                                );
 
-                                setBusqueda("");
-                                setTiposMaterial([]);
-                                setMostrarTiposMaterial(false);
-
-                                setPagina(1);
-                            }}
                         />
 
                         <SelectorTipoMaterial
@@ -2268,8 +2231,7 @@ export function SurtidoMrpPage() {
                                 mostrarTiposMaterial
                             }
                             deshabilitado={
-                                !familia &&
-                                estado !== "NO_RECIBIDO"
+                                !familia
                             }
                             contenedorRef={
                                 filtroTiposRef
@@ -2304,21 +2266,30 @@ export function SurtidoMrpPage() {
                             </button>
                         </div>
                     </div>
+                    <div style={filaResumenProgresoStyle}>
+                        <div style={resumenPrincipalStyle}>
+                            <ResumenSeleccionSurtido
+                                fecha={
+                                    fecha
+                                }
+                                proyecto={
+                                    proyecto
+                                }
+                                familia={
+                                    familia
+                                }
+                                totalMateriales={
+                                    materialesPlanDiario.length
+                                }
+                            />
+                        </div>
 
-                    <ResumenSeleccionSurtido
-                        fecha={
-                            fecha
-                        }
-                        proyecto={
-                            proyecto
-                        }
-                        familia={
-                            familia
-                        }
-                        totalMateriales={
-                            materialesPlanDiario.length
-                        }
-                    />
+                        <GraficaAvancePlan
+                            materiales={
+                                materialesPlanDiario
+                            }
+                        />
+                    </div>
                     <TablaPlanDiario
                         key={refreshKey}
                         materiales={
@@ -2403,7 +2374,7 @@ export function SurtidoMrpPage() {
                             procesandoEscaneo
                         }
                         puedeSolicitarOmision={
-                            !puedeGestionarOmisiones
+                            true
                         }
                         fechaSurtido={
                             fecha
@@ -2491,8 +2462,71 @@ export function SurtidoMrpPage() {
                         }
                     />
                 )}
+                {puedeImportar && (
+                    <ImportarMrpModal
+                        abierto={
+                            mostrarImportacionMrp
+                        }
+                        archivo={
+                            archivoMrp
+                        }
+                        importando={
+                            importandoMrp
+                        }
+                        error={
+                            errorImportacionMrp
+                        }
+                        onArchivoChange={(archivo) => {
+                            setArchivoMrp(
+                                archivo
+                            );
+
+                            setErrorImportacionMrp("");
+                            setMensajeImportacionMrp("");
+                        }}
+                        onCerrar={
+                            cerrarImportacionMrp
+                        }
+                        onImportar={
+                            manejarArchivoMrp
+                        }
+                    />
+                )}
+
+
             </div>
         </Layout>
     );
 }
 
+const filaResumenProgresoStyle = {
+    width: "100%",
+
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+
+    gap: "14px",
+    padding: "8px 16px",
+
+    marginTop: "14px",
+    marginBottom: "14px",
+
+    boxSizing: "border-box" as const,
+
+    border: "1px solid #dbeafe",
+    borderRadius: "10px",
+
+    background:
+        "linear-gradient(135deg, #eff6ff 0%, #f5f9ff 100%)",
+
+    boxShadow:
+        "0 2px 8px rgba(30, 64, 175, 0.05)",
+};
+const resumenPrincipalStyle = {
+    flex: "1 1 auto",
+    minWidth: 0,
+
+    display: "flex",
+    alignItems: "center",
+};

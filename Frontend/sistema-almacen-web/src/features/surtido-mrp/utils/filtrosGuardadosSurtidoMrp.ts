@@ -1,7 +1,3 @@
-import type {
-    EstadoAbastecimiento,
-} from "../../../services/surtidoMrpService";
-
 export const SURTIDO_MRP_FILTROS_KEY =
     "surtido_mrp_filtros";
 
@@ -10,7 +6,6 @@ export interface FiltrosGuardadosSurtidoMrp {
     proyecto: string;
     familia: string;
     busqueda: string;
-    estado: EstadoAbastecimiento | "";
     tiposMaterial: string[];
     recepcionPics: string;
 }
@@ -25,7 +20,6 @@ export function obtenerFiltrosGuardados():
         proyecto: "",
         familia: "",
         busqueda: "",
-        estado: "",
         tiposMaterial: [],
         recepcionPics: "",
     };
@@ -68,12 +62,6 @@ export function obtenerFiltrosGuardados():
                     ? filtros.busqueda
                     : "",
 
-            estado:
-                typeof filtros.estado === "string"
-                    ? filtros.estado as
-                        | EstadoAbastecimiento
-                        | ""
-                    : "",
 
             tiposMaterial:
                 Array.isArray(

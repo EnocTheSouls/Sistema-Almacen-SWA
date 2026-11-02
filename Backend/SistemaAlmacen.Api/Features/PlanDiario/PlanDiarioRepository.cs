@@ -138,7 +138,7 @@ public sealed class PlanDiarioRepository
                     0
                 ) AS consumido,
 
-                GREATEST(
+               GREATEST(
                     bd.plan_diario
                     -
                     COALESCE(
@@ -212,10 +212,10 @@ public sealed class PlanDiarioRepository
                 0
             ) AS en_linea,
 
-            COALESCE(
-                inventario_linea_actual.cantidad_disponible,
-                0
-            ) AS material_en_linea,
+                COALESCE(
+                    inventario_linea_actual.cantidad_disponible,
+                    0
+                ) AS material_en_linea,
 
                 f.nombre AS familia,
 
@@ -383,7 +383,11 @@ public sealed class PlanDiarioRepository
                     )
                 )
               AND bd.plan_diario > 0
-
+                AND UPPER(
+                    TRIM(
+                        m.numero_parte_material
+                    )
+                ) <> '44237868'
               AND NOT (
                   bd.numero_fila >= 9000
 
@@ -949,6 +953,11 @@ public sealed class PlanDiarioRepository
             )
 
             AND bd.plan_diario > 0
+            AND UPPER(
+                TRIM(
+                    m.numero_parte_material
+                )
+            ) <> '44237868'
 
             AND NOT (
                 bd.numero_fila >= 9000
@@ -1162,16 +1171,14 @@ WHERE id_material =
                 consumido,
                 0
             );
-        if (consumido > 0)
+        if (pendiente <= 0)
         {
             return new ResultadoEscaneoDto
             {
-                Exitoso = true,
+                Exitoso = false,
 
                 Mensaje =
-                    $"El material ya fue escaneado. " +
-                    $"Surtido: {consumido:N0} | " +
-                    $"Pendiente: {pendiente:N0}",
+                    "El plan diario de este material ya está completo.",
 
                 IdMaterialKit =
                     kit.IdMaterialKit,
@@ -1195,7 +1202,7 @@ WHERE id_material =
                     consumido,
 
                 Pendiente =
-                    pendiente
+                    0
             };
         }
 
@@ -1448,8 +1455,7 @@ WHERE id_material =
             );
         }
 
-        var puedeOmitirOrden =
-    false;
+        var puedeOmitirOrden = false;
 
         if (request.ModoPrueba)
         {
@@ -1610,51 +1616,57 @@ WHERE id_material =
                 )
 
                 AND bd.plan_diario > 0
-
-                AND GREATEST(
-                    bd.plan_diario
-                    -
-                    COALESCE(
-                        consumos.consumido,
-                        0
-                    )
-                    -
-                    COALESCE(
-                        inventario_linea_actual.cantidad_disponible,
-                        0
-                    ),
-                    0
-                ) > 0
-
-                AND incidencia.id_incidencia
-                    IS NULL
-                    
-                    AND NOT EXISTS (
-                    SELECT 1
-                    FROM plan_diario_posposiciones
-                        AS posposicion
-
-                    WHERE posposicion.fecha_surtido =
-                        @fechaSurtido
-
-                    AND posposicion.id_bom_detalle =
-                        bd.id_detalle
-
-                    AND posposicion.estado =
-                        'AUTORIZADA'
-                )
-                AND NOT (
-                    bd.numero_fila >= 9000
-
                     AND UPPER(
                         TRIM(
-                            COALESCE(
-                                bd.localizacion_bom,
-                                ''
-                            )
+                            m.numero_parte_material
                         )
-                    ) = 'CONVEYER'
-                )
+                    ) <> '44237868'
+
+                    AND GREATEST(
+                        bd.plan_diario
+                        -
+                        COALESCE(
+                            consumos.consumido,
+                            0
+                        ),
+                        0
+                    ) > 0
+
+                    AND incidencia.id_incidencia
+                        IS NULL
+
+                    AND NOT EXISTS (
+                        SELECT 1
+
+                        FROM plan_diario_posposiciones
+                            AS posposicion
+
+                        WHERE posposicion.fecha_surtido =
+                            @fechaSurtido
+
+                        AND posposicion.id_bom_detalle =
+                            bd.id_detalle
+
+                        AND UPPER(
+                            TRIM(
+                                posposicion.estado
+                            )
+                        ) = 'AUTORIZADA'
+                    )
+
+                    AND NOT (
+                        bd.numero_fila >= 9000
+
+                        AND UPPER(
+                            TRIM(
+                                COALESCE(
+                                    bd.localizacion_bom,
+                                    ''
+                                )
+                            )
+                        ) = 'CONVEYER'
+                    )
+
 
                 ORDER BY
                     UPPER(
@@ -1879,12 +1891,16 @@ WHERE id_material =
                     p.id_proyecto,
                     f.id_familia
 
+                
                 FROM bom_detalle AS bd
+
+                INNER JOIN materiales AS m
+                    ON m.id_material =
+                    bd.id_material
 
                 INNER JOIN bom AS b
                     ON b.id_bom =
-                       bd.id_bom
-
+                    bd.id_bom
                 INNER JOIN arneses AS a
                     ON a.id_arnes =
                        b.id_arnes
@@ -1918,6 +1934,11 @@ WHERE id_material =
                 )
 
                   AND bd.plan_diario > 0
+                  AND UPPER(
+                        TRIM(
+                            m.numero_parte_material
+                        )
+                    ) <> '44237868'
 
                   AND NOT (
                       bd.numero_fila >= 9000
@@ -2061,19 +2082,19 @@ WHERE id_material =
                     transaction;
 
                 lineaCommand.CommandText = """
-    SELECT
-        COALESCE(
-            cantidad_disponible,
-            0
-        )
-    FROM inventario_linea
-    WHERE id_proyecto =
-          @idProyecto
-      AND id_familia =
-          @idFamilia
-      AND id_material =
-          @idMaterial;
-    """;
+                    SELECT
+                        COALESCE(
+                            cantidad_disponible,
+                            0
+                        )
+                    FROM inventario_linea
+                    WHERE id_proyecto =
+                        @idProyecto
+                    AND id_familia =
+                        @idFamilia
+                    AND id_material =
+                        @idMaterial;
+                    """;
 
                 lineaCommand.Parameters.AddWithValue(
                     "@idProyecto",
@@ -2103,15 +2124,14 @@ WHERE id_material =
                         );
             }
 
-            var pendientePlan =
-                Math.Max(
-                    planDiario
-                    -
-                    consumidoPlan,
-                    0
-                );
+            var pendienteAntesDeLinea =
+    Math.Max(
+        planDiario -
+        consumidoPlan,
+        0
+    );
 
-            if (pendientePlan <= 0)
+            if (pendienteAntesDeLinea <= 0)
             {
                 await transaction.RollbackAsync();
 
@@ -2119,6 +2139,18 @@ WHERE id_material =
                     "El plan diario de este material ya está completo."
                 );
             }
+
+            // Por ahora se inicializan en cero.
+            // El inventario de línea se aplicará físicamente
+            // después de obtener el requerimiento MRP.
+            var cantidadAplicadaLinea =
+                0m;
+
+            var saldoLineaDespuesAplicacion =
+                inventarioLinea;
+
+            var pendientePlan =
+                pendienteAntesDeLinea;
 
             long idRequerimiento;
             string? numeroRequisicion;
@@ -2253,6 +2285,422 @@ WHERE id_material =
                     reader.GetDecimal(
                         "pendiente_mrp"
                     );
+            }
+
+            // Aplica primero el material que ya existe
+            // físicamente en línea contra el pendiente.
+            if (
+                inventarioLinea > 0 &&
+                pendientePlan > 0
+            )
+            {
+                long idInventarioLinea;
+                decimal saldoAnteriorLinea;
+
+                await using (
+                    var consultarLineaCommand =
+                        connection.CreateCommand()
+                )
+                {
+                    consultarLineaCommand.Transaction =
+                        transaction;
+
+                    consultarLineaCommand.CommandText = """
+        SELECT
+            id_inventario_linea,
+            cantidad_disponible
+
+        FROM inventario_linea
+
+        WHERE id_proyecto =
+              @idProyecto
+
+          AND id_familia =
+              @idFamilia
+
+          AND id_material =
+              @idMaterial
+
+        LIMIT 1
+
+        FOR UPDATE;
+        """;
+
+                    consultarLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idProyecto",
+                            idProyecto
+                        );
+
+                    consultarLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idFamilia",
+                            idFamilia
+                        );
+
+                    consultarLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idMaterial",
+                            idMaterialPlan
+                        );
+
+                    await using var reader =
+                        await consultarLineaCommand
+                            .ExecuteReaderAsync();
+
+                    if (!await reader.ReadAsync())
+                    {
+                        throw new InvalidOperationException(
+                            "No se pudo obtener el inventario en línea."
+                        );
+                    }
+
+                    idInventarioLinea =
+                        reader.GetInt64(
+                            "id_inventario_linea"
+                        );
+
+                    saldoAnteriorLinea =
+                        reader.GetDecimal(
+                            "cantidad_disponible"
+                        );
+                }
+
+                cantidadAplicadaLinea =
+                    Math.Min(
+                        saldoAnteriorLinea,
+                        pendientePlan
+                    );
+
+                saldoLineaDespuesAplicacion =
+                    Math.Max(
+                        saldoAnteriorLinea -
+                        cantidadAplicadaLinea,
+                        0
+                    );
+
+                pendientePlan =
+                    Math.Max(
+                        pendientePlan -
+                        cantidadAplicadaLinea,
+                        0
+                    );
+
+                // Descuenta el material aplicado
+                // del saldo físico de línea.
+                await using (
+                    var actualizarLineaCommand =
+                        connection.CreateCommand()
+                )
+                {
+                    actualizarLineaCommand.Transaction =
+                        transaction;
+
+                    actualizarLineaCommand.CommandText = """
+        UPDATE inventario_linea
+
+        SET
+            cantidad_disponible =
+                @saldoNuevo,
+
+            fecha_actualizacion =
+                CURRENT_TIMESTAMP
+
+        WHERE id_inventario_linea =
+              @idInventarioLinea
+
+          AND cantidad_disponible =
+              @saldoAnterior;
+        """;
+
+                    actualizarLineaCommand.Parameters
+                        .AddWithValue(
+                            "@saldoNuevo",
+                            saldoLineaDespuesAplicacion
+                        );
+
+                    actualizarLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idInventarioLinea",
+                            idInventarioLinea
+                        );
+
+                    actualizarLineaCommand.Parameters
+                        .AddWithValue(
+                            "@saldoAnterior",
+                            saldoAnteriorLinea
+                        );
+
+                    var filasActualizadas =
+                        await actualizarLineaCommand
+                            .ExecuteNonQueryAsync();
+
+                    if (filasActualizadas != 1)
+                    {
+                        throw new InvalidOperationException(
+                            "El saldo en línea cambió durante la aplicación."
+                        );
+                    }
+                }
+
+                // Registra la cantidad de línea aplicada
+                // como consumo real del plan diario.
+                await using (
+                    var consumoLineaCommand =
+                        connection.CreateCommand()
+                )
+                {
+                    consumoLineaCommand.Transaction =
+                        transaction;
+
+                    consumoLineaCommand.CommandText = """
+        INSERT INTO plan_diario_consumos (
+            fecha_surtido,
+            id_proyecto,
+            id_familia,
+            id_material,
+            id_bom_detalle,
+            id_material_kit,
+            id_requerimiento,
+            serial_kit,
+            cantidad_consumida,
+            cantidad_entregada,
+            cantidad_excedente_linea,
+            cantidad_aplicada_linea,
+            numero_req,
+            fecha_orden,
+            id_usuario
+        )
+        VALUES (
+            @fechaSurtido,
+            @idProyecto,
+            @idFamilia,
+            @idMaterial,
+            @idBomDetalle,
+            NULL,
+            @idRequerimiento,
+            @serialReferencia,
+            @cantidadConsumida,
+            0,
+            0,
+            @cantidadAplicadaLinea,
+            @numeroReq,
+            @fechaOrden,
+            @idUsuario
+        );
+        """;
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@fechaSurtido",
+                            request.FechaSurtido.Date
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idProyecto",
+                            idProyecto
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idFamilia",
+                            idFamilia
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idMaterial",
+                            idMaterialPlan
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idBomDetalle",
+                            request.IdBomDetalle
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idRequerimiento",
+                            idRequerimiento
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@serialReferencia",
+                            $"LINEA-{request.IdBomDetalle}-{DateTime.UtcNow:yyyyMMddHHmmssfff}"
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@cantidadConsumida",
+                            cantidadAplicadaLinea
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@cantidadAplicadaLinea",
+                            cantidadAplicadaLinea
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@numeroReq",
+                            string.IsNullOrWhiteSpace(
+                                numeroRequisicion
+                            )
+                                ? DBNull.Value
+                                : numeroRequisicion
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@fechaOrden",
+                            fechaDue.Date
+                        );
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idUsuario",
+                            request.IdUsuario
+                        );
+
+                    await consumoLineaCommand
+                        .ExecuteNonQueryAsync();
+                }
+
+                // Guarda la trazabilidad de la salida
+                // del inventario de línea.
+                await using (
+                    var movimientoLineaCommand =
+                        connection.CreateCommand()
+                )
+                {
+                    movimientoLineaCommand.Transaction =
+                        transaction;
+
+                    movimientoLineaCommand.CommandText = """
+        INSERT INTO inventario_linea_movimientos (
+            id_inventario_linea,
+            fecha_operacion,
+            id_bom_detalle,
+            id_material_kit,
+            tipo_movimiento,
+            cantidad,
+            saldo_anterior,
+            saldo_nuevo,
+            observaciones,
+            id_usuario
+        )
+        VALUES (
+            @idInventarioLinea,
+            @fechaOperacion,
+            @idBomDetalle,
+            NULL,
+            'APLICACION_PLAN',
+            @cantidad,
+            @saldoAnterior,
+            @saldoNuevo,
+            @observaciones,
+            @idUsuario
+        );
+        """;
+
+                    movimientoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idInventarioLinea",
+                            idInventarioLinea
+                        );
+
+                    movimientoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@fechaOperacion",
+                            request.FechaSurtido.Date
+                        );
+
+                    movimientoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idBomDetalle",
+                            request.IdBomDetalle
+                        );
+
+                    movimientoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@cantidad",
+                            cantidadAplicadaLinea
+                        );
+
+                    movimientoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@saldoAnterior",
+                            saldoAnteriorLinea
+                        );
+
+                    movimientoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@saldoNuevo",
+                            saldoLineaDespuesAplicacion
+                        );
+
+                    movimientoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@observaciones",
+                            "Excedente en línea aplicado al pendiente del plan diario."
+                        );
+
+                    movimientoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@idUsuario",
+                            request.IdUsuario
+                        );
+
+                    await movimientoLineaCommand
+                        .ExecuteNonQueryAsync();
+                }
+            }
+
+            if (pendientePlan <= 0)
+            {
+                await transaction.CommitAsync();
+
+                return new ResultadoEscaneoDto
+                {
+                    Exitoso = true,
+
+                    Mensaje =
+                        $"Plan cubierto con material en línea. " +
+                        $"Aplicado: {cantidadAplicadaLinea:N0} | " +
+                        $"Restante en línea: {saldoLineaDespuesAplicacion:N0}.",
+
+                    IdMaterial =
+                        idMaterialPlan,
+
+                    NumeroParte =
+                        numeroParte,
+
+                    SerialKit =
+                        serialKitRegistrado,
+
+                    CantidadDisponible =
+                        cantidadDisponible,
+
+                    CantidadConsumida =
+                        cantidadAplicadaLinea,
+
+                    PlanDiario =
+                        planDiario,
+
+                    Consumido =
+                        consumidoPlan +
+                        cantidadAplicadaLinea,
+
+                    Pendiente =
+                        0,
+
+                    EnLinea =
+                        saldoLineaDespuesAplicacion
+                };
             }
 
             // La caja completa sale físicamente
@@ -2804,6 +3252,7 @@ WHERE id_material =
 
             var nuevoConsumido =
                 consumidoPlan +
+                cantidadAplicadaLinea +
                 cantidadConsumir;
 
             var nuevoPendiente =
@@ -2819,10 +3268,8 @@ WHERE id_material =
             {
                 Exitoso = true,
 
-                Mensaje = cantidadExcedenteLinea > 0
-                ? $"Plan: {pendientePlan:N0} | Plan restante: {nuevoPendiente:N0} | Surtido: {cantidadEntregada:N0} | Restante en línea: {cantidadExcedenteLinea:N0}."
-                : $"Plan: {pendientePlan:N0} | Plan restante: {nuevoPendiente:N0} | Surtido: {cantidadEntregada:N0}",
-
+                Mensaje = $"Plan: {planDiario:N0} | " + $"Aplicado desde línea: {cantidadAplicadaLinea:N0} | " + $"Surtido desde PICS: {cantidadConsumir:N0} | " +
+                $"Plan restante: {nuevoPendiente:N0} | " + $"Restante en línea: {saldoFinalLinea:N0}.",
 
                 IdMaterialKit = idMaterialKit,
 
@@ -2840,7 +3287,7 @@ WHERE id_material =
 
                 CantidadDisponible = cantidadDisponible,
 
-                CantidadConsumida = cantidadConsumir,
+                CantidadConsumida = cantidadAplicadaLinea + cantidadConsumir,
 
                 CantidadRestanteKit = cantidadRestanteKit,
 
@@ -3486,14 +3933,6 @@ WHERE id_material =
                         'SIN_KIT_PICS',
                         'SERIAL_ALTERNATIVO'
                     )
-                   AND incidencia.fecha_surtido =
-                       @fechaSurtido
-
-                   AND incidencia.tipo_incidencia IN (
-                       'SIN_KIT_PICS',
-                       'SERIAL_ALTERNATIVO'
-                   )
-
                 WHERE UPPER(
                           TRIM(p.nombre)
                       ) = @proyecto
@@ -3512,17 +3951,17 @@ WHERE id_material =
                   )
 
                   AND bd.plan_diario > 0
+                  AND UPPER(
+                        TRIM(
+                            m.numero_parte_material
+                        )
+                    ) <> '44237868'
 
                  AND GREATEST(
                     bd.plan_diario
                     -
                     COALESCE(
                         consumos.consumido,
-                        0
-                    )
-                    -
-                    COALESCE(
-                        inventario_linea_actual.cantidad_disponible,
                         0
                     ),
                     0
@@ -3730,12 +4169,17 @@ WHERE id_material =
                   )
 
                   AND bd.plan_diario > 0
+                    AND UPPER(
+                        TRIM(
+                            m.numero_parte_material
+                        )
+                    ) <> '44237868'
 
-                  AND UPPER(
-                      TRIM(
-                          mc.tipo_control
-                      )
-                  ) = 'ROLLO'
+                    AND UPPER(
+                        TRIM(
+                            mc.tipo_control
+                        )
+                    ) = 'ROLLO'
 
                 LIMIT 1
                 FOR UPDATE;
@@ -4202,63 +4646,80 @@ WHERE id_material =
                     transaction;
 
                 planCommand.CommandText = """
-                SELECT
-                    p.id_proyecto,
-                    f.id_familia,
-                    bd.id_material,
+                    SELECT
+                        bd.id_material,
+                        bd.plan_diario,
+                        p.id_proyecto,
+                        f.id_familia
 
-                    UPPER(
+                    FROM bom_detalle AS bd
+
+                    INNER JOIN materiales AS m
+                        ON m.id_material =
+                        bd.id_material
+
+                    INNER JOIN bom AS b
+                        ON b.id_bom =
+                        bd.id_bom
+
+                    INNER JOIN arneses AS a
+                        ON a.id_arnes =
+                        b.id_arnes
+
+                    INNER JOIN familias AS f
+                        ON f.id_familia =
+                        a.id_familia
+
+                    INNER JOIN proyectos AS p
+                        ON p.id_proyecto =
+                        f.id_proyecto
+
+                    WHERE bd.id_detalle =
+                        @idBomDetalle
+
+                    AND UPPER(
+                        TRIM(p.nombre)
+                    ) = @proyecto
+
+                    AND (
+                        UPPER(
+                            TRIM(f.nombre)
+                        ) = @familia
+
+                        OR UPPER(
+                            TRIM(f.nombre)
+                        ) LIKE CONCAT(
+                            @familia,
+                            ' %'
+                        )
+                    )
+
+                    AND bd.plan_diario > 0
+
+                    AND UPPER(
                         TRIM(
                             m.numero_parte_material
                         )
-                    ) AS numero_parte
+                    ) <> '44237868'
 
-                FROM bom_detalle AS bd
+                    AND NOT (
+                        bd.numero_fila >= 9000
 
-                INNER JOIN materiales AS m
-                    ON m.id_material =
-                       bd.id_material
+                        AND UPPER(
+                            TRIM(
+                                COALESCE(
+                                    bd.localizacion_bom,
+                                    ''
+                                )
+                            )
+                        ) = 'CONVEYER'
+                    )
 
-                INNER JOIN bom AS b
-                    ON b.id_bom =
-                       bd.id_bom
+                    LIMIT 1
 
-                INNER JOIN arneses AS a
-                    ON a.id_arnes =
-                       b.id_arnes
+                    FOR UPDATE;
+                    """;
 
-                INNER JOIN familias AS f
-                    ON f.id_familia =
-                       a.id_familia
-
-                INNER JOIN proyectos AS p
-                    ON p.id_proyecto =
-                       f.id_proyecto
-
-                WHERE bd.id_detalle =
-                      @idBomDetalle
-
-                  AND UPPER(
-                      TRIM(p.nombre)
-                  ) = @proyecto
-
-                  AND (
-                      UPPER(
-                          TRIM(f.nombre)
-                      ) = @familia
-
-                      OR UPPER(
-                          TRIM(f.nombre)
-                      ) LIKE CONCAT(
-                          @familia,
-                          ' %'
-                      )
-                  )
-
-                  AND bd.plan_diario > 0
-
-                LIMIT 1;
-                """;
 
                 planCommand.Parameters.AddWithValue(
                     "@idBomDetalle",
@@ -4650,6 +5111,12 @@ WHERE id_material =
 
                   AND bd.plan_diario > 0
 
+                  AND UPPER(
+                    TRIM(
+                        m.numero_parte_material
+                    )
+                ) <> '44237868'
+
                 LIMIT 1
 
                 FOR UPDATE;
@@ -4914,22 +5381,42 @@ WHERE id_material =
             connection.CreateCommand();
 
         command.CommandText = """
-        SELECT
-            serial_kit,
-            cantidad_consumida,
-            fecha_surtido
-        FROM plan_diario_consumos
-        WHERE id_bom_detalle =
-              @idBomDetalle
-          AND fecha_surtido >=
-              @fechaInicio
-          AND fecha_surtido <
-              @fechaFin
-        ORDER BY
-            fecha_surtido DESC,
-            id_consumo DESC;
-        """;
+            SELECT
+                serial_kit,
 
+                cantidad_consumida,
+
+                COALESCE(
+                    cantidad_entregada,
+                    0
+                ) AS cantidad_entregada,
+
+                COALESCE(
+                    cantidad_excedente_linea,
+                    0
+                ) AS cantidad_excedente_linea,
+
+                COALESCE(
+                    cantidad_aplicada_linea,
+                    0
+                ) AS cantidad_aplicada_linea,
+
+                fecha_surtido
+
+            FROM plan_diario_consumos
+
+            WHERE id_bom_detalle =
+                @idBomDetalle
+
+            AND fecha_surtido >=
+                @fechaInicio
+
+            AND fecha_surtido <
+                @fechaFin
+
+            ORDER BY
+                id_consumo DESC;
+            """;
         command.Parameters.AddWithValue(
             "@idBomDetalle",
             idBomDetalle
@@ -4961,6 +5448,21 @@ WHERE id_material =
                     CantidadConsumida =
                         reader.GetDecimal(
                             "cantidad_consumida"
+                        ),
+
+                    CantidadEntregada =
+                        reader.GetDecimal(
+                            "cantidad_entregada"
+                        ),
+
+                    CantidadExcedenteLinea =
+                        reader.GetDecimal(
+                            "cantidad_excedente_linea"
+                        ),
+
+                    CantidadAplicadaLinea =
+                        reader.GetDecimal(
+                            "cantidad_aplicada_linea"
                         ),
 
                     FechaSurtido =

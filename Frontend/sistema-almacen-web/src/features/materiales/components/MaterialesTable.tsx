@@ -127,7 +127,7 @@ export function MaterialesTable({
                   >
                     <div style={actionsHeaderStyle}>
                       <span>
-                        Acciones
+                        
                       </span>
 
                       <button

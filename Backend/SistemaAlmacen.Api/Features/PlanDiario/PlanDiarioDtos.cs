@@ -317,7 +317,7 @@ public sealed class MaterialPlanDiarioDto
     public string? PrioridadPosposicion { get; set; }
     public bool Pospuesto { get; set; }
     public bool PosposicionPendiente { get; set; }
- 
+
     public List<SerialSurtidoDto> SerialesSurtidos { get; set; } = [];
 
     public DateTime? FechaAutorizacion { get; set; }
@@ -535,7 +535,29 @@ public sealed class SerialSurtidoDto
         set;
     } = string.Empty;
 
+    // Cantidad aplicada al plan diario.
     public decimal CantidadConsumida
+    {
+        get;
+        set;
+    }
+
+    // Cantidad física contenida en la caja entregada.
+    public decimal CantidadEntregada
+    {
+        get;
+        set;
+    }
+
+    // Cantidad sobrante que quedó disponible en línea.
+    public decimal CantidadExcedenteLinea
+    {
+        get;
+        set;
+    }
+
+    // Cantidad tomada desde inventario de línea.
+    public decimal CantidadAplicadaLinea
     {
         get;
         set;
@@ -547,3 +569,105 @@ public sealed class SerialSurtidoDto
         set;
     }
 }
+
+public sealed class Programacion5MfDto
+{
+    public DateTime FechaSurtido
+    {
+        get;
+        set;
+    }
+
+    public string Proyecto
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    public string SetNombre
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    public int IdArnes
+    {
+        get;
+        set;
+    }
+
+    public int IdBom
+    {
+        get;
+        set;
+    }
+
+    public string NumeroArnes
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    public string NivelDiseno
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    public DateTime FechaInicioVigencia
+    {
+        get;
+        set;
+    }
+
+    public DateTime? FechaFinVigencia
+    {
+        get;
+        set;
+    }
+
+    public decimal PlanSemanal
+    {
+        get;
+        set;
+    }
+
+    public decimal PlanDiario
+    {
+        get;
+        set;
+    }
+
+    public int DiasLaborables
+    {
+        get;
+        set;
+    }
+
+    public bool Valida
+    {
+        get;
+        set;
+    }
+
+    public string Mensaje
+    {
+        get;
+        set;
+    } = string.Empty;
+}
+
+public sealed class PlanDiarioProgramadoDto
+{
+    public Programacion5MfDto Programacion
+    {
+        get;
+        set;
+    } = new();
+
+    public List<MaterialPlanDiarioDto> Materiales
+    {
+        get;
+        set;
+    } = [];
+} 

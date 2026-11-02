@@ -102,7 +102,7 @@ export function ImportarPicsModal({
                             id="importarPicsTitulo"
                             style={modalTitleStyle}
                         >
-                            Importar PICS
+                            Importar Material PICS
                         </h2>
 
                         <p style={modalDescriptionStyle}>

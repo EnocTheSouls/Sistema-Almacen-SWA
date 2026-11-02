@@ -244,7 +244,7 @@ export function TablaPlanDiario({
                             </th>
 
                             <th style={numeroEncabezadoStyle}>
-                                Excedente
+                                Sobrante en linea
                             </th>
 
                             <th style={centroEncabezadoStyle}>
@@ -257,7 +257,7 @@ export function TablaPlanDiario({
                                     width: "250px",
                                 }}
                             >
-                                Acciones
+                                
                             </th>
                         </tr>
                     </thead>

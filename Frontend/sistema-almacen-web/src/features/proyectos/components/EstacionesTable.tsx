@@ -70,7 +70,6 @@ export function EstacionesTable({
             </th>
 
             <th className="proyectos-actions-header">
-              Acciones
             </th>
           </tr>
         </thead>

@@ -213,7 +213,12 @@ export async function obtenerFechasDisponibles() {
 
 export type SerialSurtido = {
     serialKit: string;
+
     cantidadConsumida: number;
+    cantidadEntregada: number;
+    cantidadExcedenteLinea: number;
+    cantidadAplicadaLinea: number;
+
     fechaSurtido: string;
 };
 
@@ -223,10 +228,9 @@ export async function obtenerSerialesSurtidos(
 ): Promise<SerialSurtido[]> {
     const response =
         await apiClient.get<SerialSurtido[]>(
-            "/plan-diario/seriales-surtidos",
+            `/plan-diario/${idBomDetalle}/seriales`,
             {
                 params: {
-                    idBomDetalle,
                     fechaSurtido,
                 },
             }

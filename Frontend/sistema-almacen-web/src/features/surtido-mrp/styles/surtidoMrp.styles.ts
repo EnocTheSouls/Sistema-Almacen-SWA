@@ -116,25 +116,36 @@ export const secondaryButtonStyle = {
 };
 
 export const selectionStyle = {
+    flex: "1 1 auto",
+
     display: "flex",
+    alignItems: "center",
     flexWrap: "wrap" as const,
-    gap: "18px",
-    marginBottom: "16px",
-    padding: "12px 15px",
-    borderRadius: "9px",
-    background: "#eff6ff",
+
+    gap: "26px",
+
+    margin: 0,
+    padding: "6px 8px",
+
+    boxSizing: "border-box" as const,
+
+    border: "none",
+    borderRadius: 0,
+    background: "transparent",
+
     color: "#1e3a8a",
 };
-
 export const selectionLabelStyle = {
     display: "block",
-    marginBottom: "3px",
+    marginBottom: "5px",
+
     color: "#64748b",
-    fontSize: "12px",
+    fontSize: "11px",
     fontWeight: "800",
+
+    letterSpacing: "0.04em",
     textTransform: "uppercase" as const,
 };
-
 
 export const resultsHeaderStyle = {
     display: "flex",

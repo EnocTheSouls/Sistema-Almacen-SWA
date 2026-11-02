@@ -335,13 +335,5 @@ VALUES
 ('Completada', 'Todos los materiales fueron surtidos', 'Verde', TRUE),
 ('Cancelada', 'Solicitud cancelada', 'Gris', TRUE);
 
-
-
---------------------------------------------------------------------------------------------
-
-
-CREATE UNIQUE INDEX uq_posposicion_abierta
-ON almacen_db.plan_diario_posposiciones (
-    fecha_surtido,
-    posposicion_abierta
-);
+DELETE FROM inventario_linea_movimientos;
+SELECT ROW_COUNT() AS eliminados;

@@ -186,23 +186,17 @@ public static class MrpEndpoints
                         );
                     }
 
-                    var requerimientos =
-                        new List<
-                            RequerimientoMrpImportacion
-                        >();
+                    var requerimientos = new List<RequerimientoMrpImportacion>();
 
-                    var errores =
-                        new List<string>();
+                    var errores = new List<string>();
 
-                    var fechaMinima =
-                        (DateTime?)null;
+                    var registrosPorFecha = new Dictionary<DateTime, int>();
 
-                    var fechaMaxima =
-                        (DateTime?)null;
+                    var fechaMinima = (DateTime?)null;
 
-                    var primeraFilaDatos =
-                        filaEncabezados.RowNumber() +
-                        1;
+                    var fechaMaxima = (DateTime?)null;
+
+                    var primeraFilaDatos = filaEncabezados.RowNumber() + 1;
 
                     var ultimaFila =
                         worksheet.LastRowUsed()
@@ -298,6 +292,8 @@ public static class MrpEndpoints
                             continue;
                         }
 
+
+
                         if (
                             !IntentarObtenerDecimal(
                                 fila,
@@ -383,7 +379,29 @@ public static class MrpEndpoints
                                 BolsasNecesarias =
                                     bolsasNecesarias
                             }
+
+
                         );
+
+                        var fechaNormalizada = fechaEta.Date;
+
+                        if (
+                            registrosPorFecha.TryGetValue(
+                                fechaNormalizada,
+                                out var totalFecha
+                            )
+                        )
+                        {
+                            registrosPorFecha[
+                                fechaNormalizada
+                            ] = totalFecha + 1;
+                        }
+                        else
+                        {
+                            registrosPorFecha[
+                                fechaNormalizada
+                            ] = 1;
+                        }
 
                         if (
                             !fechaMinima.HasValue ||
@@ -403,6 +421,89 @@ public static class MrpEndpoints
                         {
                             fechaMaxima =
                                 fechaEta.Date;
+                        }
+                    }
+
+                    var fechasDetectadas =
+    registrosPorFecha
+        .OrderBy(
+            registro =>
+                registro.Key
+        )
+        .Select(
+            registro => new
+            {
+                fecha =
+                    registro.Key,
+
+                dia =
+                    registro.Key.ToString(
+                        "dddd",
+                        CultureInfo.GetCultureInfo(
+                            "es-MX"
+                        )
+                    ),
+
+                registros =
+                    registro.Value
+            }
+        )
+        .ToList();
+
+                    Console.WriteLine(
+                        "===== FECHAS DETECTADAS EN MRP ====="
+                    );
+
+                    foreach (
+                        var fechaDetectada
+                        in fechasDetectadas
+                    )
+                    {
+                        Console.WriteLine(
+                            $"{fechaDetectada.fecha:yyyy-MM-dd} | " +
+                            $"{fechaDetectada.dia} | " +
+                            $"{fechaDetectada.registros} registros"
+                        );
+                    }
+
+                    string? advertenciaPeriodo =
+    null;
+
+                    if (
+                        fechaMinima.HasValue &&
+                        fechaMaxima.HasValue
+                    )
+                    {
+                        var diferenciaLunes =
+                        (
+                            7 +
+                            (
+                                (int)fechaMinima.Value.DayOfWeek -
+                                (int)DayOfWeek.Monday
+                            )
+                        ) % 7;
+
+                        var fechaInicioSemana =
+                            fechaMinima.Value.Date.AddDays(
+                                -diferenciaLunes
+                            );
+
+
+                        var viernesEsperado =
+                            fechaInicioSemana.AddDays(4);
+
+                        var contieneViernes =
+                            registrosPorFecha.ContainsKey(
+                                viernesEsperado
+                            );
+
+                        if (!contieneViernes)
+                        {
+                            advertenciaPeriodo =
+                                $"El archivo no contiene registros para el viernes " +
+                                $"{viernesEsperado:dd/MM/yyyy}. " +
+                                $"La última fecha detectada fue " +
+                                $"{fechaMaxima.Value:dd/MM/yyyy}.";
                         }
                     }
 
@@ -443,8 +544,11 @@ public static class MrpEndpoints
                     return Results.Ok(
                         new
                         {
-                            mensaje =
-                                "El archivo semanal MRP se importó correctamente.",
+                            mensaje = "El archivo semanal MRP se importó correctamente.",
+
+                            advertencia = advertenciaPeriodo,
+
+                            fechasDetectadas,
 
                             idImportacion,
 

@@ -32,14 +32,7 @@ export function SolicitudesTable({
 
   const solicitudesPorPagina = 10;
 
-  const totalPaginas = Math.max(
-    1,
-    Math.ceil(
-      solicitudes.length /
-      solicitudesPorPagina
-    )
-  );
-
+  
   const indiceInicial =
     (paginaActual - 1) *
     solicitudesPorPagina;

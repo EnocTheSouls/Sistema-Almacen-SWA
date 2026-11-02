@@ -95,6 +95,16 @@ export function ModalEscaneoPlanDiario({
         setSeriales,
     ] = useState<SerialSurtido[]>([]);
 
+    const [
+        cargandoSeriales,
+        setCargandoSeriales,
+    ] = useState(false);
+
+    const [
+        errorSeriales,
+        setErrorSeriales,
+    ] = useState("");
+
     const inputRef =
         useRef<HTMLInputElement | null>(
             null
@@ -148,7 +158,8 @@ export function ModalEscaneoPlanDiario({
         // necesita volver a consultarse.
         if (
             material.esTape ||
-            material.sinKitPics
+            material.sinKitPics ||
+            material.pendiente <= 0
         ) {
             setSerial("");
             setDisponibilidad(null);
@@ -244,27 +255,70 @@ export function ModalEscaneoPlanDiario({
             !fechaSurtido
         ) {
             setSeriales([]);
+            setErrorSeriales("");
+            setCargandoSeriales(false);
+
             return;
         }
+
+        let cancelado = false;
 
         const cargarSeriales =
             async () => {
                 try {
+                    setCargandoSeriales(true);
+                    setErrorSeriales("");
+
                     const datos =
                         await obtenerSerialesSurtidos(
                             material.idBomDetalle,
                             fechaSurtido
                         );
 
-                    setSeriales(
-                        datos
+                    if (cancelado) {
+                        return;
+                    }
+
+                    setSeriales(datos);
+
+                    console.log(
+                        "SERIALES SURTIDOS",
+                        {
+                            idBomDetalle:
+                                material.idBomDetalle,
+                            fechaSurtido,
+                            cantidad:
+                                datos.length,
+                            datos,
+                        }
                     );
-                } catch {
+                } catch (errorActual) {
+                    if (cancelado) {
+                        return;
+                    }
+
+                    console.error(
+                        "Error al cargar seriales surtidos:",
+                        errorActual
+                    );
+
                     setSeriales([]);
+
+                    setErrorSeriales(
+                        "No se pudo cargar la lista de seriales."
+                    );
+                } finally {
+                    if (!cancelado) {
+                        setCargandoSeriales(false);
+                    }
                 }
             };
 
         void cargarSeriales();
+
+        return () => {
+            cancelado = true;
+        };
     }, [
         abierto,
         material?.idBomDetalle,
@@ -477,15 +531,17 @@ export function ModalEscaneoPlanDiario({
                             material.planDiario
                         }
                     />
+
                     <Dato
-                        etiqueta="Entregado"
+                        etiqueta="Aplicado al plan"
                         valor={
                             resultado?.consumido ??
                             material.consumido
                         }
                     />
+
                     <Dato
-                        etiqueta="Restante por surtir"
+                        etiqueta="Pendiente"
                         valor={
                             resultado?.pendiente ??
                             material.pendiente
@@ -493,54 +549,164 @@ export function ModalEscaneoPlanDiario({
                     />
 
                     <Dato
-                        etiqueta="Restante en línea"
+                        etiqueta="Excedente en línea"
                         valor={
                             resultado?.enLinea ??
                             material.enLinea ??
                             0
                         }
                     />
-                </div>{seriales.length > 0 && (
-                    <>
-                        <h3
-                            style={{
-                                marginTop: "20px",
-                                marginBottom: "10px",
-                            }}
-                        >
-                            Seriales surtidos
-                        </h3>
+                </div>
+                {material.consumido > 0 && (
+                    <section style={serialesSeccionStyle}>
+                        <div style={serialesEncabezadoStyle}>
+                            <h3 style={serialesTituloStyle}>
+                                Kits surtidos
+                            </h3>
 
-                        <table
-                            style={{
-                                width: "100%",
-                                borderCollapse: "collapse",
-                            }}
-                        >
-                            <tbody>
-                                {seriales.map((serial) => (
-                                    <tr key={serial.serialKit}>
-                                        <td>
-                                            {serial.serialKit}
-                                        </td>
+                            {!cargandoSeriales &&
+                                seriales.length > 0 && (
+                                    <span style={serialesContadorStyle}>
+                                        {seriales.length}
+                                    </span>
+                                )}
+                        </div>
 
-                                        <td>
-                                            {serial.cantidadConsumida}
-                                        </td>
+                        {cargandoSeriales && (
+                            <div style={mensajeSerialesStyle}>
+                                Cargando seriales...
+                            </div>
+                        )}
 
-                                        <td>
-                                            {new Date(
-                                                serial.fechaSurtido
-                                            ).toLocaleDateString(
+                        {!cargandoSeriales &&
+                            errorSeriales && (
+                                <div
+                                    style={errorSerialesStyle}
+                                    role="alert"
+                                >
+                                    {errorSeriales}
+                                </div>
+                            )}
+
+                        {!cargandoSeriales &&
+                            !errorSeriales &&
+                            seriales.length === 0 && (
+                                <div style={mensajeSerialesStyle}>
+                                    No hay seriales registrados
+                                    para esta fecha.
+                                </div>
+                            )}
+
+                        {!cargandoSeriales &&
+                            !errorSeriales &&
+                            seriales.length > 0 && (
+                                <div style={listaSerialesStyle}>
+                                    {seriales.map(
+                                        (
+                                            item,
+                                            indice
+                                        ) => (
+                                            <div
+                                                key={
+                                                    `${item.serialKit}-${indice}`
+                                                }
+                                                style={filaSerialStyle}
+                                            >
+                                                <div style={serialInfoStyle}>
+                                                    <strong style={serialCodigoStyle}>
+                                                        {item.serialKit}
+                                                    </strong>
+
+                                                    <span style={serialFechaStyle}>
+                                                        {new Date(
+                                                            item.fechaSurtido
+                                                        ).toLocaleDateString(
+                                                            "es-MX"
+                                                        )}
+                                                    </span>
+                                                </div>
+
+                                                <div style={detalleCantidadesStyle}>
+                                                    <div style={cantidadDetalleStyle}>
+                                                        <span style={cantidadEtiquetaStyle}>
+                                                            Std. Pack
+                                                        </span>
+
+                                                        <strong>
+                                                            {item.cantidadEntregada
+                                                                .toLocaleString(
+                                                                    "es-MX"
+                                                                )}
+                                                        </strong>
+                                                    </div>
+
+                                                    <div style={cantidadDetalleStyle}>
+                                                        <span style={cantidadEtiquetaStyle}>
+                                                            Aplicado
+                                                        </span>
+
+                                                        <strong style={aplicadoValorStyle}>
+                                                            {item.cantidadConsumida
+                                                                .toLocaleString(
+                                                                    "es-MX"
+                                                                )}
+                                                        </strong>
+                                                    </div>
+
+                                                    <div style={cantidadDetalleStyle}>
+                                                        <span style={cantidadEtiquetaStyle}>
+                                                            Excedente
+                                                        </span>
+
+                                                        <strong
+                                                            style={
+                                                                item.cantidadExcedenteLinea > 0
+                                                                    ? excedenteValorStyle
+                                                                    : cantidadCeroStyle
+                                                            }
+                                                        >
+                                                            {item.cantidadExcedenteLinea
+                                                                .toLocaleString(
+                                                                    "es-MX"
+                                                                )}
+                                                        </strong>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )
+                                    )}
+                                </div>
+                            )}
+
+                        {!cargandoSeriales &&
+                            seriales.length > 0 && (
+                                <div style={totalSerialesStyle}>
+                                    <span>
+                                        Total aplicado
+                                    </span>
+
+                                    <strong>
+                                        {seriales
+                                            .reduce(
+                                                (
+                                                    total,
+                                                    item
+                                                ) =>
+                                                    total +
+                                                    item.cantidadConsumida,
+                                                0
+                                            )
+                                            .toLocaleString(
                                                 "es-MX"
                                             )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </>
+                                    </strong>
+                                </div>
+                            )}
+                    </section>
                 )}
+
+
+
 
                 {material.sinKitPics && (
                     <div
@@ -567,7 +733,8 @@ export function ModalEscaneoPlanDiario({
                     </div>
                 )}
 
-                {!material.sinKitPics &&
+                {material.pendiente > 0 &&
+                    !material.sinKitPics &&
                     !consultandoPics &&
                     (
                         material.esTape ||
@@ -864,7 +1031,6 @@ export function ModalEscaneoPlanDiario({
                     }}
                 >
                     {puedeSolicitarOmision &&
-                        !materialAgotadoPics &&
                         material.pendiente > 0 &&
                         !material.pospuesto &&
                         !material.posposicionPendiente && (
@@ -875,14 +1041,13 @@ export function ModalEscaneoPlanDiario({
                                     void onSolicitarOmision();
                                 }}
                                 style={{
-                                    ...botonAgotadoStyle,
-                                    marginTop: 0,
-                                    background:
-                                        "#c2410c",
+                                    ...botonPasarSiguienteStyle,
+
                                     opacity:
                                         procesando
                                             ? 0.6
                                             : 1,
+
                                     cursor:
                                         procesando
                                             ? "not-allowed"
@@ -891,7 +1056,9 @@ export function ModalEscaneoPlanDiario({
                             >
                                 {procesando
                                     ? "Procesando..."
-                                    : "Solicitar pasar al siguiente"}
+                                    : materialAgotadoPics
+                                        ? "Pasar al siguiente"
+                                        : "Solicitar pasar al siguiente"}
                             </button>
                         )}
 
@@ -999,15 +1166,22 @@ const cerrarStyle = {
 
 const resumenStyle = {
     display: "grid",
-    gridTemplateColumns: "repeat(4, 1fr)",
+
+    gridTemplateColumns:
+        "repeat(4, minmax(0, 1fr))",
+
     gap: "10px",
-    marginTop: "20px",
     width: "100%",
+    marginTop: "20px",
 } as const;
+
 const datoStyle = {
+    minWidth: 0,
     padding: "12px",
+
     border: "1px solid #dbe3ee",
     borderRadius: "10px",
+
     background: "#f8fafc",
 } as const;
 
@@ -1147,5 +1321,155 @@ const botonAgotadoStyle = {
     borderRadius: "8px",
     background: "#c2410c",
     color: "#ffffff",
+    fontWeight: 800,
+} as const;
+
+const serialesSeccionStyle = {
+    marginTop: "18px",
+    paddingTop: "15px",
+    borderTop: "1px solid #e2e8f0",
+} as const;
+
+const serialesEncabezadoStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "10px",
+    marginBottom: "10px",
+} as const;
+
+const serialesTituloStyle = {
+    margin: 0,
+    color: "#17335f",
+    fontSize: "15px",
+} as const;
+
+const serialesContadorStyle = {
+    minWidth: "26px",
+    padding: "3px 8px",
+    borderRadius: "999px",
+    background: "#dbeafe",
+    color: "#1d4ed8",
+    fontSize: "12px",
+    fontWeight: 800,
+    textAlign: "center",
+} as const;
+
+const listaSerialesStyle = {
+    display: "flex",
+    flexDirection: "column",
+    gap: "7px",
+    maxHeight: "220px",
+    overflowY: "auto",
+} as const;
+
+const filaSerialStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "14px",
+    padding: "10px 12px",
+    border: "1px solid #dbe3ee",
+    borderRadius: "9px",
+    background: "#f8fafc",
+} as const;
+
+const serialInfoStyle = {
+    display: "flex",
+    flexDirection: "column",
+    gap: "2px",
+    minWidth: 0,
+} as const;
+
+const serialCodigoStyle = {
+    overflow: "hidden",
+    color: "#17335f",
+    fontSize: "13px",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+} as const;
+
+const serialFechaStyle = {
+    color: "#64748b",
+    fontSize: "11px",
+} as const;
+
+const totalSerialesStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: "9px",
+    padding: "10px 12px",
+    borderRadius: "9px",
+    background: "#eff6ff",
+    color: "#17335f",
+    fontSize: "13px",
+} as const;
+
+const mensajeSerialesStyle = {
+    padding: "12px",
+    borderRadius: "9px",
+    background: "#f8fafc",
+    color: "#64748b",
+    fontSize: "13px",
+} as const;
+
+const errorSerialesStyle = {
+    padding: "12px",
+    borderRadius: "9px",
+    background: "#fee2e2",
+    color: "#991b1b",
+    fontSize: "13px",
+} as const;
+
+const detalleCantidadesStyle = {
+    display: "grid",
+
+    gridTemplateColumns:
+        "repeat(3, minmax(58px, auto))",
+
+    alignItems: "center",
+    gap: "16px",
+} as const;
+
+const cantidadDetalleStyle = {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    gap: "2px",
+} as const;
+
+const cantidadEtiquetaStyle = {
+    color: "#64748b",
+    fontSize: "11px",
+    fontWeight: 600,
+} as const;
+
+const aplicadoValorStyle = {
+    color: "#166534",
+    fontSize: "14px",
+} as const;
+
+const excedenteValorStyle = {
+    color: "#c2410c",
+    fontSize: "14px",
+} as const;
+
+const cantidadCeroStyle = {
+    color: "#94a3b8",
+    fontSize: "14px",
+} as const;
+
+const botonPasarSiguienteStyle = {
+    alignSelf: "flex-start",
+    minHeight: "42px",
+    padding: "0 16px",
+
+    border: "1px solid #c2410c",
+    borderRadius: "8px",
+
+    background: "#ffffff",
+    color: "#c2410c",
+
     fontWeight: 800,
 } as const;

@@ -1,7 +1,3 @@
-import type {
-    EstadoAbastecimiento,
-} from "../../../services/surtidoMrpService";
-
 import {
     formGroupStyle,
     inputStyle,
@@ -19,10 +15,6 @@ interface FiltrosBasicosSurtidoProps {
     familia: string;
 
     busqueda: string;
-
-    estado:
-    | EstadoAbastecimiento
-    | "";
 
     cargandoFechas: boolean;
     cargandoProyectos: boolean;
@@ -43,12 +35,6 @@ interface FiltrosBasicosSurtidoProps {
     onCambiarFamilia: (
         familia: string
     ) => void;
-
-    onCambiarEstado: (
-        estado:
-            | EstadoAbastecimiento
-            | ""
-    ) => void;
 }
 
 // Muestra los filtros principales
@@ -61,7 +47,6 @@ export function FiltrosBasicosSurtido({
     familias,
     familia,
     busqueda,
-    estado,
     cargandoFechas,
     cargandoProyectos,
     cargandoFamilias,
@@ -69,7 +54,6 @@ export function FiltrosBasicosSurtido({
     onCambiarBusqueda,
     onCambiarProyecto,
     onCambiarFamilia,
-    onCambiarEstado,
 }: FiltrosBasicosSurtidoProps) {
     const fechasOrdenadas =
         [...fechas].sort();
@@ -100,18 +84,14 @@ export function FiltrosBasicosSurtido({
                         cargandoFechas ||
                         fechasOrdenadas.length === 0
                     }
-                    min={
-                        fechaMinima
-                    }
-                    max={
-                        fechaMaxima
-                    }
+                    min={fechaMinima}
+                    max={fechaMaxima}
                     onChange={(event) => {
                         const nuevaFecha =
                             event.target.value;
 
                         // Solo permite fechas que
-                        // realmente vienen de PICS.
+                        // existen en el plan vigente.
                         if (
                             !fechas.includes(
                                 nuevaFecha
@@ -151,11 +131,7 @@ export function FiltrosBasicosSurtido({
                     id="busquedaSurtido"
                     type="text"
                     value={busqueda}
-                    disabled={
-                        !familia &&
-                        estado !==
-                        "NO_RECIBIDO"
-                    }
+                    disabled={!familia}
                     onChange={(event) => {
                         onCambiarBusqueda(
                             event.target.value
@@ -220,11 +196,7 @@ export function FiltrosBasicosSurtido({
                     value={familia}
                     disabled={
                         cargandoFamilias ||
-                        (
-                            !proyecto &&
-                            estado !==
-                            "NO_RECIBIDO"
-                        )
+                        !proyecto
                     }
                     onChange={(event) => {
                         onCambiarFamilia(
@@ -236,12 +208,9 @@ export function FiltrosBasicosSurtido({
                     <option value="">
                         {cargandoFamilias
                             ? "Cargando familias..."
-                            : estado ===
-                                "NO_RECIBIDO"
-                                ? "Todas las familias"
-                                : !proyecto
-                                    ? "Selecciona primero un proyecto"
-                                    : "Selecciona una familia"}
+                            : !proyecto
+                                ? "Selecciona primero un proyecto"
+                                : "Selecciona una familia"}
                     </option>
 
                     {familias.map(
@@ -254,49 +223,6 @@ export function FiltrosBasicosSurtido({
                             </option>
                         )
                     )}
-                </select>
-            </div>
-
-            <div style={formGroupStyle}>
-                <label
-                    htmlFor="estadoSurtido"
-                    style={labelStyle}
-                >
-                    Estado
-                </label>
-
-                <select
-                    id="estadoSurtido"
-                    value={estado}
-                    disabled={!fecha}
-                    onChange={(event) => {
-                        onCambiarEstado(
-                            event.target.value as
-                            | EstadoAbastecimiento
-                            | ""
-                        );
-                    }}
-                    style={inputStyle}
-                >
-                    <option value="">
-                        Todos
-                    </option>
-
-                    <option value="DISPONIBLE">
-                        Disponible
-                    </option>
-
-                    <option value="DISPONIBLE_PARCIAL">
-                        Disponible parcial
-                    </option>
-
-                    <option value="NO_RECIBIDO">
-                        No recibido
-                    </option>
-
-                    <option value="SIN_KITS">
-                        Sin kits
-                    </option>
                 </select>
             </div>
         </>
