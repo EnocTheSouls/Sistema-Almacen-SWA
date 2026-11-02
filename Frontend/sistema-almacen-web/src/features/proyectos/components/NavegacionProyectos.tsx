@@ -1,7 +1,6 @@
 import type {
     TabProyectos,
 } from "../types/proyectos.types";
-
 interface NavegacionProyectosProps {
     tabActiva: TabProyectos;
 
@@ -11,7 +10,6 @@ interface NavegacionProyectosProps {
 
     onAsignarEstaciones: () => void;
 }
-
 const PESTANAS: Array<{
     valor: TabProyectos;
     etiqueta: string;
@@ -29,7 +27,6 @@ const PESTANAS: Array<{
         etiqueta: "Estaciones",
     },
 ];
-
 // Permite cambiar entre los catálogos
 // principales del módulo.
 export function NavegacionProyectos({
@@ -64,7 +61,6 @@ export function NavegacionProyectos({
                     </button>
                 ))}
             </div>
-
             <button
                 type="button"
                 onClick={

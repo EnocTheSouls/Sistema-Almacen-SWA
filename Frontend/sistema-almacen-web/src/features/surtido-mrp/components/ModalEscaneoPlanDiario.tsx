@@ -549,7 +549,7 @@ export function ModalEscaneoPlanDiario({
                     />
 
                     <Dato
-                        etiqueta="Excedente en línea"
+                        etiqueta="Sobrante en línea"
                         valor={
                             resultado?.enLinea ??
                             material.enLinea ??
