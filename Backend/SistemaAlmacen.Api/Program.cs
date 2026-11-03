@@ -336,7 +336,7 @@ async (
     );
 });
 
-app.MapGet(
+/* app.MapGet(
 "/api/bitacora/5mf",
 async (
     BitacoraRepository repository
@@ -362,7 +362,7 @@ async (
                 "ERROR_5MF"
             )
     );
-});
+}); */
 // Registra las rutas de la aplicación.
 app.MapRolEndpoints();
 app.MapUsuarioEndpoints();

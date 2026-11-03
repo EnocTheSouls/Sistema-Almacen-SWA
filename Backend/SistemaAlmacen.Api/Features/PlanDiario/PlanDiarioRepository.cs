@@ -23,17 +23,16 @@ public sealed class PlanDiarioRepository
 
     // Obtiene los materiales del plan diario
     // filtrados por proyecto y familia.
-    public async Task<
-    List<MaterialPlanDiarioDto>
-> ObtenerMaterialesAsync(
-    DateTime fechaSurtido,
-    string proyecto,
-    string familia)
+    public async Task<List<MaterialPlanDiarioDto>>
+        ObtenerMaterialesAsync(
+            DateTime fechaSurtido,
+            string proyecto,
+            string familia)
     {
         var proyectoConsulta =
-             proyecto
-        .Trim()
-        .ToUpperInvariant();
+            proyecto
+                .Trim()
+                .ToUpperInvariant();
 
         if (
             proyectoConsulta == "RIVIAN" ||
@@ -43,6 +42,7 @@ public sealed class PlanDiarioRepository
         {
             proyectoConsulta = "RIV";
         }
+
         var materiales =
             new List<MaterialPlanDiarioDto>();
 
@@ -60,27 +60,27 @@ public sealed class PlanDiarioRepository
             connection.CreateCommand();
 
         validar5MfCommand.CommandText = """
-SELECT COUNT(*)
-FROM plan_semanal_arnes psa
-INNER JOIN arneses a
-    ON a.id_arnes = psa.id_arnes
-INNER JOIN familias f
-    ON f.id_familia = a.id_familia
-INNER JOIN proyectos p
-    ON p.id_proyecto = f.id_proyecto
-WHERE psa.semana_iso = @semanaIso
-AND UPPER(TRIM(p.nombre)) =
-    UPPER(TRIM(@proyecto))
-AND (
-    UPPER(TRIM(f.nombre)) =
-        UPPER(TRIM(@familia))
-    OR
-    UPPER(TRIM(f.nombre)) LIKE CONCAT(
-        UPPER(TRIM(@familia)),
-        ' %'
-    )
-);
-""";
+            SELECT COUNT(*)
+            FROM plan_semanal_arnes psa
+            INNER JOIN arneses a
+                ON a.id_arnes = psa.id_arnes
+            INNER JOIN familias f
+                ON f.id_familia = a.id_familia
+            INNER JOIN proyectos p
+                ON p.id_proyecto = f.id_proyecto
+            WHERE psa.semana_iso = @semanaIso
+            AND UPPER(TRIM(p.nombre)) =
+                UPPER(TRIM(@proyecto))
+            AND (
+                UPPER(TRIM(f.nombre)) =
+                    UPPER(TRIM(@familia))
+                OR
+                UPPER(TRIM(f.nombre)) LIKE CONCAT(
+                    UPPER(TRIM(@familia)),
+                    ' %'
+                )
+            );
+            """;
 
         validar5MfCommand.Parameters.AddWithValue(
             "@semanaIso",
@@ -88,14 +88,20 @@ AND (
         );
 
         validar5MfCommand.Parameters.AddWithValue(
-            "@proyecto",
-            proyectoConsulta
-        );
+        "@proyecto",
+        proyectoConsulta
+    );
 
         validar5MfCommand.Parameters.AddWithValue(
             "@familia",
             familia.Trim()
         );
+
+        Console.WriteLine(
+            validar5MfCommand.CommandText
+        );
+
+
 
         var existe5Mf =
             Convert.ToInt32(
@@ -445,6 +451,7 @@ AND (
                         ' %'
                     )
                 )
+
               AND bd.plan_diario > 0
                 AND UPPER(
                     TRIM(
@@ -478,7 +485,6 @@ AND (
             proyectoConsulta
         );
 
-
         command.Parameters.AddWithValue(
             "@familia",
             familia.Trim()
@@ -489,262 +495,42 @@ AND (
             fechaSurtido.Date
         );
 
-
-
-
+        Console.WriteLine(
+            "ENTRA QUERY PRINCIPAL"
+        );
 
         await using var reader =
             await command.ExecuteReaderAsync();
 
+        Console.WriteLine(
+            "QUERY PRINCIPAL OK"
+        );
+
+        var contador = 0;
+
+
         while (await reader.ReadAsync())
         {
+            contador++;
+
+            Console.WriteLine(
+                $"Registro {contador}: " +
+                reader.GetString(
+                    "numero_parte_material"
+                )
+            );
+
             materiales.Add(
                 new MaterialPlanDiarioDto
                 {
-                    IdBomDetalle =
-                        reader.GetInt64(
-                            "id_bom_detalle"
-                        ),
-
-                    IdArnes =
-                        reader.GetInt32(
-                            "id_arnes"
-                        ),
-
-                    NumeroArnes =
-                        reader.GetString(
-                            "numero_arnes"
-                        ),
-
-                    NivelDiseno =
-                        reader.GetString(
-                            "nivel_diseno"
-                        ),
-
-                    IdMaterial =
-                        reader.GetInt32(
-                            "id_material"
-                        ),
-
-                    EsTape =
-                        reader.GetBoolean(
-                            "es_tape"
-                    ),
-
-                    TipoControl =
-                        reader.GetString(
-                            "tipo_control"
-                    ),
-
-                    UnidadPlan =
-                        reader.GetString(
-                            "unidad_plan"
-                    ),
-
-                    UnidadSurtido =
-                        reader.GetString(
-                            "unidad_surtido"
-                    ),
-
-                    MetrosPorRollo =
-                    reader.IsDBNull(
-                        reader.GetOrdinal(
-                            "metros_por_rollo"
-                        )
-                    )
-                        ? null
-                        : reader.GetDecimal(
-                            "metros_por_rollo"
-                        ),
-
-                    RollosPorCajaReferencia =
-                    reader.IsDBNull(
-                        reader.GetOrdinal(
-                            "rollos_por_caja_referencia"
-                        )
-                    )
-                        ? null
-                        : reader.GetDecimal(
-                            "rollos_por_caja_referencia"
-                        ),
-
-
-                    NumeroParte =
-                        reader.GetString(
-                            "numero_parte_material"
-                        ),
-
-                    Descripcion =
-                        reader.GetString(
-                            "descripcion"
-                        ),
-
-                    PlanDiario =
-                        reader.GetDecimal(
-                            "plan_diario"
-                        ),
-
-                    Consumido =
-                        reader.GetDecimal(
-                            "consumido"
-                        ),
-
-                    Pendiente =
-                        reader.GetDecimal(
-                            "pendiente"
-                        ),
-
-                    YaEscaneado =
-                        reader.GetBoolean(
-                            "ya_escaneado"
-                        ),
-
-                    CantidadEscaneada =
-                        reader.GetDecimal(
-                            "cantidad_escaneada"
-                        ),
-
-                    EnLinea =
-                        reader.GetDecimal(
-                            "en_linea"
-                        ),
-                    MaterialEnLinea =
-                        reader.GetDecimal(
-                            "material_en_linea"
-                        ),
-
-
-
-                    RollosRequeridos =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "rollos_requeridos"
-                            )
-                        )
-                            ? null
-                            : reader.GetDecimal(
-                                "rollos_requeridos"
-                            ),
-
-                    RollosConsumidos =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "rollos_consumidos"
-                            )
-                        )
-                            ? null
-                            : reader.GetDecimal(
-                                "rollos_consumidos"
-                            ),
-
-                    RollosPendientes =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "rollos_pendientes"
-                            )
-                        )
-                            ? null
-                            : reader.GetDecimal(
-                                "rollos_pendientes"
-                            ),
-
-                    RollosEnLinea =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "rollos_en_linea"
-                            )
-                        )
-                            ? null
-                            : reader.GetDecimal(
-                                "rollos_en_linea"
-                            ),
-
-                    MetrosEquivalentesEnLinea =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "metros_equivalentes_en_linea"
-                            )
-                        )
-                            ? null
-                            : reader.GetDecimal(
-                                "metros_equivalentes_en_linea"
-                            ),
-
-                    SinKitPics =
-                        reader.GetBoolean(
-                            "sin_kit_pics"
-                        ),
-                    IdPosposicion =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "id_posposicion"
-                            )
-                        )
-                            ? null
-                            : reader.GetInt64(
-                                "id_posposicion"
-                            ),
-
-                    EstadoPosposicion =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "estado_posposicion"
-                            )
-                        )
-                            ? null
-                            : reader.GetString(
-                                "estado_posposicion"
-                            ),
-
-                    CausaPosposicion =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "causa_posposicion"
-                            )
-                        )
-                            ? null
-                            : reader.GetString(
-                                "causa_posposicion"
-                            ),
-
-                    PrioridadPosposicion =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "prioridad_posposicion"
-                            )
-                        )
-                            ? null
-                            : reader.GetString(
-                                "prioridad_posposicion"
-                            ),
-
-                    FechaAutorizacion =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "fecha_autorizacion"
-                            )
-                        )
-                            ? null
-                            : reader.GetDateTime(
-                                "fecha_autorizacion"
-                            ),
-
-                    Pospuesto =
-                        reader.GetBoolean(
-                            "pospuesto"
-                        ),
-
-                    PosposicionPendiente =
-                        reader.GetBoolean(
-                            "posposicion_pendiente"
-                        )
-
-
-
-
+                    // todo tu código actual
                 }
             );
         }
+
+        Console.WriteLine(
+    $"Total registros: {contador}"
+);
 
         return materiales;
     }
@@ -1098,15 +884,15 @@ AND (
             connection.CreateCommand();
 
         lineaCommand.CommandText = """
-SELECT
-    COALESCE(
-        cantidad_disponible,
-        0
-    )
-FROM inventario_linea
-WHERE id_material =
-      @idMaterial;
-""";
+            SELECT
+                COALESCE(
+                    cantidad_disponible,
+                    0
+                )
+            FROM inventario_linea
+            WHERE id_material =
+                @idMaterial;
+            """;
 
         lineaCommand.Parameters.AddWithValue(
             "@idMaterial",
@@ -1743,6 +1529,8 @@ WHERE id_material =
 
                 FOR UPDATE;
                 """;
+
+
 
 
                 ordenCommand.Parameters.AddWithValue(

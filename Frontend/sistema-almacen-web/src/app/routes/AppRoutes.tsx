@@ -56,6 +56,9 @@ import {
     SurtidoMrpPage,
 } from "../../pages/SurtidoMrpPage";
 
+import CambiosDisenoPage
+    from "../../pages/CambiosDisenoPage";;
+
 import {
     ROLES_INICIO,
     ROLES_BITACORA,
@@ -160,6 +163,20 @@ export function AppRoutes() {
                     </ProtectedRoute>
                 }
             />
+            <Route
+                path="/cambios-diseno"
+                element={
+                    <ProtectedRoute>
+                        <RoleRoute
+                            rolesPermitidos={
+                                ROLES_MATERIALES
+                            }
+                        >
+                            <CambiosDisenoPage />
+                        </RoleRoute>
+                    </ProtectedRoute>
+                }
+            />
 
             <Route
                 path="/solicitudes"
@@ -217,38 +234,38 @@ export function AppRoutes() {
 
 // Envía a cada usuario a su página principal.
 function RutaInicial() {
-  const usuario =
-    obtenerUsuarioActual();
+    const usuario =
+        obtenerUsuarioActual();
 
-  if (!usuario) {
+    if (!usuario) {
+        return (
+            <Navigate
+                to="/login"
+                replace
+            />
+        );
+    }
+
+    const rolActual =
+        normalizarRol(
+            usuario.role
+        );
+
+    const puedeVerInicio =
+        ROLES_INICIO.includes(
+            rolActual as
+            typeof ROLES_INICIO[number]
+        );
+
     return (
-      <Navigate
-        to="/login"
-        replace
-      />
+        <Navigate
+            to={
+                puedeVerInicio
+                    ? "/dashboard"
+                    : "/solicitudes"
+            }
+            replace
+        />
     );
-  }
-
-  const rolActual =
-    normalizarRol(
-      usuario.role
-    );
-
-  const puedeVerInicio =
-    ROLES_INICIO.includes(
-      rolActual as
-        typeof ROLES_INICIO[number]
-    );
-
-  return (
-    <Navigate
-      to={
-        puedeVerInicio
-          ? "/dashboard"
-          : "/solicitudes"
-      }
-      replace
-    />
-  );
 }
 

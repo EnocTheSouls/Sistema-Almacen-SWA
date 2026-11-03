@@ -14,6 +14,94 @@ public sealed class CambioDisenoRepository
         _connectionFactory =
             connectionFactory;
     }
+    public async Task<List<CambioDisenoMaterial>>
+    ObtenerMaterialesCambioAsync(
+        long idCambio)
+    {
+        var materiales =
+            new List<CambioDisenoMaterial>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        SELECT
+            id_cambio_material,
+            id_cambio,
+            id_material,
+            tipo_cambio,
+            cantidad_anterior,
+            cantidad_nueva
+        FROM cambios_diseno_material
+        WHERE id_cambio = @idCambio
+        ORDER BY id_cambio_material;
+        """;
+
+        command.Parameters.AddWithValue(
+            "@idCambio",
+            idCambio
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            materiales.Add(
+                new CambioDisenoMaterial
+                {
+                    IdCambioMaterial =
+                        reader.GetInt64(
+                            "id_cambio_material"
+                        ),
+
+                    IdCambio =
+                        reader.GetInt64(
+                            "id_cambio"
+                        ),
+
+                    IdMaterial =
+                        reader.GetInt32(
+                            "id_material"
+                        ),
+
+                    TipoCambio =
+                        reader.GetString(
+                            "tipo_cambio"
+                        ),
+
+                    CantidadAnterior =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "cantidad_anterior"
+                            )
+                        )
+                            ? null
+                            : reader.GetDecimal(
+                                "cantidad_anterior"
+                            ),
+
+                    CantidadNueva =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "cantidad_nueva"
+                            )
+                        )
+                            ? null
+                            : reader.GetDecimal(
+                                "cantidad_nueva"
+                            )
+                }
+            );
+        }
+
+        return materiales;
+    }
 
 
     public async Task<long>
@@ -310,6 +398,8 @@ public sealed class CambioDisenoRepository
 
         await command.ExecuteNonQueryAsync();
     }
+
+
 
 
 

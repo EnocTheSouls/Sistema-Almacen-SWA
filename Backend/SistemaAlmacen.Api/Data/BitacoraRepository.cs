@@ -2,7 +2,6 @@ namespace SistemaAlmacen.Api.Data;
 
 using SistemaAlmacen.Api.Dtos;
 
-
 public sealed class BitacoraRepository
 {
     private readonly MySqlConnectionFactory
@@ -115,13 +114,47 @@ public sealed class BitacoraRepository
 
         while (await reader.ReadAsync())
         {
+            registros.Add(
+                new BitacoraDto
+                {
+                    IdLog =
+                        reader.GetInt64("id_log"),
 
+                    FechaHora =
+                        reader.GetDateTime("fecha_hora"),
+
+                    IdUsuario =
+                        reader.GetInt32("id_usuario"),
+
+                    Accion =
+                        reader.GetString("accion"),
+
+                    TablaAfectada =
+                        reader.IsDBNull(
+                            reader.GetOrdinal("tabla_afectada")
+                        )
+                            ? null
+                            : reader.GetString("tabla_afectada"),
+
+                    IdRegistro =
+                        reader.IsDBNull(
+                            reader.GetOrdinal("id_registro")
+                        )
+                            ? null
+                            : reader.GetString("id_registro"),
+
+                    Detalle =
+                        reader.IsDBNull(
+                            reader.GetOrdinal("detalle")
+                        )
+                            ? null
+                            : reader.GetString("detalle")
+                }
+            );
         }
 
         return registros;
-
     }
-
 
     public async Task<List<BitacoraDto>>
     ObtenerPorAccionAsync(
@@ -139,19 +172,19 @@ public sealed class BitacoraRepository
             connection.CreateCommand();
 
         command.CommandText = """
-    SELECT
-        id_log,
-        fecha_hora,
-        id_usuario,
-        accion,
-        tabla_afectada,
-        id_registro,
-        detalle
-    FROM bitacora
-    WHERE accion = @accion
-    ORDER BY id_log DESC
-    LIMIT 500;
-    """;
+        SELECT
+            id_log,
+            fecha_hora,
+            id_usuario,
+            accion,
+            tabla_afectada,
+            id_registro,
+            detalle
+        FROM bitacora
+        WHERE accion = @accion
+        ORDER BY id_log DESC
+        LIMIT 500;
+        """;
 
         command.Parameters.AddWithValue(
             "@accion",
@@ -180,40 +213,32 @@ public sealed class BitacoraRepository
 
                     TablaAfectada =
                         reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "tabla_afectada"
-                            )
+                            reader.GetOrdinal("tabla_afectada")
                         )
                             ? null
-                            : reader.GetString(
-                                "tabla_afectada"
-                            ),
+                            : reader.GetString("tabla_afectada"),
 
                     IdRegistro =
                         reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "id_registro"
-                            )
+                            reader.GetOrdinal("id_registro")
                         )
                             ? null
-                            : reader.GetString(
-                                "id_registro"
-                            ),
+                            : reader.GetString("id_registro"),
 
                     Detalle =
                         reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "detalle"
-                            )
+                            reader.GetOrdinal("detalle")
                         )
                             ? null
-                            : reader.GetString(
-                                "detalle"
-                            )
+                            : reader.GetString("detalle")
                 }
             );
         }
 
         return registros;
     }
+
+
+
+
 }

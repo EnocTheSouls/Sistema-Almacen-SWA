@@ -32,6 +32,12 @@ export const navigationItems:
       ruta: "/solicitudes",
     },
     {
+      etiqueta: "Cambios de Diseño",
+      ruta: "/cambios-diseno",
+      rolesPermitidos:
+        ROLES_MATERIALES,
+    },
+    {
       etiqueta: "Proyectos",
       ruta: "/proyectos",
       rolesPermitidos:
