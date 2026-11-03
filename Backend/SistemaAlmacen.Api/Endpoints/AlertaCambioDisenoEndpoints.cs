@@ -24,6 +24,24 @@ public static class AlertaCambioDisenoEndpoints
             .WithSummary(
                 "Obtiene alertas de cambio de diseño.");
 
+        group.MapGet(
+            "/cambios-diseno",
+            async (
+                CambioDisenoRepository repository) =>
+            {
+                var resultado =
+                    await repository
+                        .ObtenerPendientesAsync();
+
+                return Results.Ok(
+                    resultado
+                );
+            })
+            .WithName(
+                "ObtenerCambiosDiseno")
+            .WithSummary(
+                "Obtiene cambios de diseño detectados.");
+
         return group;
     }
 }

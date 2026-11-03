@@ -443,6 +443,15 @@ public sealed class ImportacionFiveMfRepository
 
         await connection.OpenAsync();
 
+        var semanaIso =
+            fila.FechaInicio.HasValue
+                ? System.Globalization.ISOWeek.GetWeekOfYear(
+                    fila.FechaInicio.Value.ToDateTime(
+                        TimeOnly.MinValue
+                    )
+                )
+        : (int?)null;
+
         await using var command =
             connection.CreateCommand();
 
@@ -456,6 +465,7 @@ public sealed class ImportacionFiveMfRepository
             cliente_5mf,
             fecha_inicio,
             fecha_final,
+            semana_iso,
             numero_requisicion,
             sets_planeados,
             id_familia_coincidente,
@@ -473,6 +483,7 @@ public sealed class ImportacionFiveMfRepository
             @clienteFiveMf,
             @fechaInicio,
             @fechaFinal,
+            @semanaIso,
             @numeroRequisicion,
             @setsPlaneados,
             @idFamilia,
@@ -532,6 +543,13 @@ public sealed class ImportacionFiveMfRepository
         );
 
         command.Parameters.AddWithValue(
+            "@semanaIso",
+            semanaIso.HasValue
+                ? semanaIso.Value
+                : DBNull.Value
+        );
+
+        command.Parameters.AddWithValue(
             "@numeroRequisicion",
             ValorODbNull(
                 fila.NumeroRequisicion
@@ -581,6 +599,7 @@ public sealed class ImportacionFiveMfRepository
 
     // Guarda o actualiza el plan semanal del arnés.
     public async Task GuardarPlanSemanalAsync(
+
         long idImportacion,
         int idArnes,
         Models.FiveMfRow fila)
@@ -600,6 +619,13 @@ public sealed class ImportacionFiveMfRepository
 
         await connection.OpenAsync();
 
+        var semanaIso =
+            System.Globalization.ISOWeek.GetWeekOfYear(
+                fila.FechaInicio.Value.ToDateTime(
+                    TimeOnly.MinValue
+                )
+            );
+
         await using var command =
             connection.CreateCommand();
 
@@ -610,6 +636,7 @@ public sealed class ImportacionFiveMfRepository
             cliente_5mf,
             fecha_inicio,
             fecha_final,
+            semana_iso,
             numero_requisicion,
             sets_planeados,
             activo
@@ -620,6 +647,7 @@ public sealed class ImportacionFiveMfRepository
             @clienteFiveMf,
             @fechaInicio,
             @fechaFinal,
+            @semanaIso,
             @numeroRequisicion,
             @setsPlaneados,
             TRUE
@@ -629,6 +657,8 @@ public sealed class ImportacionFiveMfRepository
                 VALUES(id_importacion_5mf),
             fecha_final =
                 VALUES(fecha_final),
+            semana_iso =
+                VALUES(semana_iso),
             sets_planeados =
                 VALUES(sets_planeados),
             activo =
@@ -664,6 +694,11 @@ public sealed class ImportacionFiveMfRepository
             fila.FechaFinal.Value.ToDateTime(
                 TimeOnly.MinValue
             )
+        );
+
+        command.Parameters.AddWithValue(
+            "@semanaIso",
+            semanaIso
         );
 
         command.Parameters.AddWithValue(
@@ -745,5 +780,67 @@ public sealed class ImportacionFiveMfRepository
         return reader.IsDBNull(posicion)
             ? null
             : reader.GetDateTime(posicion);
+    }
+
+
+    public async Task<List<object>>
+    ObtenerErroresAsync(
+        long idImportacion)
+    {
+        var errores = new List<object>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        SELECT
+            numero_fila,
+            familia_archivo,
+            numero_arnes,
+            detalle_validacion
+        FROM staging_5mf
+        WHERE id_importacion_5mf =
+              @idImportacion
+          AND es_valido = FALSE
+        ORDER BY numero_fila;
+        """;
+
+        command.Parameters.AddWithValue(
+            "@idImportacion",
+            idImportacion
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            errores.Add(new
+            {
+                fila = reader.GetInt32("numero_fila"),
+                familia =
+                    ObtenerStringOpcional(
+                        reader,
+                        "familia_archivo"
+                    ),
+                arnes =
+                    ObtenerStringOpcional(
+                        reader,
+                        "numero_arnes"
+                    ),
+                error =
+                    ObtenerStringOpcional(
+                        reader,
+                        "detalle_validacion"
+                    )
+            });
+        }
+
+        return errores;
     }
 }

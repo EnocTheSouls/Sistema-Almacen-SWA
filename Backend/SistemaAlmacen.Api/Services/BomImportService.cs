@@ -17,10 +17,18 @@ public sealed class BomImportService
     private readonly BomRepository
         _bomRepository;
 
+    private readonly CambioDisenoRepository
+        _cambioDisenoRepository;
+
+    private readonly CambioDisenoService
+        _cambioDisenoService;
+
     public BomImportService(
-        MaterialRepository materialRepository,
-        ArnesRepository arnesRepository,
-        BomRepository bomRepository)
+    MaterialRepository materialRepository,
+    ArnesRepository arnesRepository,
+    BomRepository bomRepository,
+    CambioDisenoRepository cambioDisenoRepository,
+    CambioDisenoService cambioDisenoService)
     {
         _materialRepository =
             materialRepository;
@@ -30,6 +38,12 @@ public sealed class BomImportService
 
         _bomRepository =
             bomRepository;
+
+        _cambioDisenoRepository =
+            cambioDisenoRepository;
+
+        _cambioDisenoService =
+            cambioDisenoService;
     }
 
 
@@ -48,11 +62,12 @@ public sealed class BomImportService
                     nombreArchivo
             };
 
-        using var workbook =
-            new XLWorkbook(archivo);
 
-        var worksheet =
-      workbook.Worksheets
+        var bomsProcesados = new HashSet<int>();
+
+        using var workbook = new XLWorkbook(archivo);
+
+        var worksheet = workbook.Worksheets
           .FirstOrDefault(
               hoja =>
                   hoja.Name.Equals(
@@ -145,9 +160,9 @@ ObtenerTexto(
                     .ToUpperInvariant();
 
                 var nivelDiseno =
-                    $"{custDsg1}{custDsg2}{intDsg}";
-
-
+                    NormalizarDiseno(
+                        $"{custDsg1}{custDsg2}{intDsg}"
+                    );
 
                 var numeroMaterial =
                     ObtenerTexto(
@@ -299,14 +314,16 @@ ObtenerTexto(
                     );
                 }
                 var idBom =
-    await _bomRepository
-        .ObtenerOCrearAsync(
-            idImportacion,
-            arnes.IdArnes,
-            version,
-            nombreArchivo,
-            idUsuario
-        );
+                    await _bomRepository
+                        .ObtenerOCrearAsync(
+                            idImportacion,
+                            arnes.IdArnes,
+                            version,
+                            nombreArchivo,
+                            idUsuario
+                        );
+
+                bomsProcesados.Add(idBom);
 
                 await _bomRepository
                     .GuardarDetalleAsync(
@@ -335,6 +352,18 @@ ObtenerTexto(
                     }
                 );
             }
+        }
+
+        //await DetectarCambiosDisenoAsync();
+        foreach (
+    var idBom
+    in bomsProcesados
+)
+        {
+            await _cambioDisenoService
+                .DetectarCambioAsync(
+                    idBom
+                );
         }
 
         return resultado;
@@ -450,6 +479,16 @@ ObtenerTexto(
         throw new InvalidOperationException(
             $"{nombreColumna} no contiene un número válido."
         );
+    }
+
+    private static string
+    NormalizarDiseno(
+        string diseno)
+    {
+        return diseno
+            .Replace(" ", "")
+            .Trim()
+            .ToUpperInvariant();
     }
 
 

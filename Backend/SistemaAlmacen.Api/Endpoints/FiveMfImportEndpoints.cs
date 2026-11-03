@@ -114,7 +114,8 @@ public static class FiveMfImportEndpoints
                             .ImportarAsync(
                                 contenido,
                                 archivo.FileName,
-                                idImportacion
+                                idImportacion,
+                                idUsuario
                             );
 
                     var estado =

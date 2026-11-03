@@ -37,6 +37,8 @@ builder.Services.AddScoped<MovimientoInventarioRepository>();
 builder.Services.AddScoped<ImportacionBomRepository>();
 builder.Services.AddScoped<ImportacionFiveMfRepository>();
 builder.Services.AddScoped<BomRepository>();
+builder.Services.AddScoped<CambioDisenoRepository>();
+builder.Services.AddScoped<CambioDisenoService>();
 builder.Services.AddScoped<BomImportService>();
 builder.Services.AddScoped<PlanDiarioRepository>();
 builder.Services.AddScoped<PlanDiarioPosposicionRepository>();
@@ -54,6 +56,7 @@ builder.Services.AddScoped<PasswordHasher<Usuario>>();
 builder.Services.AddScoped<PasswordService>();
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddScoped<JwtService>();
+builder.Services.AddScoped<BitacoraRepository>();
 
 
 builder.Services.AddControllers();
@@ -305,9 +308,61 @@ app.MapGet(
             claims
         });
     }
-)
-.RequireAuthorization();
+).RequireAuthorization();
 
+app.MapGet(
+    "/api/importaciones-5mf/{idImportacion:long}/errores",
+    async (
+        long idImportacion,
+        ImportacionFiveMfRepository repository
+    ) =>
+    {
+        var errores =
+            await repository.ObtenerErroresAsync(
+                idImportacion
+            );
+
+        return Results.Ok(errores);
+    });
+
+app.MapGet(
+"/api/bitacora",
+async (
+    BitacoraRepository repository
+) =>
+{
+    return Results.Ok(
+        await repository.ObtenerAsync()
+    );
+});
+
+app.MapGet(
+"/api/bitacora/5mf",
+async (
+    BitacoraRepository repository
+) =>
+{
+    return Results.Ok(
+        await repository
+            .ObtenerPorAccionAsync(
+                "IMPORTACION_5MF"
+            )
+    );
+});
+
+app.MapGet(
+"/api/bitacora/5mf/errores",
+async (
+    BitacoraRepository repository
+) =>
+{
+    return Results.Ok(
+        await repository
+            .ObtenerPorAccionAsync(
+                "ERROR_5MF"
+            )
+    );
+});
 // Registra las rutas de la aplicación.
 app.MapRolEndpoints();
 app.MapUsuarioEndpoints();
@@ -336,5 +391,6 @@ app.MapMaterialKitEndpoints();
 app.MapSurtidoMrpEndpoints();
 app.MapPlanDiarioEndpoints();
 app.MapPlanDiarioPosposicionEndpoints();
+
 app.MapHub<NotificacionHub>("/hubs/notificaciones");
 app.Run();

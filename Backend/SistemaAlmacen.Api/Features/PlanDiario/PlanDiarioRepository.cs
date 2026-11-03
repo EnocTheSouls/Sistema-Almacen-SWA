@@ -51,6 +51,69 @@ public sealed class PlanDiarioRepository
 
         await connection.OpenAsync();
 
+        var semanaIso =
+            System.Globalization.ISOWeek.GetWeekOfYear(
+                fechaSurtido
+            );
+
+        await using var validar5MfCommand =
+            connection.CreateCommand();
+
+        validar5MfCommand.CommandText = """
+SELECT COUNT(*)
+FROM plan_semanal_arnes psa
+INNER JOIN arneses a
+    ON a.id_arnes = psa.id_arnes
+INNER JOIN familias f
+    ON f.id_familia = a.id_familia
+INNER JOIN proyectos p
+    ON p.id_proyecto = f.id_proyecto
+WHERE psa.semana_iso = @semanaIso
+AND UPPER(TRIM(p.nombre)) =
+    UPPER(TRIM(@proyecto))
+AND (
+    UPPER(TRIM(f.nombre)) =
+        UPPER(TRIM(@familia))
+    OR
+    UPPER(TRIM(f.nombre)) LIKE CONCAT(
+        UPPER(TRIM(@familia)),
+        ' %'
+    )
+);
+""";
+
+        validar5MfCommand.Parameters.AddWithValue(
+            "@semanaIso",
+            semanaIso
+        );
+
+        validar5MfCommand.Parameters.AddWithValue(
+            "@proyecto",
+            proyectoConsulta
+        );
+
+        validar5MfCommand.Parameters.AddWithValue(
+            "@familia",
+            familia.Trim()
+        );
+
+        var existe5Mf =
+            Convert.ToInt32(
+                await validar5MfCommand
+                    .ExecuteScalarAsync()
+            );
+
+        Console.WriteLine(
+            $"Semana:{semanaIso} " +
+            $"Proyecto:{proyectoConsulta} " +
+            $"Familia:{familia} " +
+            $"Coincidencias:{existe5Mf}"
+        );
+
+        if (existe5Mf == 0)
+        {
+            return materiales;
+        }
         await using var command =
             connection.CreateCommand();
 
@@ -411,9 +474,9 @@ public sealed class PlanDiarioRepository
             """;
 
         command.Parameters.AddWithValue(
-    "@proyecto",
-    proyectoConsulta
-);
+            "@proyecto",
+            proyectoConsulta
+        );
 
 
         command.Parameters.AddWithValue(

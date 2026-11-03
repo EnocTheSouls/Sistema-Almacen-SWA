@@ -128,6 +128,101 @@ public sealed class BomRepository
             crearCommand.LastInsertedId
         );
     }
+    public async Task<int?>
+        ObtenerBomAnteriorAsync(
+            int idArnes,
+            int idBomActual)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT
+                id_bom
+            FROM bom
+            WHERE id_arnes = @idArnes
+            AND id_bom <> @idBomActual
+            ORDER BY
+                fecha_importacion DESC
+            LIMIT 1;
+            """;
+
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            idArnes
+        );
+
+        command.Parameters.AddWithValue(
+            "@idBomActual",
+            idBomActual
+        );
+
+        var resultado =
+            await command.ExecuteScalarAsync();
+
+        if (
+            resultado is null ||
+            resultado is DBNull
+        )
+        {
+            return null;
+        }
+
+        return Convert.ToInt32(
+            resultado
+        );
+    }
+
+
+    public async Task<int?>
+    ObtenerFamiliaBomAsync(
+        int idBom)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        SELECT
+            a.id_familia
+        FROM bom b
+        INNER JOIN arneses a
+            ON a.id_arnes = b.id_arnes
+        WHERE b.id_bom = @idBom
+        LIMIT 1;
+        """;
+
+        command.Parameters.AddWithValue(
+            "@idBom",
+            idBom
+        );
+
+        var resultado =
+            await command.ExecuteScalarAsync();
+
+        if (
+            resultado is null ||
+            resultado is DBNull
+        )
+        {
+            return null;
+        }
+
+        return Convert.ToInt32(
+            resultado
+        );
+    }
+
+
 
     // Crea o actualiza una fila del detalle del BOM.
     public async Task GuardarDetalleAsync(
@@ -1643,6 +1738,180 @@ public sealed class BomRepository
 
         return filasActualizadas;
     }
+
+    public async Task<
+    List<BomMaterialDto>>
+    ObtenerMaterialesBomAsync(
+        int idBom)
+    {
+        var materiales =
+            new List<BomMaterialDto>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT
+                id_material,
+                cantidad_requerida
+            FROM bom_detalle
+            WHERE id_bom = @idBom;
+            """;
+
+        command.Parameters.AddWithValue(
+            "@idBom",
+            idBom
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            materiales.Add(
+                new BomMaterialDto
+                {
+                    IdMaterial =
+                        reader.GetInt32(
+                            "id_material"
+                        ),
+
+                    CantidadRequerida =
+                        reader.GetDecimal(
+                            "cantidad_requerida"
+                        )
+                }
+            );
+        }
+
+        return materiales;
+    }
+
+    public async Task<Arnes?>
+    ObtenerArnesPorBomAsync(
+        int idBom)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        SELECT
+            a.id_arnes,
+            a.id_familia,
+            a.numero_parte_arnes,
+            a.nivel_diseno
+        FROM bom b
+        INNER JOIN arneses a
+            ON a.id_arnes = b.id_arnes
+        WHERE b.id_bom = @idBom
+        LIMIT 1;
+        """;
+
+        command.Parameters.AddWithValue(
+            "@idBom",
+            idBom
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        if (!await reader.ReadAsync())
+        {
+            return null;
+        }
+
+        return new Arnes
+        {
+            IdArnes =
+                reader.GetInt32(
+                    "id_arnes"
+                ),
+
+            IdFamilia =
+                reader.GetInt32(
+                    "id_familia"
+                ),
+
+            NumeroParteArnes =
+                reader.GetString(
+                    "numero_parte_arnes"
+                ),
+
+            NivelDiseno =
+                reader.GetString(
+                    "nivel_diseno"
+                )
+        };
+    }
+
+    public async Task<int?>
+    ObtenerBomAnteriorPorFamiliaAsync(
+        int idFamilia,
+        int idBomActual)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT
+                b.id_bom
+            FROM bom b
+            INNER JOIN arneses a
+                ON a.id_arnes = b.id_arnes
+            WHERE a.id_familia = @idFamilia
+            AND b.id_bom <> @idBomActual
+            ORDER BY
+                b.fecha_importacion DESC
+            LIMIT 1;
+            """;
+
+        command.Parameters.AddWithValue(
+            "@idFamilia",
+            idFamilia
+        );
+
+        command.Parameters.AddWithValue(
+            "@idBomActual",
+            idBomActual
+        );
+
+        var resultado =
+            await command.ExecuteScalarAsync();
+
+        if (
+            resultado is null ||
+            resultado is DBNull
+        )
+        {
+            return null;
+        }
+
+        return Convert.ToInt32(
+            resultado
+        );
+    }
+
+
+
+
+
+
+
 
 
 

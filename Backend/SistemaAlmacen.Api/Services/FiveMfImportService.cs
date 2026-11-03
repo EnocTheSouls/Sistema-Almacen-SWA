@@ -8,6 +8,8 @@ namespace SistemaAlmacen.Api.Services;
 // Importa familias, arneses, diseños y planes semanales del 5MF.
 public sealed class FiveMfImportService
 {
+    private readonly BitacoraRepository
+         _bitacoraRepository;
     private readonly FamiliaRepository
         _familiaRepository;
 
@@ -17,11 +19,13 @@ public sealed class FiveMfImportService
     private readonly ImportacionFiveMfRepository
         _importacionRepository;
 
+
+
     public FiveMfImportService(
-        FamiliaRepository familiaRepository,
-        ArnesRepository arnesRepository,
-        ImportacionFiveMfRepository
-            importacionRepository)
+    FamiliaRepository familiaRepository,
+    ArnesRepository arnesRepository,
+    ImportacionFiveMfRepository importacionRepository,
+    BitacoraRepository bitacoraRepository)
     {
         _familiaRepository =
             familiaRepository;
@@ -31,14 +35,17 @@ public sealed class FiveMfImportService
 
         _importacionRepository =
             importacionRepository;
+
+        _bitacoraRepository =
+            bitacoraRepository;
     }
 
-    // Lee la hoja Data del archivo 5MF.
     public async Task<FiveMfImportResult>
-        ImportarAsync(
-            Stream archivo,
-            string nombreArchivo,
-            long idImportacion)
+    ImportarAsync(
+        Stream archivo,
+        string nombreArchivo,
+        long idImportacion,
+        int idUsuario)
     {
         var resultado =
             new FiveMfImportResult
@@ -46,6 +53,14 @@ public sealed class FiveMfImportService
                 NombreArchivo =
                     nombreArchivo
             };
+        await _bitacoraRepository
+            .RegistrarAsync(
+                idUsuario,
+                "IMPORTACION_5MF",
+                "importaciones_5mf",
+                idImportacion.ToString(),
+                $"Inicio de importación {nombreArchivo}"
+            );
 
         var familiasEncontradas =
             new HashSet<string>(
@@ -130,11 +145,11 @@ public sealed class FiveMfImportService
             }
 
             var numeroListFila =
-     ObtenerEnteroOpcional(
-         filaExcel,
-         columnas,
-         "LIST"
-     );
+                ObtenerEnteroOpcional(
+                    filaExcel,
+                    columnas,
+                    "LIST"
+                );
 
             // Algunas filas heredan el List anterior.
             if (numeroListFila.HasValue)
@@ -338,6 +353,19 @@ public sealed class FiveMfImportService
                 detalleValidacion =
                     ex.Message;
 
+                await _bitacoraRepository
+                    .RegistrarAsync(
+                        idUsuario,
+                        "ERROR_5MF",
+                        "staging_5mf",
+                        numeroFila.ToString(),
+                        $"Fila:{numeroFila} | " +
+                        $"Familia:{fila.Familia} | " +
+                        $"Arnés:{fila.NumeroArnes} | " +
+                        $"Diseño:{fila.NivelDiseno} | " +
+                        $"Error:{ex.Message}"
+                    );
+
                 resultado.Errores.Add(
                     new FiveMfImportError
                     {
@@ -382,6 +410,20 @@ public sealed class FiveMfImportService
         resultado.ArnesesExistentes =
             arnesesExistentes.Count;
 
+        await _bitacoraRepository
+            .RegistrarAsync(
+                idUsuario,
+                "IMPORTACION_5MF",
+                "importaciones_5mf",
+                idImportacion.ToString(),
+                $"Archivo:{nombreArchivo} " +
+                $"Total:{resultado.TotalFilas} " +
+                $"Correctas:{resultado.FilasCorrectas} " +
+                $"Errores:{resultado.FilasConError} " +
+                $"Familias:{resultado.FamiliasEncontradas} " +
+                $"Arneses creados:{resultado.ArnesesCreados}"
+            );
+
         return resultado;
     }
 
@@ -423,10 +465,12 @@ public sealed class FiveMfImportService
                 ),
 
             NivelDiseno =
-                ObtenerTexto(
-                    fila,
-                    columnas,
-                    "DL"
+                NormalizarDiseno(
+                    ObtenerTexto(
+                        fila,
+                        columnas,
+                        "DL"
+                    )
                 ),
 
             ClienteFiveMf =
@@ -525,6 +569,20 @@ public sealed class FiveMfImportService
         {
             throw new InvalidOperationException(
                 "Assy_start no contiene una fecha válida."
+            );
+        }
+
+        var diferenciaAnios =
+        fila.FechaInicio.Value.Year -
+        DateTime.Today.Year;
+
+        if (
+            diferenciaAnios > 2 ||
+            diferenciaAnios < -1
+        )
+        {
+            throw new InvalidOperationException(
+                $"Fecha de inicio fuera de rango: {fila.FechaInicio}"
             );
         }
 
@@ -823,10 +881,9 @@ public sealed class FiveMfImportService
         return null;
     }
 
-    // Determina el proyecto de cada fila del 5MF.
     private static string? DetectarProyecto(
-        int? numeroList,
-        string nombreArchivo)
+    int? numeroList,
+    string nombreArchivo)
     {
         // RIVIAN se carga desde un archivo independiente.
         if (
@@ -846,6 +903,15 @@ public sealed class FiveMfImportService
 
         var list =
             numeroList.Value;
+
+        // RIVIAN utiliza Lists pequeños.
+        if (
+            list > 0 &&
+            list < 100
+        )
+        {
+            return "RIV";
+        }
 
         // KM corresponde exclusivamente al List 1102.
         if (list == 1102)
@@ -879,9 +945,6 @@ public sealed class FiveMfImportService
 
         return null;
     }
-
-
-    // Construye la llave lógica de un diseño de arnés.
     private static string CrearClaveArnes(
         string numeroArnes,
         string nivelDiseno)
@@ -890,8 +953,16 @@ public sealed class FiveMfImportService
             $"{numeroArnes.Trim().ToUpperInvariant()}|" +
             $"{nivelDiseno.Trim().ToUpperInvariant()}";
     }
+    private static string
+    NormalizarDiseno(
+        string diseno)
+    {
+        return diseno
+            .Replace(" ", "")
+            .Trim()
+            .ToUpperInvariant();
+    }
 
-    // Normaliza nombres como Suplr_pn o Assy_start.
     private static string NormalizarEncabezado(
         string encabezado)
     {

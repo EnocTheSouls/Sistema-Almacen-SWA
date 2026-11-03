@@ -1,11 +1,13 @@
 export type ProyectoBom =
   | "RIV"
+  | "WL"
+  | "DT"
   | "WS"
-  | "DT";
+  | "KM";
 
 interface BomListModalProps {
   descargando:
-    ProyectoBom | null;
+  ProyectoBom | null;
 
   onDescargar: (
     proyecto: ProyectoBom
@@ -24,12 +26,13 @@ export function BomListModal({
   const estaDescargando =
     descargando !== null;
 
-  const proyectos:
-    ProyectoBom[] = [
-      "RIV",
-      "WS",
-      "DT",
-    ];
+  const proyectos: ProyectoBom[] = [
+    "RIV",
+    "WL",
+    "DT",
+    "WS",
+    "KM",
+  ];
 
   return (
     <div style={modalOverlayStyle}>
