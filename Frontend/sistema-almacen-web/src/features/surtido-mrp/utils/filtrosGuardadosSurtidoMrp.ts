@@ -6,10 +6,8 @@ export interface FiltrosGuardadosSurtidoMrp {
     proyecto: string;
     familia: string;
     busqueda: string;
-    tiposMaterial: string[];
     recepcionPics: string;
 }
-
 // Recupera los filtros usados anteriormente
 // y valida que tengan el formato esperado.
 export function obtenerFiltrosGuardados():
@@ -20,7 +18,6 @@ export function obtenerFiltrosGuardados():
         proyecto: "",
         familia: "",
         busqueda: "",
-        tiposMaterial: [],
         recepcionPics: "",
     };
 
@@ -63,15 +60,7 @@ export function obtenerFiltrosGuardados():
                     : "",
 
 
-            tiposMaterial:
-                Array.isArray(
-                    filtros.tiposMaterial
-                )
-                    ? filtros.tiposMaterial.filter(
-                        (tipo): tipo is string =>
-                            typeof tipo === "string"
-                    )
-                    : [],
+
 
             recepcionPics:
                 typeof filtros.recepcionPics ===

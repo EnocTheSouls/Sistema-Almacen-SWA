@@ -2,10 +2,14 @@ import {
   apiClient,
 } from "../api/apiClient";
 
-// Descarga el BOM List generado
-// desde la información actual de MySQL.
+
 export async function descargarBomList(
-  proyecto: "RIV" | "WS" | "DT"
+  proyecto:
+    | "RIV"
+    | "WS"
+    | "DT"
+    | "WL"
+    | "KM"
 ) {
   const respuesta =
     await apiClient.get(

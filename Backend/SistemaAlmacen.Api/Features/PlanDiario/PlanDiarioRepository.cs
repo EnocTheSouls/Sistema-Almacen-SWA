@@ -24,10 +24,11 @@ public sealed class PlanDiarioRepository
     // Obtiene los materiales del plan diario
     // filtrados por proyecto y familia.
     public async Task<List<MaterialPlanDiarioDto>>
-        ObtenerMaterialesAsync(
-            DateTime fechaSurtido,
-            string proyecto,
-            string familia)
+    ObtenerMaterialesAsync(
+        DateTime fechaSurtido,
+        string proyecto,
+        string familia,
+        int? idArnes)
     {
         var proyectoConsulta =
             proyecto
@@ -43,9 +44,17 @@ public sealed class PlanDiarioRepository
             proyectoConsulta = "RIV";
         }
 
-        var materiales =
-            new List<MaterialPlanDiarioDto>();
+        var materiales = new List<MaterialPlanDiarioDto>();
 
+        Console.WriteLine(
+                $"ID_ARNES_RECIBIDO={idArnes}"
+            );
+
+
+        /*  if (!idArnes.HasValue)
+         {
+             return materiales;
+         } */
         await using var connection =
             _connectionFactory.CreateConnection();
 
@@ -90,7 +99,7 @@ public sealed class PlanDiarioRepository
         validar5MfCommand.Parameters.AddWithValue(
         "@proyecto",
         proyectoConsulta
-    );
+        );
 
         validar5MfCommand.Parameters.AddWithValue(
             "@familia",
@@ -129,6 +138,7 @@ public sealed class PlanDiarioRepository
                     AS id_bom_detalle,
 
                 a.id_arnes,
+                psa.sets_planeados,
 
                 UPPER(
                     TRIM(
@@ -146,6 +156,14 @@ public sealed class PlanDiarioRepository
                 ) AS nivel_diseno,
 
                 m.id_material,
+                UPPER(
+                    TRIM(
+                        COALESCE(
+                            m.generic_code,
+                            ''
+                        )
+                    )
+                ) AS generic_code,
                 CASE
                     WHEN mc.id_material IS NOT NULL
                         THEN TRUE
@@ -200,22 +218,51 @@ public sealed class PlanDiarioRepository
                     )
                 ) AS descripcion,
 
-                bd.plan_diario,
+                ROUND(
+                (
+                    COALESCE(
+                        psa.sets_planeados,
+                        0
+                    ) / 5
+                )
+                *
+                COALESCE(
+                    bd.cantidad_requerida,
+                    0
+                ),
+                2
+            ) AS plan_diario,
 
                 COALESCE(
                     consumos.consumido,
                     0
                 ) AS consumido,
 
-               GREATEST(
-                    bd.plan_diario
-                    -
-                    COALESCE(
-                        consumos.consumido,
+                COALESCE(
+                    GREATEST(
+                        (
+                            (
+                                COALESCE(
+                                    psa.sets_planeados,
+                                    0
+                                ) / 5
+                            )
+                            *
+                            COALESCE(
+                                bd.cantidad_requerida,
+                                0
+                            )
+                        )
+                        -
+                        COALESCE(
+                            consumos.consumido,
+                            0
+                        ),
                         0
                     ),
                     0
                 ) AS pendiente,
+
 
                 CASE
                     WHEN mc.id_material IS NOT NULL
@@ -367,6 +414,9 @@ public sealed class PlanDiarioRepository
             INNER JOIN arneses AS a
                 ON a.id_arnes =
                 b.id_arnes
+            INNER JOIN plan_semanal_arnes psa
+                ON psa.id_arnes =
+                a.id_arnes
 
             INNER JOIN familias AS f
                 ON f.id_familia =
@@ -433,6 +483,8 @@ public sealed class PlanDiarioRepository
                   UPPER(
                       TRIM(@proyecto)
                   )
+                  AND psa.semana_iso =
+                    @semanaIso
 
               AND (
                     UPPER(
@@ -452,7 +504,8 @@ public sealed class PlanDiarioRepository
                     )
                 )
 
-              AND bd.plan_diario > 0
+             -- AND bd.plan_diario > 0
+                AND a.id_arnes = @idArnes
                 AND UPPER(
                     TRIM(
                         m.numero_parte_material
@@ -495,8 +548,34 @@ public sealed class PlanDiarioRepository
             fechaSurtido.Date
         );
 
+        command.Parameters.AddWithValue(
+            "@semanaIso",
+            semanaIso
+        );
+
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            idArnes
+        );
+
+        Console.WriteLine(
+            $"FILTRO ARNES={idArnes}"
+        );
+
         Console.WriteLine(
             "ENTRA QUERY PRINCIPAL"
+        );
+
+        Console.WriteLine(
+            $"Proyecto={proyectoConsulta}"
+        );
+
+        Console.WriteLine(
+            $"Familia={familia.Trim()}"
+        );
+
+        Console.WriteLine(
+            "FILTRO PLAN_DIARIO ELIMINADO"
         );
 
         await using var reader =
@@ -507,7 +586,6 @@ public sealed class PlanDiarioRepository
         );
 
         var contador = 0;
-
 
         while (await reader.ReadAsync())
         {
@@ -520,17 +598,173 @@ public sealed class PlanDiarioRepository
                 )
             );
 
+            Console.WriteLine(
+                $"plan={reader["plan_diario"]} " +
+                $"cons={reader["consumido"]} " +
+                $"pend={reader["pendiente"]} " +
+                $"linea={reader["en_linea"]} " +
+                $"matlinea={reader["material_en_linea"]} " +
+                $"esc={reader["cantidad_escaneada"]}"
+            );
+
+            Console.WriteLine(
+                $"ARNES={reader["numero_arnes"]} " +
+                $"SETS={reader["sets_planeados"]}"
+            );
+
             materiales.Add(
                 new MaterialPlanDiarioDto
                 {
-                    // todo tu código actual
+                    IdBomDetalle =
+                        reader.GetInt64(
+                            "id_bom_detalle"
+                        ),
+
+                    IdArnes =
+                        reader.GetInt32(
+                            "id_arnes"
+                        ),
+
+                    NumeroArnes =
+                        reader.GetString(
+                            "numero_arnes"
+                        ),
+
+                    NivelDiseno =
+                        reader.GetString(
+                            "nivel_diseno"
+                        ),
+
+                    IdMaterial =
+                        reader.GetInt32(
+                            "id_material"
+                        ),
+
+                    NumeroParte =
+                        reader.GetString(
+                            "numero_parte_material"
+                        ),
+
+                    Descripcion =
+                        reader.GetString(
+                            "descripcion"
+                        ),
+
+                    GenericCode =
+                        reader.GetString(
+                            "generic_code"
+                        ),
+
+                    PlanDiario =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "plan_diario"
+                            )
+                        )
+                            ? 0m
+                            : Convert.ToDecimal(
+                                reader["plan_diario"]
+                            ),
+                    Consumido =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "consumido"
+                            )
+                        )
+                            ? 0m
+                            : Convert.ToDecimal(
+                                reader["consumido"]
+                            ),
+
+                    Pendiente =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "pendiente"
+                            )
+                        )
+                            ? 0m
+                            : Convert.ToDecimal(
+                                reader["pendiente"]
+                            ),
+
+                    EsTape =
+                        reader.GetBoolean(
+                            "es_tape"
+                        ),
+
+                    TipoControl =
+                        reader.GetString(
+                            "tipo_control"
+                        ),
+
+                    UnidadPlan =
+                        reader.GetString(
+                            "unidad_plan"
+                        ),
+
+                    UnidadSurtido =
+                        reader.GetString(
+                            "unidad_surtido"
+                        ),
+
+                    EnLinea =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "en_linea"
+                            )
+                        )
+                            ? 0m
+                            : Convert.ToDecimal(
+                                reader["en_linea"]
+                            ),
+
+                    MaterialEnLinea =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "material_en_linea"
+                            )
+                        )
+                            ? 0m
+                            : Convert.ToDecimal(
+                                reader["material_en_linea"]
+                            ),
+
+                    SinKitPics =
+                        reader.GetBoolean(
+                            "sin_kit_pics"
+                        ),
+
+                    YaEscaneado =
+                        reader.GetBoolean(
+                            "ya_escaneado"
+                        ),
+
+                    CantidadEscaneada =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "cantidad_escaneada"
+                            )
+                        )
+                            ? 0m
+                            : Convert.ToDecimal(
+                                reader["cantidad_escaneada"]
+                            ),
+
+                    Pospuesto =
+                        reader.GetBoolean(
+                            "pospuesto"
+                        ),
+
+                    PosposicionPendiente =
+                        reader.GetBoolean(
+                            "posposicion_pendiente"
+                        )
                 }
             );
         }
-
         Console.WriteLine(
-    $"Total registros: {contador}"
-);
+            $"Total registros: {contador}"
+        );
 
         return materiales;
     }
@@ -1317,19 +1551,19 @@ public sealed class PlanDiarioRepository
                 rolConnection.CreateCommand();
 
             rolCommand.CommandText = """
-        SELECT
-            UPPER(
-                TRIM(r.nombre)
-            )
-        FROM usuarios AS u
-        INNER JOIN roles AS r
-            ON r.id_rol =
-               u.id_rol
-        WHERE u.id_usuario =
-              @idUsuario
-          AND u.activo = TRUE
-        LIMIT 1;
-        """;
+                SELECT
+                    UPPER(
+                        TRIM(r.nombre)
+                    )
+                FROM usuarios AS u
+                INNER JOIN roles AS r
+                    ON r.id_rol =
+                    u.id_rol
+                WHERE u.id_usuario =
+                    @idUsuario
+                AND u.activo = TRUE
+                LIMIT 1;
+                """;
 
             rolCommand.Parameters.AddWithValue(
                 "@idUsuario",
@@ -1379,156 +1613,156 @@ public sealed class PlanDiarioRepository
                     transaction;
 
                 ordenCommand.CommandText = """
-                SELECT
-                    bd.id_detalle
-
-                FROM bom_detalle AS bd
-
-                INNER JOIN materiales AS m
-                    ON m.id_material =
-                    bd.id_material
-
-                INNER JOIN bom AS b
-                    ON b.id_bom =
-                    bd.id_bom
-
-                INNER JOIN arneses AS a
-                    ON a.id_arnes =
-                    b.id_arnes
-
-                INNER JOIN familias AS f
-                    ON f.id_familia =
-                    a.id_familia
-
-                INNER JOIN proyectos AS p
-                    ON p.id_proyecto =
-                    f.id_proyecto
-
-                LEFT JOIN (
                     SELECT
-                        id_bom_detalle,
+                        bd.id_detalle
 
-                        SUM(
-                            cantidad_consumida
-                        ) AS consumido
+                    FROM bom_detalle AS bd
 
-                    FROM plan_diario_consumos
+                    INNER JOIN materiales AS m
+                        ON m.id_material =
+                        bd.id_material
 
-                    WHERE fecha_surtido =
-                        @fechaSurtido
+                    INNER JOIN bom AS b
+                        ON b.id_bom =
+                        bd.id_bom
 
-                    GROUP BY
-                        id_bom_detalle
-                ) AS consumos
-                    ON consumos.id_bom_detalle =
-                    bd.id_detalle
+                    INNER JOIN arneses AS a
+                        ON a.id_arnes =
+                        b.id_arnes
 
-                LEFT JOIN inventario_linea
-                    AS inventario_linea_actual
+                    INNER JOIN familias AS f
+                        ON f.id_familia =
+                        a.id_familia
 
-                    ON inventario_linea_actual.id_proyecto =
-                    p.id_proyecto
+                    INNER JOIN proyectos AS p
+                        ON p.id_proyecto =
+                        f.id_proyecto
 
-                AND inventario_linea_actual.id_familia =
-                    f.id_familia
+                    LEFT JOIN (
+                        SELECT
+                            id_bom_detalle,
 
-                AND inventario_linea_actual.id_material =
-                    bd.id_material
+                            SUM(
+                                cantidad_consumida
+                            ) AS consumido
 
-                LEFT JOIN plan_diario_incidencias
-                    AS incidencia
-                    ON incidencia.id_bom_detalle =
-                    bd.id_detalle
+                        FROM plan_diario_consumos
 
-                AND incidencia.fecha_surtido =
-                    @fechaSurtido
-
-                AND incidencia.tipo_incidencia IN (
-                    'SIN_KIT_PICS',
-                    'SERIAL_ALTERNATIVO'
-                )
-                WHERE UPPER(
-                        TRIM(p.nombre)
-                    ) = @proyecto
-
-                AND (
-                    UPPER(
-                        TRIM(f.nombre)
-                    ) = @familia
-
-                    OR UPPER(
-                        TRIM(f.nombre)
-                    ) LIKE CONCAT(
-                        @familia,
-                        ' %'
-                    )
-                )
-
-                AND bd.plan_diario > 0
-                    AND UPPER(
-                        TRIM(
-                            m.numero_parte_material
-                        )
-                    ) <> '44237868'
-
-                    AND GREATEST(
-                        bd.plan_diario
-                        -
-                        COALESCE(
-                            consumos.consumido,
-                            0
-                        ),
-                        0
-                    ) > 0
-
-                    AND incidencia.id_incidencia
-                        IS NULL
-
-                    AND NOT EXISTS (
-                        SELECT 1
-
-                        FROM plan_diario_posposiciones
-                            AS posposicion
-
-                        WHERE posposicion.fecha_surtido =
+                        WHERE fecha_surtido =
                             @fechaSurtido
 
-                        AND posposicion.id_bom_detalle =
-                            bd.id_detalle
+                        GROUP BY
+                            id_bom_detalle
+                    ) AS consumos
+                        ON consumos.id_bom_detalle =
+                        bd.id_detalle
 
-                        AND UPPER(
-                            TRIM(
-                                posposicion.estado
-                            )
-                        ) = 'AUTORIZADA'
+                    LEFT JOIN inventario_linea
+                        AS inventario_linea_actual
+
+                        ON inventario_linea_actual.id_proyecto =
+                        p.id_proyecto
+
+                    AND inventario_linea_actual.id_familia =
+                        f.id_familia
+
+                    AND inventario_linea_actual.id_material =
+                        bd.id_material
+
+                    LEFT JOIN plan_diario_incidencias
+                        AS incidencia
+                        ON incidencia.id_bom_detalle =
+                        bd.id_detalle
+
+                    AND incidencia.fecha_surtido =
+                        @fechaSurtido
+
+                    AND incidencia.tipo_incidencia IN (
+                        'SIN_KIT_PICS',
+                        'SERIAL_ALTERNATIVO'
                     )
+                    WHERE UPPER(
+                            TRIM(p.nombre)
+                        ) = @proyecto
 
-                    AND NOT (
-                        bd.numero_fila >= 9000
+                    AND (
+                        UPPER(
+                            TRIM(f.nombre)
+                        ) = @familia
 
-                        AND UPPER(
-                            TRIM(
-                                COALESCE(
-                                    bd.localizacion_bom,
-                                    ''
-                                )
-                            )
-                        ) = 'CONVEYER'
-                    )
-
-
-                ORDER BY
-                    UPPER(
-                        TRIM(
-                            m.numero_parte_material
+                        OR UPPER(
+                            TRIM(f.nombre)
+                        ) LIKE CONCAT(
+                            @familia,
+                            ' %'
                         )
-                    ),
-                    bd.id_detalle
+                    )
 
-                LIMIT 1
+                    AND bd.plan_diario > 0
+                        AND UPPER(
+                            TRIM(
+                                m.numero_parte_material
+                            )
+                        ) <> '44237868'
 
-                FOR UPDATE;
-                """;
+                        AND GREATEST(
+                            bd.plan_diario
+                            -
+                            COALESCE(
+                                consumos.consumido,
+                                0
+                            ),
+                            0
+                        ) > 0
+
+                        AND incidencia.id_incidencia
+                            IS NULL
+
+                        AND NOT EXISTS (
+                            SELECT 1
+
+                            FROM plan_diario_posposiciones
+                                AS posposicion
+
+                            WHERE posposicion.fecha_surtido =
+                                @fechaSurtido
+
+                            AND posposicion.id_bom_detalle =
+                                bd.id_detalle
+
+                            AND UPPER(
+                                TRIM(
+                                    posposicion.estado
+                                )
+                            ) = 'AUTORIZADA'
+                        )
+
+                        AND NOT (
+                            bd.numero_fila >= 9000
+
+                            AND UPPER(
+                                TRIM(
+                                    COALESCE(
+                                        bd.localizacion_bom,
+                                        ''
+                                    )
+                                )
+                            ) = 'CONVEYER'
+                        )
+
+
+                    ORDER BY
+                        UPPER(
+                            TRIM(
+                                m.numero_parte_material
+                            )
+                        ),
+                        bd.id_detalle
+
+                    LIMIT 1
+
+                    FOR UPDATE;
+                    """;
 
 
 
@@ -1976,11 +2210,11 @@ public sealed class PlanDiarioRepository
             }
 
             var pendienteAntesDeLinea =
-    Math.Max(
-        planDiario -
-        consumidoPlan,
-        0
-    );
+                Math.Max(
+                    planDiario -
+                    consumidoPlan,
+                    0
+                );
 
             if (pendienteAntesDeLinea <= 0)
             {
@@ -5326,4 +5560,152 @@ public sealed class PlanDiarioRepository
 
         return seriales;
     }
+    public async Task<
+    List<ArnesPlanDiarioDto>
+> ObtenerArnesesAsync(
+    DateTime fechaSurtido,
+    string proyecto,
+    string familia)
+    {
+        var proyectoConsulta =
+    proyecto
+        .Trim()
+        .ToUpperInvariant();
+
+        if (
+            proyectoConsulta == "RIVIAN" ||
+            proyectoConsulta == "RIV 2" ||
+            proyectoConsulta == "RIV2"
+        )
+        {
+            proyectoConsulta = "RIV";
+        }
+        var resultado =
+            new List<ArnesPlanDiarioDto>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        var semanaIso =
+            System.Globalization.ISOWeek
+                .GetWeekOfYear(
+                    fechaSurtido
+                );
+
+        Console.WriteLine(
+            $"Semana={semanaIso} " +
+            $"ProyectoNormalizado={proyectoConsulta} " +
+            $"Familia={familia}"
+        );
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        SELECT
+            a.id_arnes,
+
+            a.numero_parte_arnes,
+
+            COALESCE(
+                a.nivel_diseno,
+                ''
+            ) AS nivel_diseno,
+
+            COUNT(*) AS sets
+
+        FROM plan_semanal_arnes psa
+
+        INNER JOIN arneses a
+            ON a.id_arnes = psa.id_arnes
+
+        INNER JOIN familias f
+            ON f.id_familia = a.id_familia
+
+        INNER JOIN proyectos p
+            ON p.id_proyecto = f.id_proyecto
+
+        WHERE psa.semana_iso = @semanaIso
+
+        AND UPPER(TRIM(p.nombre)) =
+            UPPER(TRIM(@proyecto))
+
+        AND (
+            UPPER(TRIM(f.nombre)) =
+                UPPER(TRIM(@familia))
+            OR
+            UPPER(TRIM(f.nombre)) LIKE CONCAT(
+                UPPER(TRIM(@familia)),
+                ' %'
+            )
+        )
+
+        GROUP BY
+            a.id_arnes,
+            a.numero_parte_arnes,
+            a.nivel_diseno
+
+        ORDER BY
+            a.numero_parte_arnes;
+        """;
+
+        command.Parameters.AddWithValue(
+            "@semanaIso",
+            semanaIso
+        );
+
+        command.Parameters.AddWithValue(
+            "@proyecto",
+            proyectoConsulta
+        );
+
+        command.Parameters.AddWithValue(
+            "@familia",
+            familia
+                .Trim()
+                .ToUpperInvariant()
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            resultado.Add(
+                new ArnesPlanDiarioDto
+                {
+                    IdArnes =
+                        reader.GetInt32(
+                            "id_arnes"
+                        ),
+
+                    NumeroArnes =
+                        reader.GetString(
+                            "numero_parte_arnes"
+                        ),
+
+                    NivelDiseno =
+                        reader.GetString(
+                            "nivel_diseno"
+                        ),
+
+                    Sets =
+                        Convert.ToDecimal(
+                            reader["sets"]
+                        )
+                }
+            );
+        }
+
+        Console.WriteLine(
+            $"Arneses encontrados: {resultado.Count}"
+        );
+
+        return resultado;
+    }
+
+
+
 }

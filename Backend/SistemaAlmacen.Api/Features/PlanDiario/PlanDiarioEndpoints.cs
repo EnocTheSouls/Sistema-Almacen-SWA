@@ -11,15 +11,17 @@ public static class PlanDiarioEndpoints
                 DateTime fecha,
                 string proyecto,
                 string familia,
+                int? idArnes,
                 PlanDiarioRepository repository
             ) =>
-            {
+                    {
                 var materiales =
                     await repository
                         .ObtenerMaterialesAsync(
                             fecha,
                             proyecto,
-                            familia
+                            familia,
+                            idArnes
                         );
 
                 return Results.Ok(
@@ -27,6 +29,29 @@ public static class PlanDiarioEndpoints
                 );
             }
         );
+        app.MapGet(
+            "/api/plan-diario/arneses",
+            async (
+                DateTime fecha,
+                string proyecto,
+                string familia,
+                PlanDiarioRepository repository
+            ) =>
+            {
+                var arneses =
+                    await repository
+                        .ObtenerArnesesAsync(
+                            fecha,
+                            proyecto,
+                            familia
+                        );
+
+                return Results.Ok(
+                    arneses
+                );
+            }
+        );
+
 
         app.MapGet(
     "/api/plan-diario/fechas-disponibles",

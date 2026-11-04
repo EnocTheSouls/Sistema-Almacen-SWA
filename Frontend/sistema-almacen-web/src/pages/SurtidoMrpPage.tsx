@@ -51,10 +51,6 @@ import {
 } from "../features/surtido-mrp/components/ResumenSeleccionSurtido";
 
 import {
-    SelectorTipoMaterial,
-} from "../features/surtido-mrp/components/SelectorTipoMaterial";
-
-import {
     EncabezadoSurtidoMrp,
 } from "../features/surtido-mrp/components/EncabezadoSurtidoMrp";
 import {
@@ -96,6 +92,7 @@ import {
 import {
     escanearPlanDiario,
     obtenerPlanDiario,
+    obtenerArnesesPlan,
     registrarSinKitPics,
     surtirTapePlanDiario,
     resolverPosposicion,
@@ -318,6 +315,16 @@ export function SurtidoMrpPage() {
         setFamilias,
     ] = useState<string[]>([]);
 
+    const [
+        arneses,
+        setArneses,
+    ] = useState<any[]>([]);
+
+    const [
+        idArnes,
+        setIdArnes,
+    ] = useState("");
+
 
     const [
         proyecto,
@@ -340,29 +347,10 @@ export function SurtidoMrpPage() {
         filtrosGuardados.busqueda
     );
 
-
-
-    const [
-        tiposMaterial,
-        setTiposMaterial,
-    ] = useState<string[]>(
-        filtrosGuardados.tiposMaterial
-    );
-
-    const [
-        mostrarTiposMaterial,
-        setMostrarTiposMaterial,
-    ] = useState(false);
-
     const [
         ,
         setPagina,
     ] = useState(1);
-
-    const filtroTiposRef =
-        useRef<HTMLDivElement | null>(
-            null
-        );
 
     const [
         cargandoProyectos,
@@ -372,6 +360,11 @@ export function SurtidoMrpPage() {
     const [
         cargandoFamilias,
         setCargandoFamilias,
+    ] = useState(false);
+
+    const [
+        cargandoArneses,
+        setCargandoArneses,
     ] = useState(false);
 
     const [
@@ -624,8 +617,7 @@ export function SurtidoMrpPage() {
             setFamilia("");
             setFamilias([]);
             setBusqueda("");
-            setRecepcionPics("");
-            setTiposMaterial([]);
+            setRecepcionPics("")
             setPagina(1);
             setMaterialesPlanDiario([]);
             setMaterialPlanSeleccionado(null);
@@ -818,32 +810,60 @@ export function SurtidoMrpPage() {
             setError("");
             setErrorEscaneo("");
 
+
             const datos =
                 await obtenerPlanDiario(
                     fechaConsulta,
                     proyectoConsulta,
-                    familiaConsulta
+                    familiaConsulta,
+                    idArnes
                 );
 
+            console.log(
+                "PLAN RECIBIDO:",
+                datos.length
+            );
+
+            const materialesCP = datos.filter(
+                material =>
+                    material.genericCode?.trim().toUpperCase() === "C" ||
+                    material.genericCode?.trim().toUpperCase() === "P"
+            );
+
+            console.log(
+                "MATERIALES C/P:",
+                materialesCP.length
+            );
+
+            console.table(
+                materialesCP.map(material => ({
+                    parte: material.numeroParte,
+                    genericCode: material.genericCode,
+                    pendiente: material.pendiente
+                }))
+            );
+
             setMaterialesPlanDiario(
-                datos
+                materialesCP
             );
 
             setMaterialPlanSeleccionado(
-                (seleccionActual) => {
+                seleccionActual => {
                     if (!seleccionActual) {
                         return null;
                     }
 
                     return (
-                        datos.find(
-                            (material) =>
+                        materialesCP.find(
+                            material =>
                                 material.idBomDetalle ===
                                 seleccionActual.idBomDetalle
                         ) ?? null
                     );
                 }
             );
+
+
         } catch (errorCarga) {
             console.error(
                 "Error al cargar el plan diario:",
@@ -870,16 +890,13 @@ export function SurtidoMrpPage() {
     // Conserva los filtros al navegar
     // entre paginas del sistema.
     useEffect(() => {
-        const filtros:
-            FiltrosGuardadosSurtidoMrp = {
+        const filtros: FiltrosGuardadosSurtidoMrp = {
             fecha,
             proyecto,
             familia,
             busqueda,
-            tiposMaterial,
             recepcionPics,
         };
-
         localStorage.setItem(
             SURTIDO_MRP_FILTROS_KEY,
             JSON.stringify(
@@ -891,7 +908,6 @@ export function SurtidoMrpPage() {
         proyecto,
         familia,
         busqueda,
-        tiposMaterial,
         recepcionPics,
     ]);
 
@@ -1131,16 +1147,75 @@ export function SurtidoMrpPage() {
         fecha,
         proyecto,
     ]);
+    useEffect(() => {
 
-    const [refreshKey, setRefreshKey] =
-        useState(0);
+        if (
+            !fecha ||
+            !proyecto ||
+            !familia
+        ) {
+            setArneses([]);
+            setIdArnes("");
 
+            return;
+        }
 
+        const cargarArneses =
+            async () => {
 
+                try {
 
+                    setCargandoArneses(
+                        true
+                    );
 
+                    const datos =
+                        await obtenerArnesesPlan(
+                            fecha,
+                            proyecto,
+                            familia
+                        );
 
-    // Efecto del plan diario
+                    setArneses(
+                        datos
+                    );
+
+                    if (
+                        datos.length === 1
+                    ) {
+                        setIdArnes(
+                            String(
+                                datos[0].idArnes
+                            )
+                        );
+                    }
+
+                } catch (errorCarga) {
+
+                    console.error(
+                        "Error al cargar arneses:",
+                        errorCarga
+                    );
+
+                    setArneses([]);
+
+                } finally {
+
+                    setCargandoArneses(
+                        false
+                    );
+
+                }
+            };
+
+        void cargarArneses();
+
+    }, [
+        fecha,
+        proyecto,
+        familia
+    ]);
+
 
     useEffect(() => {
         setResultadoEscaneo(null);
@@ -1166,6 +1241,7 @@ export function SurtidoMrpPage() {
         fecha,
         proyecto,
         familia,
+        idArnes
     ]);
 
     /*  useEffect(() => {
@@ -1240,49 +1316,12 @@ export function SurtidoMrpPage() {
          materialesPlanDiario,
      ]);
   */
-    // Cierra el selector de tipos
-    // al hacer clic fuera.
-    useEffect(() => {
-        const cerrarSelector = (
-            event: MouseEvent
-        ) => {
-            const elemento =
-                event.target as Node;
-
-            if (
-                filtroTiposRef.current &&
-                !filtroTiposRef.current.contains(
-                    elemento
-                )
-            ) {
-                setMostrarTiposMaterial(
-                    false
-                );
-            }
-        };
-
-        document.addEventListener(
-            "mousedown",
-            cerrarSelector
-        );
-
-        return () => {
-            document.removeEventListener(
-                "mousedown",
-                cerrarSelector
-            );
-        };
-    }, []);
-
-    // Regresa a la primera pagina
-    // cuando cambia un filtro.
     useEffect(() => {
         setPagina(1);
     }, [
         proyecto,
         familia,
         busqueda,
-        tiposMaterial,
         recepcionPics,
 
     ]);
@@ -1301,56 +1340,18 @@ export function SurtidoMrpPage() {
         };
     }, []);
 
-
-
-
-
-    const alternarTipoMaterial = (
-        tipo: string
-    ) => {
-        setTiposMaterial(
-            (tiposActuales) => {
-                if (
-                    tiposActuales.includes(
-                        tipo
-                    )
-                ) {
-                    return tiposActuales.filter(
-                        (valor) =>
-                            valor !== tipo
-                    );
-                }
-
-                return [
-                    ...tiposActuales,
-                    tipo,
-                ];
-            }
-        );
-
-        setPagina(1);
-    };
-
-
-
     const limpiarFiltros = () => {
         setBusqueda("");
         setRecepcionPics("");
-        setTiposMaterial([]);
 
         setKitNoRecibidoSeleccionado(
             null
         );
 
-
         setPagina(1);
-
-        setMostrarTiposMaterial(false);
         setError("");
-
-        // Cierra y limpia la sesión visual.
-
     };
+
     const manejarSolicitudOmision =
         async () => {
             if (
@@ -1977,9 +1978,7 @@ export function SurtidoMrpPage() {
                     )
                 );
 
-                setRefreshKey(
-                    valor => valor + 1
-                );
+
 
                 console.log(
                     "TABLA ACTUALIZADA"
@@ -2174,14 +2173,9 @@ export function SurtidoMrpPage() {
                                 setFamilias([]);
                                 setBusqueda("");
                                 setRecepcionPics("");
-                                setTiposMaterial([]);
                                 setKitNoRecibidoSeleccionado(
                                     null
                                 );
-
-
-                                setMostrarTiposMaterial(false);
-
                                 setPagina(1);
                                 setError("");
                             }}
@@ -2204,7 +2198,6 @@ export function SurtidoMrpPage() {
                                 setFamilia("");
                                 setFamilias([]);
                                 setBusqueda("");
-                                setTiposMaterial([]);
                                 setPagina(1);
                             }}
                             onCambiarFamilia={(
@@ -2215,44 +2208,25 @@ export function SurtidoMrpPage() {
                                 );
 
                                 setBusqueda("");
-                                setTiposMaterial([]);
+
                                 setRecepcionPics("");
-                                setMostrarTiposMaterial(false);
+
                                 setPagina(1);
                             }}
+                            arneses={arneses}
 
-                        />
+                            idArnes={idArnes}
 
-                        <SelectorTipoMaterial
-                            tiposSeleccionados={
-                                tiposMaterial
+                            cargandoArneses={
+                                cargandoArneses
                             }
-                            abierto={
-                                mostrarTiposMaterial
-                            }
-                            deshabilitado={
-                                !familia
-                            }
-                            contenedorRef={
-                                filtroTiposRef
-                            }
-                            onAlternarMenu={() => {
-                                setMostrarTiposMaterial(
-                                    (valorActual) =>
-                                        !valorActual
-                                );
-                            }}
-                            onSeleccionarTodos={() => {
-                                setTiposMaterial([]);
-                                setPagina(1);
-                            }}
-                            onAlternarTipo={(
-                                tipo
+
+                            onCambiarArnes={(
+                                nuevoArnes
                             ) => {
-                                alternarTipoMaterial(
-                                    tipo
+                                setIdArnes(
+                                    nuevoArnes
                                 );
-
                             }}
                         />
 
@@ -2291,10 +2265,10 @@ export function SurtidoMrpPage() {
                         />
                     </div>
                     <TablaPlanDiario
-                        key={refreshKey}
                         materiales={
                             materialesPlanDiario
                         }
+
                         materialSeleccionado={
                             materialPlanSeleccionado
                         }

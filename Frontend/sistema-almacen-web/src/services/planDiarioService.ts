@@ -3,6 +3,14 @@ import {
     apiClient,
 } from "../api/apiClient";
 
+export interface ArnesPlanDiario {
+    idArnes: number;
+    numeroArnes: string;
+    nivelDiseno: string;
+    sets: number;
+}
+
+
 
 export interface MaterialPlanDiario {
     idBomDetalle: number;
@@ -12,6 +20,7 @@ export interface MaterialPlanDiario {
     idMaterial: number;
     numeroParte: string;
     descripcion: string;
+    genericCode?: string; 
     planDiario: number;
     consumido: number;
     pendiente: number;
@@ -74,7 +83,8 @@ export type ResultadoEscaneoPlanDiario = {
 export async function obtenerPlanDiario(
     fecha: string,
     proyecto: string,
-    familia: string
+    familia: string,
+    idArnes?: string
 ) {
     const respuesta =
         await apiClient.get<
@@ -86,6 +96,7 @@ export async function obtenerPlanDiario(
                     fecha,
                     proyecto,
                     familia,
+                    idArnes: idArnes || undefined,
                     timestamp: Date.now(),
                 },
             }
@@ -292,4 +303,26 @@ export async function solicitarPosposicion(
         );
 
     return response.data;
+}
+
+export async function obtenerArnesesPlan(
+    fecha: string,
+    proyecto: string,
+    familia: string
+) {
+    const respuesta =
+        await apiClient.get<
+            ArnesPlanDiario[]
+        >(
+            "/plan-diario/arneses",
+            {
+                params: {
+                    fecha,
+                    proyecto,
+                    familia,
+                },
+            }
+        );
+
+    return respuesta.data;
 }

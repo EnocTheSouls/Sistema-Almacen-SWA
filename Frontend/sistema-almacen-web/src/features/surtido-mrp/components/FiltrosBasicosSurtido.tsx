@@ -4,6 +4,13 @@ import {
     labelStyle,
 } from "../styles/surtidoMrp.styles";
 
+interface ArnesOption {
+    idArnes: number;
+    numeroArnes: string;
+    nivelDiseno: string;
+    sets: number;
+}
+
 interface FiltrosBasicosSurtidoProps {
     fechas: string[];
     fecha: string;
@@ -19,6 +26,16 @@ interface FiltrosBasicosSurtidoProps {
     cargandoFechas: boolean;
     cargandoProyectos: boolean;
     cargandoFamilias: boolean;
+
+    arneses: ArnesOption[];
+
+    idArnes: string;
+
+    cargandoArneses: boolean;
+
+    onCambiarArnes: (
+        idArnes: string
+    ) => void;
 
     onCambiarFecha: (
         fecha: string
@@ -37,8 +54,6 @@ interface FiltrosBasicosSurtidoProps {
     ) => void;
 }
 
-// Muestra los filtros principales
-// de la consulta MRP.
 export function FiltrosBasicosSurtido({
     fechas,
     fecha,
@@ -47,14 +62,20 @@ export function FiltrosBasicosSurtido({
     familias,
     familia,
     busqueda,
+    arneses,
+    idArnes,
     cargandoFechas,
     cargandoProyectos,
     cargandoFamilias,
+    cargandoArneses,
     onCambiarFecha,
     onCambiarBusqueda,
     onCambiarProyecto,
     onCambiarFamilia,
+    onCambiarArnes,
+
 }: FiltrosBasicosSurtidoProps) {
+
     const fechasOrdenadas =
         [...fechas].sort();
 
@@ -118,7 +139,6 @@ export function FiltrosBasicosSurtido({
                     }}
                 />
             </div>
-
             <div style={formGroupStyle}>
                 <label
                     htmlFor="busquedaSurtido"
@@ -141,7 +161,6 @@ export function FiltrosBasicosSurtido({
                     style={inputStyle}
                 />
             </div>
-
             <div style={formGroupStyle}>
                 <label
                     htmlFor="proyectoSurtido"
@@ -225,6 +244,51 @@ export function FiltrosBasicosSurtido({
                     )}
                 </select>
             </div>
+            <div style={formGroupStyle}>
+                <label
+                    htmlFor="arnesSurtido"
+                    style={labelStyle}
+                >
+                    Arnés
+                </label>
+
+                <select
+                    id="arnesSurtido"
+                    value={idArnes}
+                    disabled={
+                        cargandoArneses ||
+                        !familia
+                    }
+                    onChange={(event) => {
+                        onCambiarArnes(
+                            event.target.value
+                        );
+                    }}
+                    style={inputStyle}
+                >
+                    <option value="">
+                        {cargandoArneses
+                            ? "Cargando arneses..."
+                            : "Selecciona un arnés"}
+                    </option>
+
+                    {arneses.map(
+                        (arnes) => (
+                            <option
+                                key={arnes.idArnes}
+                                value={arnes.idArnes}
+                            >
+                                {arnes.numeroArnes}
+                                {" | "}
+                                {arnes.nivelDiseno}
+
+
+                            </option>
+                        )
+                    )}
+                </select>
+            </div>
+
         </>
     );
 }

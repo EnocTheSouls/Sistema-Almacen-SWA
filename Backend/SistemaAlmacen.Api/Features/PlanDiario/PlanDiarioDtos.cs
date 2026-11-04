@@ -322,6 +322,8 @@ public sealed class MaterialPlanDiarioDto
 
     public DateTime? FechaAutorizacion { get; set; }
 
+    public string GenericCode { get; set; } = string.Empty;
+
 }
 
 
@@ -670,4 +672,17 @@ public sealed class PlanDiarioProgramadoDto
         get;
         set;
     } = [];
-} 
+}
+
+public sealed class ArnesPlanDiarioDto
+{
+    public int IdArnes { get; set; }
+
+    public string NumeroArnes { get; set; }
+        = string.Empty;
+
+    public string NivelDiseno { get; set; }
+        = string.Empty;
+
+    public decimal Sets { get; set; }
+}
