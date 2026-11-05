@@ -22,18 +22,13 @@ import {
 
 type ModalEscaneoPlanDiarioProps = {
     abierto: boolean;
-
     material: MaterialPlanDiario | null;
-
     procesando: boolean;
-
+    puedeSolicitarOmision: boolean;
+    fechaSurtido: string;
     resultado: ResultadoEscaneoPlanDiario | null;
-
     error: string;
 
-    puedeSolicitarOmision: boolean;
-
-    fechaSurtido: string;
 
     onCerrar: () => void;
 

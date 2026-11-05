@@ -272,10 +272,10 @@ export function SurtidoMrpPage() {
 
     // Admin y Supervisor pueden autorizar
     // o reactivar una omisión.
-    const puedeGestionarOmisiones =
-        rolActual === "ADMINISTRADOR" ||
-        rolActual === "ADMIN" ||
-        rolActual === "SUPERVISOR";
+    const puedeSolicitarPosposicion =
+        rolActual === "MATERIALISTA" ||
+        rolActual === "SURTIDOR";
+
 
     // Solo Admin puede omitir el orden
     // mediante el modo de prueba.
@@ -525,6 +525,13 @@ export function SurtidoMrpPage() {
         setArchivoMrp(null);
         setErrorImportacionMrp("");
     };
+
+    const puedeAutorizarPosposiciones =
+        rolActual === "ADMINISTRADOR" ||
+        rolActual === "ADMIN" ||
+        rolActual === "SUPERVISOR";
+
+
 
     // Importa el archivo semanal MRP
     // seleccionado desde el modal.
@@ -2031,35 +2038,45 @@ export function SurtidoMrpPage() {
 
                 temporizadorCierreModalRef.current =
                     window.setTimeout(() => {
+
                         const siguienteMaterial =
                             materialesActualizados.find(
-                                (material) =>
+                                material =>
                                     material.pendiente > 0 &&
                                     !material.sinKitPics &&
                                     !material.pospuesto &&
                                     !material.posposicionPendiente
                             ) ?? null;
 
-                        setModalEscaneoAbierto(
-                            false
-                        );
+                        setResultadoEscaneo(null);
+                        setErrorEscaneo("");
 
-                        setMaterialPlanSeleccionado(
-                            siguienteMaterial
-                        );
+                        if (siguienteMaterial) {
 
-                        setResultadoEscaneo(
-                            null
-                        );
+                            setMaterialPlanSeleccionado(
+                                siguienteMaterial
+                            );
 
-                        setErrorEscaneo(
-                            ""
-                        );
+                            // fuerza refresco del modal
+                            setModalEscaneoAbierto(false);
+
+                            setTimeout(() => {
+
+                                setModalEscaneoAbierto(true);
+
+                            }, 50);
+
+                        } else {
+
+                            setMaterialPlanSeleccionado(null);
+
+                            setModalEscaneoAbierto(false);
+                        }
 
                         temporizadorCierreModalRef.current =
                             null;
-                    }, 100);
 
+                    }, 100);
                 return true;
             } catch (errorEscaneoActual) {
                 console.error(
@@ -2265,35 +2282,41 @@ export function SurtidoMrpPage() {
                         />
                     </div>
                     <TablaPlanDiario
-                        materiales={
-                            materialesPlanDiario
-                        }
-
-                        materialSeleccionado={
-                            materialPlanSeleccionado
-                        }
-                        cargando={
-                            cargandoPlanDiario
-                        }
-                        puedeEscanearLibre={
-                            puedeGestionarOmisiones
-                        }
-
+                        materiales={materialesPlanDiario}
+                        materialSeleccionado={materialPlanSeleccionado}
+                        cargando={cargandoPlanDiario}
+                        puedeEscanearLibre={puedeEscanearLibre}
+                        puedeAutorizarPosposiciones={puedeAutorizarPosposiciones}
 
                         onAutorizar={async (material) => {
-                            if (
-                                !puedeGestionarOmisiones ||
-                                !material.idPosposicion
-                            ) {
-                                return;
-                            }
+
+                            console.log("CLICK AUTORIZAR");
+
+                            console.log("MATERIAL", material);
+
+                            console.log(
+                                "VALIDACION",
+                                {
+                                    puedeAutorizarPosposiciones,
+                                    idPosposicion: material.idPosposicion
+                                }
+                            );
+
+                            alert(
+                                `IdPosposicion=${material.idPosposicion}`
+                            );
 
                             try {
+
+                                console.log(
+                                    "ANTES DE RESOLVER"
+                                );
+
                                 setError("");
 
                                 await resolverPosposicion({
                                     idPosposicion:
-                                        material.idPosposicion,
+                                        material.idPosposicion ?? 0,
 
                                     accion:
                                         "AUTORIZAR",
@@ -2305,12 +2328,23 @@ export function SurtidoMrpPage() {
                                         "Omisión temporal autorizada.",
                                 });
 
+                                console.log(
+                                    "AUTORIZADO"
+                                );
+
                                 await cargarPlanDiario(
                                     fecha,
                                     proyecto,
                                     familia
                                 );
+
                             } catch (errorActual) {
+
+                                console.error(
+                                    "ERROR AUTORIZAR",
+                                    errorActual
+                                );
+
                                 setError(
                                     obtenerMensajeError(
                                         errorActual,
@@ -2319,6 +2353,7 @@ export function SurtidoMrpPage() {
                                 );
                             }
                         }}
+
                         onEscanear={(material) => {
                             setMaterialPlanSeleccionado(
                                 material
@@ -2348,7 +2383,7 @@ export function SurtidoMrpPage() {
                             procesandoEscaneo
                         }
                         puedeSolicitarOmision={
-                            true
+                            puedeSolicitarPosposicion
                         }
                         fechaSurtido={
                             fecha

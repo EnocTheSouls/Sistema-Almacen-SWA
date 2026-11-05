@@ -189,7 +189,6 @@ public sealed class PlanDiarioPosposicionRepository
                               ' %'
                           )
                       )
-                      AND bd.plan_diario > 0
                     LIMIT 1
                     FOR UPDATE;
                     """;
@@ -211,12 +210,25 @@ public sealed class PlanDiarioPosposicionRepository
                     request.Familia.Trim()
                 );
 
+                Console.WriteLine(
+                    $"POSPOSICION => " +
+                    $"IdBomDetalle={request.IdBomDetalle}, " +
+                    $"Proyecto=[{request.Proyecto}], " +
+                    $"Familia=[{request.Familia}]"
+                );
+
+                
+
+
                 await using var reader =
                     await materialCommand
                         .ExecuteReaderAsync();
 
                 if (!await reader.ReadAsync())
                 {
+                    Console.WriteLine(
+                        "POSPOSICION NO ENCONTRO REGISTRO"
+                    );
                     await reader.DisposeAsync();
                     await transaction.RollbackAsync();
 

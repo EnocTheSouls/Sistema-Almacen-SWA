@@ -714,6 +714,14 @@ public sealed class ImportacionFiveMfRepository
         );
 
         await command.ExecuteNonQueryAsync();
+
+        var idPlanSemanal = command.LastInsertedId;
+
+        var fechaActual = fila.FechaInicio.Value;
+
+        var cantidadDiaria = Math.Ceiling( fila.SetsPlaneados / 5m);
+
+   
     }
 
     // Convierte texto vacío en NULL de MySQL.

@@ -178,29 +178,71 @@ public sealed class ResultadoEscaneoDto
 
 public sealed class MaterialPlanDiarioDto
 {
-    public long IdBomDetalle { get; set; }
+    public long IdBomDetalle
+    {
+        get;
+        set;
+    }
 
-    public int IdArnes { get; set; }
+    public long IdPlanSemanal
+    {
+        get;
+        set;
+    }
 
-    public string NumeroArnes { get; set; } =
-        string.Empty;
+    public int IdArnes
+    {
+        get;
+        set;
+    }
 
-    public string NivelDiseno { get; set; } =
-        string.Empty;
+    public string NumeroArnes
+    {
+        get;
+        set;
+    } = string.Empty;
 
-    public int IdMaterial { get; set; }
+    public string NivelDiseno
+    {
+        get;
+        set;
+    } = string.Empty;
 
-    public string NumeroParte { get; set; } =
-        string.Empty;
+    public int IdMaterial
+    {
+        get;
+        set;
+    }
 
-    public string Descripcion { get; set; } =
-        string.Empty;
+    public string NumeroParte
+    {
+        get;
+        set;
+    } = string.Empty;
 
-    public decimal PlanDiario { get; set; }
+    public string Descripcion
+    {
+        get;
+        set;
+    } = string.Empty;
 
-    public decimal Consumido { get; set; }
+    public decimal PlanDiario
+    {
+        get;
+        set;
+    }
 
-    public decimal Pendiente { get; set; }
+    public decimal Consumido
+    {
+        get;
+        set;
+    }
+
+    public decimal Pendiente
+    {
+        get;
+        set;
+    }
 
     public bool YaEscaneado
     {
@@ -214,22 +256,24 @@ public sealed class MaterialPlanDiarioDto
         set;
     }
 
-
     public decimal EnLinea
     {
         get;
         set;
     }
+
     public decimal MaterialEnLinea
     {
         get;
         set;
     }
+
     public bool SinKitPics
     {
         get;
         set;
     }
+
     public bool EsTape
     {
         get;
@@ -314,18 +358,48 @@ public sealed class MaterialPlanDiarioDto
         set;
     }
 
-    public string? PrioridadPosposicion { get; set; }
-    public bool Pospuesto { get; set; }
-    public bool PosposicionPendiente { get; set; }
+    public string? PrioridadPosposicion
+    {
+        get;
+        set;
+    }
 
-    public List<SerialSurtidoDto> SerialesSurtidos { get; set; } = [];
+    public bool Pospuesto
+    {
+        get;
+        set;
+    }
 
-    public DateTime? FechaAutorizacion { get; set; }
+    public bool PosposicionPendiente
+    {
+        get;
+        set;
+    }
 
-    public string GenericCode { get; set; } = string.Empty;
+    public List<SerialSurtidoDto> SerialesSurtidos
+    {
+        get;
+        set;
+    } = [];
 
+    public DateTime? FechaAutorizacion
+    {
+        get;
+        set;
+    }
+
+    public string GenericCode
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    public bool ProgramadoHoy
+    {
+        get;
+        set;
+    }
 }
-
 
 public sealed class RegistrarIncidenciaPlanDiarioDto
 {
@@ -676,6 +750,7 @@ public sealed class PlanDiarioProgramadoDto
 
 public sealed class ArnesPlanDiarioDto
 {
+    public long IdPlanSemanal { get; set; }
     public int IdArnes { get; set; }
 
     public string NumeroArnes { get; set; }
@@ -685,4 +760,15 @@ public sealed class ArnesPlanDiarioDto
         = string.Empty;
 
     public decimal Sets { get; set; }
+
+    public DateTime? FechaCorrida { get; set; }
+
+
+}
+
+public sealed class ActualizarFechaCorridaDto
+{
+    public int IdArnes { get; set; }
+
+    public DateTime? FechaCorrida { get; set; }
 }

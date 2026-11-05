@@ -15,19 +15,19 @@ public static class PlanDiarioEndpoints
                 PlanDiarioRepository repository
             ) =>
                     {
-                var materiales =
-                    await repository
-                        .ObtenerMaterialesAsync(
-                            fecha,
-                            proyecto,
-                            familia,
-                            idArnes
-                        );
+                        var materiales =
+                            await repository
+                                .ObtenerMaterialesAsync(
+                                    fecha,
+                                    proyecto,
+                                    familia,
+                                    idArnes
+                                );
 
-                return Results.Ok(
-                    materiales
-                );
-            }
+                        return Results.Ok(
+                            materiales
+                        );
+                    }
         );
         app.MapGet(
             "/api/plan-diario/arneses",
@@ -51,6 +51,31 @@ public static class PlanDiarioEndpoints
                 );
             }
         );
+
+
+        app.MapPut(
+     "/api/plan-diario/planes/{idPlanSemanal:long}/fecha-corrida",
+     async (
+         long idPlanSemanal,
+         ActualizarFechaCorridaDto request,
+         PlanDiarioRepository repository
+     ) =>
+     {
+         await repository
+             .ActualizarFechaCorridaAsync(
+                 idPlanSemanal,
+                 request.FechaCorrida
+             );
+
+         return Results.Ok(
+             new
+             {
+                 mensaje =
+                     "Fecha de corrida actualizada."
+             }
+         );
+     }
+ );
 
 
         app.MapGet(
@@ -166,6 +191,7 @@ public static class PlanDiarioEndpoints
 
 
 
+
         app.MapGet(
             "/api/plan-diario/materiales/{idBomDetalle:long}/disponibilidad-pics",
             async (
@@ -205,6 +231,8 @@ public static class PlanDiarioEndpoints
         );
     }
 );
+
+
 
 
 

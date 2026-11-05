@@ -19,6 +19,8 @@ type TablaPlanDiarioProps = {
 
     puedeEscanearLibre: boolean;
 
+    puedeAutorizarPosposiciones: boolean;
+
     onAutorizar: (
         material: MaterialPlanDiario
     ) => void;
@@ -59,6 +61,7 @@ export function TablaPlanDiario({
     materialSeleccionado,
     cargando,
     puedeEscanearLibre,
+    puedeAutorizarPosposiciones,
     onAutorizar,
     onEscanear,
 }: TablaPlanDiarioProps) {
@@ -257,7 +260,7 @@ export function TablaPlanDiario({
                                     width: "250px",
                                 }}
                             >
-                                
+
                             </th>
                         </tr>
                     </thead>
@@ -265,7 +268,11 @@ export function TablaPlanDiario({
                     <tbody>
                         {materialesPaginados.map(
                             (material) => {
+                                const noProgramado =
+                                    !material.programadoHoy;
+
                                 const completado =
+                                    material.planDiario > 0 &&
                                     material.pendiente <= 0;
 
                                 const sinKitPics =
@@ -299,6 +306,7 @@ export function TablaPlanDiario({
                                     primerMaterialAtendible
                                         ?.idBomDetalle ===
                                     material.idBomDetalle;
+
                                 const puedeEscanear =
                                     !completado &&
                                     !sinKitPics &&
@@ -308,8 +316,20 @@ export function TablaPlanDiario({
                                         esMaterialActual ||
                                         pospuesto
                                     );
+
+                                console.log(
+                                    "AUTORIZAR",
+                                    {
+                                        puedeEscanearLibre,
+                                        posposicionPendiente,
+                                        completado,
+                                        sinKitPics,
+                                        material: material.numeroParte
+                                    }
+                                );
+
                                 const puedeAutorizar =
-                                    puedeEscanearLibre &&
+                                    puedeAutorizarPosposiciones &&
                                     posposicionPendiente &&
                                     !completado &&
                                     !sinKitPics;
@@ -317,16 +337,19 @@ export function TablaPlanDiario({
                                     materialSeleccionado
                                         ?.idBomDetalle ===
                                     material.idBomDetalle;
+
                                 const estado =
-                                    completado
-                                        ? "COMPLETADO"
-                                        : sinKitPics
-                                            ? "AGOTADO"
-                                            : posposicionPendiente
-                                                ? "POR AUTORIZAR"
-                                                : autorizacionReciente
-                                                    ? "AUTORIZADO"
-                                                    : "PENDIENTE";
+                                    material.planDiario <= 0
+                                        ? "NO PROGRAMADO"
+                                        : completado
+                                            ? "COMPLETADO"
+                                            : sinKitPics
+                                                ? "AGOTADO"
+                                                : posposicionPendiente
+                                                    ? "POR AUTORIZAR"
+                                                    : autorizacionReciente
+                                                        ? "AUTORIZADO"
+                                                        : "PENDIENTE";
 
                                 return (
                                     <tr
@@ -422,26 +445,30 @@ export function TablaPlanDiario({
                                                     ...estadoStyle,
 
                                                     background:
-                                                        completado
-                                                            ? "#dcfce7"
-                                                            : sinKitPics
-                                                                ? "#ffedd5"
-                                                                : posposicionPendiente
-                                                                    ? "#dbeafe"
-                                                                    : autorizacionReciente
-                                                                        ? "#ede9fe"
-                                                                        : "#e2e8f0",
+                                                        noProgramado
+                                                            ? "#f1f5f9"
+                                                            : completado
+                                                                ? "#dcfce7"
+                                                                : sinKitPics
+                                                                    ? "#ffedd5"
+                                                                    : posposicionPendiente
+                                                                        ? "#dbeafe"
+                                                                        : autorizacionReciente
+                                                                            ? "#ede9fe"
+                                                                            : "#e2e8f0",
 
                                                     color:
-                                                        completado
-                                                            ? "#166534"
-                                                            : sinKitPics
-                                                                ? "#9a3412"
-                                                                : posposicionPendiente
-                                                                    ? "#1d4ed8"
-                                                                    : autorizacionReciente
-                                                                        ? "#6d28d9"
-                                                                        : "#475569",
+                                                        noProgramado
+                                                            ? "#64748b"
+                                                            : completado
+                                                                ? "#166534"
+                                                                : sinKitPics
+                                                                    ? "#9a3412"
+                                                                    : posposicionPendiente
+                                                                        ? "#1d4ed8"
+                                                                        : autorizacionReciente
+                                                                            ? "#6d28d9"
+                                                                            : "#475569",
                                                 }}
                                             >
                                                 {estado}
@@ -486,9 +513,9 @@ export function TablaPlanDiario({
                                                     <button
                                                         type="button"
                                                         onClick={() => {
-                                                            onAutorizar(
-                                                                material
-                                                            );
+                                                            alert("CLICK");
+                                                            console.log("CLICK BOTON");
+                                                            onAutorizar(material);
                                                         }}
                                                         style={{
                                                             ...botonStyle,

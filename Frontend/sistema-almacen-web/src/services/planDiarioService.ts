@@ -20,7 +20,7 @@ export interface MaterialPlanDiario {
     idMaterial: number;
     numeroParte: string;
     descripcion: string;
-    genericCode?: string; 
+    genericCode?: string;
     planDiario: number;
     consumido: number;
     pendiente: number;
@@ -44,6 +44,7 @@ export interface MaterialPlanDiario {
     fechaAutorizacion: string | null;
     pospuesto: boolean;
     posposicionPendiente: boolean;
+    programadoHoy: boolean;
 
 }
 

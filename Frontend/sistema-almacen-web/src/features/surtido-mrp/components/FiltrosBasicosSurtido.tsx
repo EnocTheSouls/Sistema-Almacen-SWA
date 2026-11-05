@@ -279,7 +279,7 @@ export function FiltrosBasicosSurtido({
                                 value={arnes.idArnes}
                             >
                                 {arnes.numeroArnes}
-                                {" | "}
+                                {" "}
                                 {arnes.nivelDiseno}
 
 

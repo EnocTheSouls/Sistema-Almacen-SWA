@@ -408,10 +408,7 @@ public sealed class MaterialKitImportService
                 resultado.TotalFilas % 1000 == 0
             )
             {
-                Console.WriteLine(
-                    $"Kits procesados: " +
-                    $"{resultado.TotalFilas:N0}"
-                );
+               
             }
 
             try

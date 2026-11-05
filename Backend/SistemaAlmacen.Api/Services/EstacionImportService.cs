@@ -621,13 +621,6 @@ public sealed class EstacionImportService
                     idFamilia
                 );
 
-        Console.WriteLine(
-            $"Asignaciones oficiales realizadas: " +
-            $"{resultado.AsignacionesRealizadas}. " +
-            $"Asignaciones automáticas a CONVEYER: " +
-            $"{asignacionesConveyer}."
-        );
-
         return resultado;
     }
 

@@ -1,0 +1,335 @@
+3. Semana completada por arnés
+Hoy:
+Plain Text
+plan_semanal_surtido
+se marca cuando:
+Plain Text
+nuevoPendiente <= 0
+en un material.
+Yo revisaría eso.
+Porque realmente la condición debería ser:
+Plain Text
+Todos los materiales del arnés completados
+antes de cerrar la semana.
+
+
+
+
+
+
+bom_historial
+para responder:
+Plain Text
+¿Qué materiales tenía el IP Q10402?
+¿Qué cambió al pasar a Q10502?
+
+
+
+Si no, podrías cerrar un arnés por accidente desde un único material. eh inegrarlo con esto hacer cambio de diseño en una sola pantalla completa, ademas de permitirle al sistema prolongue el cambio de diseño en base al material disponible o algo asi, y saber que cambios tiene el diseño nuevo del anterior eso seria quiarles un golpe muy fuerte a alamcen y seria un mega salto del sistema
+
+Sinceramente, eso ya no sería una mejora pequeña.
+
+Eso sería el módulo que convertiría tu sistema de almacén en el cerebro de los cambios de ingeniería.
+
+Y te digo algo: pocas plantas lo tienen realmente integrado.
+
+Lo que tienes hoy
+Ya detectas:
+
+
+
+Q10402
+↓
+Q10502
+y guardas algo similar a:
+
+
+
+cambios_diseno
+con:
+
+
+
+familia
+arnés anterior
+arnés nuevo
+diseño anterior
+diseño nuevo
+fecha detección
+Eso responde:
+
+
+
+Hubo cambio
+pero no responde:
+
+
+
+¿Qué cambió?
+Lo que yo construiría
+Nueva tabla
+
+
+bom_historial
+
+
+id_historial
+id_cambio
+id_material
+numero_parte_material
+ 
+accion
+-- AGREGADO
+-- ELIMINADO
+-- CAMBIO_CANTIDAD
+ 
+cantidad_anterior
+cantidad_nueva
+ 
+fecha_registro
+Al importar un BOM nuevo
+Ejemplo:
+
+
+
+Q10402
+09929640 Qty 1
+ 
+Q10502
+09929640 Qty 2
+guardar:
+
+
+
+CAMBIO_CANTIDAD
+09929640
+1 → 2
+Ejemplo:
+
+
+
+Q10402
+13108391
+ya no existe en:
+
+
+
+Q10502
+guardar:
+
+
+
+ELIMINADO
+13108391
+Ejemplo:
+
+
+
+Q10502
+77777777
+nuevo material.
+
+guardar:
+
+
+
+AGREGADO
+77777777
+Entonces tu pantalla cambiaría por completo
+En vez de:
+
+
+
+Q10402 -> Q10502
+podrías mostrar:
+
+
+
+IP SUFFIX F-506
+ 
+Diseño actual:
+Q10402
+ 
+Diseño nuevo:
+Q10502
+ 
+Materiales agregados:
++ 77777777
++ 88888888
+ 
+Materiales eliminados:
+- 13108391
+- 09929643
+ 
+Cantidad modificada:
+09929640
+1 → 2
+Pero aquí viene la bomba
+Lo verdaderamente poderoso.
+
+Inventario afectado
+Cruzar:
+
+
+
+bom_historial
+contra:
+
+
+
+material_kit
+inventario_linea
+Entonces el sistema responde:
+
+
+
+Si hacemos el cambio hoy:
+Materiales obsoletos
+
+
+13108391
+ 
+PICS:
+400 piezas
+ 
+Línea:
+80 piezas
+ 
+Total:
+480
+Materiales faltantes
+
+
+77777777
+ 
+Existencia:
+0
+ 
+Necesario:
+1200
+Eso ya es nivel industria
+Porque el sistema podría decir:
+
+
+
+No hagas todavía el cambio.
+o
+
+
+
+Puedes correr todavía
+2 días con diseño viejo.
+o
+
+
+
+Ya es seguro migrar.
+Lo que a mí más me gusta
+La idea que acabas de mencionar:
+
+prolongar el cambio de diseño en base al material disponible
+
+Eso está buenísimo.
+
+Ejemplo.
+
+Diseño nuevo:
+
+
+
+Q10502
+entra la semana:
+
+
+
+48
+Pero almacén tiene:
+
+
+
+8,000 piezas
+13108391
+que desaparecen en el nuevo diseño.
+
+El sistema calcula:
+
+
+
+Consumo diario = 1,000
+ 
+Inventario disponible = 8,000
+ 
+Cobertura = 8 días
+Y propone:
+
+
+
+Retrasar cambio hasta:
+14-Nov-2026
+o
+
+
+
+Consumir primero material viejo
+Pantalla única de Cambio de Diseño
+La que yo construiría tendría 5 pestañas.
+
+1. Resumen
+
+
+Q10402 → Q10502
+ 
+Fecha propuesta
+Impacto económico
+Materiales afectados
+2. Diferencias BOM
+
+
+Agregados
+Eliminados
+Modificados
+3. Inventario afectado
+
+
+PICS
+Línea
+MRP
+4. Simulación
+
+
+Cambio inmediato
+ 
+vs
+ 
+Cambio en 3 días
+ 
+vs
+ 
+Cambio en 1 semana
+5. Autorización
+
+
+Liberar cambio
+Posponer cambio
+Cancelar cambio
+Y lo más importante
+Ahorita tu módulo de cambios detecta:
+
+
+
+Q10402 → Q10502
+Pero la próxima evolución sería:
+
+
+
+Motor de ingeniería
+capaz de responder:
+
+
+
+¿Qué cambió?
+¿Qué material sobra?
+¿Qué material falta?
+¿Cuánto dinero impacta?
+¿Cuándo es la mejor fecha para cambiar?
+Si logras eso, honestamente ya no estarías haciendo un sistema de almacén. Estarías construyendo un módulo MES/Ingeniería que normalmente se compra como parte de SAP, Plex o Apriso, y sería uno de los diferenciadores más fuertes de todo tu Sistema Web de Almacén.

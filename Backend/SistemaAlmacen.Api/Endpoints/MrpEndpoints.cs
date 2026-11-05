@@ -466,8 +466,7 @@ public static class MrpEndpoints
                         );
                     }
 
-                    string? advertenciaPeriodo =
-    null;
+                    string? advertenciaPeriodo = null;
 
                     if (
                         fechaMinima.HasValue &&
