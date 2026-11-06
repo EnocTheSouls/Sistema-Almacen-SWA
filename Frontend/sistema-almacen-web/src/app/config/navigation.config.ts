@@ -31,9 +31,16 @@ export const navigationItems:
       etiqueta: "Requisiciones",
       ruta: "/solicitudes",
     },
+
     {
-      etiqueta: "Cambios de Diseño",
-      ruta: "/cambios-diseno",
+      etiqueta: "Cambios 5MF",
+      ruta: "/cambios-5mf",
+      rolesPermitidos:
+        ROLES_MATERIALES,
+    },
+    {
+      etiqueta: "Catálogos",
+      ruta: "/catalogos",
       rolesPermitidos:
         ROLES_MATERIALES,
     },
@@ -44,23 +51,16 @@ export const navigationItems:
         ROLES_PROYECTOS,
     },
     {
-      etiqueta: "Materiales",
-      ruta: "/materiales",
+      etiqueta: "Usuarios",
+      ruta: "/usuarios",
       rolesPermitidos:
-        ROLES_MATERIALES,
+        ROLES_ADMIN,
     },
-
     {
       etiqueta: "Bitácora",
       ruta: "/kardex",
       rolesPermitidos:
         ROLES_BITACORA,
-    },
-    {
-      etiqueta: "Usuarios",
-      ruta: "/usuarios",
-      rolesPermitidos:
-        ROLES_ADMIN,
     },
   ];
 

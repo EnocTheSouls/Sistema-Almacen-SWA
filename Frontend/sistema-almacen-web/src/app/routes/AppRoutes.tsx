@@ -40,9 +40,15 @@ import {
     ProyectosPage,
 } from "../../pages/ProyectosPage";
 
+
 import {
-    MaterialesPage,
-} from "../../pages/MaterialesPage";
+    Cambios5MfPage,
+} from "../../pages/Cambios5MfPage";
+
+
+import {
+    CatalogosPage,
+} from "../../pages/CatalogosPage";
 
 import {
     SolicitudesPage,
@@ -57,7 +63,7 @@ import {
 } from "../../pages/SurtidoMrpPage";
 
 import CambiosDisenoPage
-    from "../../pages/CambiosDisenoPage";;
+    from "../../pages/CambiosDisenoPage";
 
 import {
     ROLES_INICIO,
@@ -158,7 +164,22 @@ export function AppRoutes() {
                                 ROLES_MATERIALES
                             }
                         >
-                            <MaterialesPage />
+                            <Cambios5MfPage />
+                        </RoleRoute>
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/cambios-5mf"
+                element={
+                    <ProtectedRoute>
+                        <RoleRoute
+                            rolesPermitidos={
+                                ROLES_MATERIALES
+                            }
+                        >
+                            <Cambios5MfPage />
                         </RoleRoute>
                     </ProtectedRoute>
                 }
@@ -174,6 +195,14 @@ export function AppRoutes() {
                         >
                             <CambiosDisenoPage />
                         </RoleRoute>
+                    </ProtectedRoute>
+                }
+            />
+            <Route
+                path="/catalogos"
+                element={
+                    <ProtectedRoute>
+                        <CatalogosPage />
                     </ProtectedRoute>
                 }
             />

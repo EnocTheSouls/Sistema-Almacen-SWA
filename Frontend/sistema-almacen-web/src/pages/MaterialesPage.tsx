@@ -5,18 +5,26 @@ import {
   useState,
 } from "react";
 
+
+
 import type {
   FormEvent,
 } from "react";
+
+
 
 
 import {
   Layout as AppLayout,
 } from "../layouts/app-layout/AppLayout";
 
+
+
 import {
   obtenerToken,
 } from "../auth/authService";
+
+
 
 import {
   actualizarMaterial,
@@ -26,9 +34,13 @@ import {
   obtenerMateriales,
 } from "../services/materialService";
 
+
+
 import {
   obtenerMaterialesPorEstacion,
 } from "../services/materialEstacionService";
+
+
 
 import {
   agregarEstacionAMaterial,
@@ -36,26 +48,38 @@ import {
   quitarEstacionDeMaterial,
 } from "../services/materialEstacionRelacionService";
 
+
+
 import type {
   MaterialEstacionRelacion,
 } from "../services/materialEstacionRelacionService";
+
+
 
 
 import {
   obtenerEstaciones,
 } from "../services/estacionService";
 
+
+
 import type {
   Estacion,
 } from "../types/estacion";
+
+
 
 import type {
   MaterialEstacion,
 } from "../types/materialEstacion";
 
+
+
 import {
   importarBom,
 } from "../services/bomImportService";
+
+
 
 import type {
   ResultadoImportacionBom,
@@ -63,13 +87,19 @@ import type {
 
 
 
+
+
 import {
   importarFiveMf,
 } from "../services/fiveMfImportService";
 
+
+
 import type {
   ResultadoImportacionFiveMf,
 } from "../services/fiveMfImportService";
+
+
 
 import type {
   ActualizarMaterialRequest,
@@ -77,79 +107,116 @@ import type {
   MaterialCatalogo,
 } from "../types/material";
 
+
+
 import {
   descargarBomList,
 } from "../services/bomListService";
+
+
 
 import {
   useMaterialPermissions,
 } from "../features/materiales/hooks/useMaterialPermissions";
 
+
+
 import {
   crearFormularioVacio,
 } from "../features/materiales/types/materiales.types";
+
+
 
 import type {
   FiltroEstado,
   FormularioMaterial,
 } from "../features/materiales/types/materiales.types";
 
+
+
 import {
   obtenerMensajeError,
 } from "../features/materiales/utils/materialError.utils";
+
+
 
 import {
   MaterialesHeader,
 } from "../features/materiales/components/MaterialesHeader";
 
-import {
-  MaterialesTable,
-} from "../features/materiales/components/MaterialesTable";
 
 
 import {
-  MaterialesFilters,
-} from "../features/materiales/components/MaterialesFilters";
+  obtenerDetalleCambio5Mf,
+} from "../services/cambio5MfDetalleService";
+
+
 
 import {
   DeleteMaterialModal,
 } from "../features/materiales/components/DeleteMaterialModal";
 
+
+
 import {
   BomListModal,
 } from "../features/materiales/components/BomListModal";
+
+
 
 import type {
   ProyectoBom,
 } from "../features/materiales/components/BomListModal";
 
+
+
 import {
   FiveMfImportModal,
 } from "../features/materiales/components/FiveMfImportModal";
+
+
 
 import {
   BomImportModal,
 } from "../features/materiales/components/BomImportModal";
 
+
+
 import {
   MaterialFormModal,
 } from "../features/materiales/components/MaterialFormModal";
+
+
 
 import {
   MaterialDetailModal,
 } from "../features/materiales/components/MaterialDetailModal";
 
+
+
+import {
+  obtenerCambios5Mf,
+} from "../services/cambio5MfService";
+
+
+
 import {
   apiBaseUrl,
 } from "../api/apiClient";
 
+
+
 const MATERIALES_POR_PAGINA = 10;
 
-export function MaterialesPage() {
+
+
+
   const [
     paginaActual,
     setPaginaActual,
   ] = useState(1);
+
+
 
 
 
@@ -158,35 +225,49 @@ export function MaterialesPage() {
     setMateriales,
   ] = useState<MaterialCatalogo[]>([]);
 
+
+
   const [
     cargando,
     setCargando,
   ] = useState(true);
+
+
 
   const [
     guardando,
     setGuardando,
   ] = useState(false);
 
+
+
   const [
     errorCarga,
     setErrorCarga,
   ] = useState("");
+
+
 
   const [
     errorFormulario,
     setErrorFormulario,
   ] = useState("");
 
+
+
   const [
     mensajeExito,
     setMensajeExito,
   ] = useState("");
 
+
+
   const [
     mostrarFormulario,
     setMostrarFormulario,
   ] = useState(false);
+
+
 
 
   // Material seleccionado para consultar
@@ -198,6 +279,8 @@ export function MaterialesPage() {
     null
   );
 
+
+
   // Estaciones relacionadas directamente
   // con el material seleccionado.
   const [
@@ -207,20 +290,28 @@ export function MaterialesPage() {
     []
   );
 
+
+
   const [
     cargandoRelaciones,
     setCargandoRelaciones,
   ] = useState(false);
+
+
 
   const [
     errorRelaciones,
     setErrorRelaciones,
   ] = useState("");
 
+
+
   const [
     mostrarAgregarEstacion,
     setMostrarAgregarEstacion,
   ] = useState(false);
+
+
 
   const [
     estacionesDisponiblesRelacion,
@@ -229,20 +320,28 @@ export function MaterialesPage() {
     []
   );
 
+
+
   const [
     idEstacionNueva,
     setIdEstacionNueva,
   ] = useState(0);
+
+
 
   const [
     cargandoEstaciones,
     setCargandoEstaciones,
   ] = useState(false);
 
+
+
   const [
     guardandoEstacion,
     setGuardandoEstacion,
   ] = useState(false);
+
+
 
   const [
     errorCambioEstacion,
@@ -251,20 +350,28 @@ export function MaterialesPage() {
 
 
 
+
+
   const [
     mostrarImportacionBom,
     setMostrarImportacionBom,
   ] = useState(false);
+
+
 
   const [
     importandoBom,
     setImportandoBom,
   ] = useState(false);
 
+
+
   const [
     archivoBom,
     setArchivoBom,
   ] = useState<File | null>(null);
+
+
 
   const [
     resultadoImportacion,
@@ -273,20 +380,28 @@ export function MaterialesPage() {
     null
   );
 
+
+
   const [
     mostrarImportacionFiveMf,
     setMostrarImportacionFiveMf,
   ] = useState(false);
+
+
 
   const [
     importandoFiveMf,
     setImportandoFiveMf,
   ] = useState(false);
 
+
+
   const [
     archivoFiveMf,
     setArchivoFiveMf,
   ] = useState<File | null>(null);
+
+
 
   const [
     resultadoFiveMf,
@@ -296,12 +411,23 @@ export function MaterialesPage() {
   >(null);
 
 
+
+  const [
+    cambios5Mf,
+    setCambios5Mf,
+  ] = useState<any[]>([]);
+
+
+
+
   const [
     materialEnEdicion,
     setMaterialEnEdicion,
   ] = useState<MaterialCatalogo | null>(
     null
   );
+
+
 
   const [
     materialAEliminar,
@@ -310,20 +436,28 @@ export function MaterialesPage() {
     null
   );
 
+
+
   const [
     mostrarConfirmacionEliminar,
     setMostrarConfirmacionEliminar,
   ] = useState(false);
+
+
 
   const [
     busqueda,
     setBusqueda,
   ] = useState("");
 
+
+
   const [
     filtroGenericCode,
     setFiltroGenericCode,
   ] = useState("Todos");
+
+
 
   const [
     filtroEstado,
@@ -336,15 +470,21 @@ export function MaterialesPage() {
     setFiltroProyecto,
   ] = useState("");
 
+
+
   const [
     filtroFamilia,
     setFiltroFamilia,
   ] = useState("");
 
+
+
   const [
     filtroEstacion,
     setFiltroEstacion,
   ] = useState("");
+
+
 
   const [
     formulario,
@@ -353,10 +493,14 @@ export function MaterialesPage() {
     crearFormularioVacio
   );
 
+
+
   const {
     puedeAdministrarMateriales,
     puedeImportarMateriales,
   } = useMaterialPermissions();
+
+
 
   const [
     descargandoBomList,
@@ -365,10 +509,14 @@ export function MaterialesPage() {
     ProyectoBom | null
   >(null);
 
+
+
   const [
     mostrarBomList,
     setMostrarBomList,
   ] = useState(false);
+
+
 
   const [
     relacionesCatalogo,
@@ -377,18 +525,50 @@ export function MaterialesPage() {
     []
   );
 
+
+
+  const [
+    cambioSeleccionado,
+    setCambioSeleccionado,
+  ] = useState<any | null>(
+    null
+  );
+
+
+
+  const [
+    detalleCambio,
+    setDetalleCambio,
+  ] = useState<any | null>(null);
+
+
+
+
+  const [
+    cargandoDetalleCambio,
+    setCargandoDetalleCambio,
+  ] = useState(false);
+
+
+
   const cargarMateriales = async () => {
     try {
       setCargando(true);
       setErrorCarga("");
 
+
+
       // El catálogo principal es obligatorio.
       const materialesData =
         await obtenerMateriales();
 
+
+
       setMateriales(
         materialesData
       );
+
+
 
       // Las relaciones se consultan aparte.
       // Si el rol no tiene permiso, el catálogo
@@ -396,6 +576,8 @@ export function MaterialesPage() {
       try {
         const relacionesData =
           await obtenerMaterialesPorEstacion();
+
+
 
         setRelacionesCatalogo(
           relacionesData
@@ -406,6 +588,8 @@ export function MaterialesPage() {
           errorRelacionesCatalogo
         );
 
+
+
         setRelacionesCatalogo([]);
       }
     } catch (error) {
@@ -414,8 +598,12 @@ export function MaterialesPage() {
         error
       );
 
+
+
       setMateriales([]);
       setRelacionesCatalogo([]);
+
+
 
       setErrorCarga(
         obtenerMensajeError(
@@ -432,19 +620,45 @@ export function MaterialesPage() {
 
 
 
+
   useEffect(() => {
-    cargarMateriales();
+
+
+
+    void cargarMateriales();
+
+
+
+    const cargarCambios =
+      async () => {
+        try {
+
+        } catch (error) {
+
+
+
+          console.error(
+            "Error cargando cambios 5MF",
+            error
+          );
+
+
+
+          setCambios5Mf([]);
+
+
+
+        }
+      };
+
+
+
+    void cargarCambios();
+
+
+
   }, []);
-  useEffect(() => {
-    setPaginaActual(1);
-  }, [
-    busqueda,
-    filtroGenericCode,
-    filtroEstado,
-    filtroProyecto,
-    filtroFamilia,
-    filtroEstacion,
-  ]);
+
 
 
   const genericCodesDisponibles =
@@ -458,6 +672,8 @@ export function MaterialesPage() {
                 .toUpperCase()
           )
           .filter(Boolean);
+
+
 
       return [
         "Todos",
@@ -480,6 +696,8 @@ export function MaterialesPage() {
       ).sort();
     }, [relacionesCatalogo]);
 
+
+
   const familiasDisponibles =
     useMemo(() => {
       const relacionesFiltradas =
@@ -490,6 +708,8 @@ export function MaterialesPage() {
               filtroProyecto
           )
           : relacionesCatalogo;
+
+
 
       return Array.from(
         new Set(
@@ -506,6 +726,8 @@ export function MaterialesPage() {
       filtroProyecto,
     ]);
 
+
+
   const estacionesDisponibles =
     useMemo(() => {
       const relacionesFiltradas =
@@ -516,10 +738,14 @@ export function MaterialesPage() {
               relacion.proyecto ===
               filtroProyecto;
 
+
+
             const coincideFamilia =
               !filtroFamilia ||
               relacion.familia ===
               filtroFamilia;
+
+
 
             return (
               coincideProyecto &&
@@ -527,6 +753,8 @@ export function MaterialesPage() {
             );
           }
         );
+
+
 
       return Array.from(
         new Set(
@@ -557,25 +785,35 @@ export function MaterialesPage() {
           .trim()
           .toLocaleLowerCase("es-MX");
 
+
+
       return [...materiales]
         .filter((material) => {
           const numeroParte =
             material.numeroParteMaterial
               .toLocaleLowerCase("es-MX");
 
+
+
           const descripcion =
             material.descripcion
               .toLocaleLowerCase("es-MX");
+
+
 
           const codigoBarras =
             (
               material.codigoBarras ?? ""
             ).toLocaleLowerCase("es-MX");
 
+
+
           const serialKits =
             (
               material.serialKits ?? ""
             ).toLocaleLowerCase("es-MX");
+
+
 
           const coincideTexto =
             !texto ||
@@ -584,12 +822,16 @@ export function MaterialesPage() {
             codigoBarras.includes(texto) ||
             serialKits.includes(texto);
 
+
+
           const coincideGeneric =
             filtroGenericCode === "Todos" ||
             material.genericCode
               .trim()
               .toUpperCase() ===
             filtroGenericCode;
+
+
 
           const coincideEstado =
             filtroEstado === "todos" ||
@@ -602,12 +844,16 @@ export function MaterialesPage() {
               !material.activo
             );
 
+
+
           const relacionesDelMaterial =
             relacionesCatalogo.filter(
               (relacion) =>
                 relacion.idMaterial ===
                 material.idMaterial
             );
+
+
 
           const coincideEstructura =
             !filtroProyecto &&
@@ -621,10 +867,14 @@ export function MaterialesPage() {
                     relacion.proyecto ===
                     filtroProyecto;
 
+
+
                   const coincideFamilia =
                     !filtroFamilia ||
                     relacion.familia ===
                     filtroFamilia;
+
+
 
                   const coincideEstacion =
                     !filtroEstacion ||
@@ -636,6 +886,8 @@ export function MaterialesPage() {
                         filtroEstacion
                     );
 
+
+
                   return (
                     coincideProyecto &&
                     coincideFamilia &&
@@ -643,6 +895,8 @@ export function MaterialesPage() {
                   );
                 }
               );
+
+
 
           return (
             coincideTexto &&
@@ -675,6 +929,8 @@ export function MaterialesPage() {
       )
     );
 
+
+
   useEffect(() => {
     if (paginaActual > totalPaginas) {
       setPaginaActual(totalPaginas);
@@ -684,11 +940,15 @@ export function MaterialesPage() {
     totalPaginas,
   ]);
 
+
+
   const materialesPaginados =
     useMemo(() => {
       const inicio =
         (paginaActual - 1) *
         MATERIALES_POR_PAGINA;
+
+
 
       return materialesFiltrados.slice(
         inicio,
@@ -700,6 +960,55 @@ export function MaterialesPage() {
       paginaActual,
     ]);
 
+
+
+
+  const cambiosPendientes: any[] =
+    Object.values(
+      [...cambios5Mf]
+        .filter(
+          cambio =>
+            cambio.diasRestantes >= 0
+        )
+        .sort(
+          (a, b) =>
+            a.diasRestantes -
+            b.diasRestantes
+        )
+        .reduce(
+          (acumulado, actual) => {
+
+
+
+            const arnes =
+              actual.numeroParteNuevo ||
+              actual.numeroParteAnterior;
+
+
+
+            if (
+              !acumulado[arnes]
+            ) {
+              acumulado[arnes] =
+                actual;
+            }
+
+
+
+            return acumulado;
+
+
+
+          },
+          {} as Record<
+            string,
+            any
+          >
+        )
+    );
+
+
+
   const primerRegistro =
     materialesFiltrados.length === 0
       ? 0
@@ -707,12 +1016,16 @@ export function MaterialesPage() {
         paginaActual - 1
       ) * MATERIALES_POR_PAGINA + 1;
 
+
+
   const ultimoRegistro =
     Math.min(
       paginaActual *
       MATERIALES_POR_PAGINA,
       materialesFiltrados.length
     );
+
+
 
   // Abre el detalle y consulta
   // las estaciones directas del material.
@@ -725,10 +1038,14 @@ export function MaterialesPage() {
       setErrorRelaciones("");
       setCargandoRelaciones(true);
 
+
+
       const estaciones =
         await obtenerEstacionesDeMaterial(
           material.idMaterial
         );
+
+
 
       setEstacionesMaterial(
         estaciones
@@ -738,6 +1055,8 @@ export function MaterialesPage() {
         "Error al cargar estaciones:",
         error
       );
+
+
 
       setErrorRelaciones(
         obtenerMensajeError(
@@ -750,6 +1069,8 @@ export function MaterialesPage() {
     }
   };
 
+
+
   // Cierra el detalle del material.
   const cerrarDetalleMaterial = () => {
     if (
@@ -759,6 +1080,8 @@ export function MaterialesPage() {
       return;
     }
 
+
+
     setMaterialDetalle(null);
     setEstacionesMaterial([]);
     setErrorRelaciones("");
@@ -767,6 +1090,8 @@ export function MaterialesPage() {
     setErrorCambioEstacion("");
   };
 
+
+
   // Abre el selector para agregar
   // una estacion al material.
   const abrirAgregarEstacion = async () => {
@@ -774,14 +1099,20 @@ export function MaterialesPage() {
       return;
     }
 
+
+
     try {
       setMostrarAgregarEstacion(true);
       setIdEstacionNueva(0);
       setErrorCambioEstacion("");
       setCargandoEstaciones(true);
 
+
+
       const estaciones =
         await obtenerEstaciones();
+
+
 
       setEstacionesDisponiblesRelacion(
         estaciones.filter(
@@ -806,11 +1137,15 @@ export function MaterialesPage() {
     }
   };
 
+
+
   // Relaciona la estacion seleccionada.
   const guardarEstacionMaterial = async (
     event: FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
+
+
 
     if (
       !puedeAdministrarMateriales ||
@@ -819,23 +1154,33 @@ export function MaterialesPage() {
       return;
     }
 
+
+
     if (idEstacionNueva <= 0) {
       setErrorCambioEstacion(
         "Selecciona una estacion."
       );
 
+
+
       return;
     }
+
+
 
     try {
       setGuardandoEstacion(true);
       setErrorCambioEstacion("");
+
+
 
       const respuesta =
         await agregarEstacionAMaterial(
           materialDetalle.idMaterial,
           idEstacionNueva
         );
+
+
 
       setEstacionesMaterial(
         (actuales) => [
@@ -850,9 +1195,13 @@ export function MaterialesPage() {
         )
       );
 
+
+
       setMensajeExito(
         respuesta.mensaje
       );
+
+
 
       setMostrarAgregarEstacion(false);
       setIdEstacionNueva(0);
@@ -868,6 +1217,8 @@ export function MaterialesPage() {
     }
   };
 
+
+
   // Quita una estacion del material.
   const quitarEstacionMaterial = async (
     relacion: MaterialEstacionRelacion
@@ -879,23 +1230,33 @@ export function MaterialesPage() {
       return;
     }
 
+
+
     const continuar =
       window.confirm(
         `¿Quitar la estación "${relacion.estacion}" del material?`
       );
 
+
+
     if (!continuar) {
       return;
     }
+
+
 
     try {
       setGuardandoEstacion(true);
       setErrorRelaciones("");
 
+
+
       await quitarEstacionDeMaterial(
         materialDetalle.idMaterial,
         relacion.idEstacion
       );
+
+
 
       setEstacionesMaterial(
         (actuales) =>
@@ -905,6 +1266,8 @@ export function MaterialesPage() {
               relacion.idMaterialEstacion
           )
       );
+
+
 
       setMensajeExito(
         `La estacion "${relacion.estacion}" fue retirada del material.`
@@ -921,21 +1284,31 @@ export function MaterialesPage() {
     }
   };
 
+
+
   const abrirNuevoMaterial = () => {
     if (!puedeAdministrarMateriales) {
       return;
     }
 
+
+
     setMaterialEnEdicion(null);
+
+
 
     setFormulario(
       crearFormularioVacio()
     );
 
+
+
     setMensajeExito("");
     setErrorFormulario("");
     setMostrarFormulario(true);
   };
+
+
 
   const abrirEdicionMaterial = (
     material: MaterialCatalogo
@@ -944,30 +1317,48 @@ export function MaterialesPage() {
       return;
     }
 
+
+
     setMaterialEnEdicion(material);
+
+
 
     setFormulario({
       numeroParteMaterial:
         material.numeroParteMaterial,
 
+
+
       descripcion:
         material.descripcion,
 
+
+
       unidadMedida:
         material.unidadMedida ?? "",
+
+
 
       // Estos datos no se modifican manualmente.
       codigoBarras:
         material.codigoBarras ?? "",
 
+
+
       serialKits:
         material.serialKits ?? "",
+
+
 
       genericCode:
         material.genericCode,
 
+
+
       tipoEmpaque:
         material.tipoEmpaque ?? "",
+
+
 
       stdPack:
         material.stdPack !== null
@@ -975,56 +1366,82 @@ export function MaterialesPage() {
           : "",
     });
 
+
+
     setMensajeExito("");
     setErrorFormulario("");
     setMostrarFormulario(true);
   };
+
+
 
   const cerrarFormulario = () => {
     if (guardando) {
       return;
     }
 
+
+
     setMostrarFormulario(false);
     setMaterialEnEdicion(null);
+
+
 
     setFormulario(
       crearFormularioVacio()
     );
 
+
+
     setErrorFormulario("");
   };
+
+
 
   const guardarMaterial = async (
     event: FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
 
+
+
     if (!puedeAdministrarMateriales) {
       setErrorFormulario(
         "Solo un Administrador puede registrar o modificar materiales."
       );
 
+
+
       return;
     }
+
+
 
     const numeroParte =
       formulario.numeroParteMaterial
         .trim()
         .toUpperCase();
 
+
+
     const descripcion =
       formulario.descripcion.trim();
+
+
 
     const unidadMedida =
       formulario.unidadMedida
         .trim()
         .toUpperCase();
 
+
+
     const genericCode =
       formulario.genericCode
         .trim()
         .toUpperCase();
+
+
 
     const tipoEmpaque =
       formulario.tipoEmpaque
@@ -1033,37 +1450,55 @@ export function MaterialesPage() {
 
 
 
+
+
     if (!numeroParte) {
       setErrorFormulario(
         "El numero de parte es obligatorio."
       );
 
+
+
       return;
     }
+
+
 
     if (numeroParte.length > 100) {
       setErrorFormulario(
         "El numero de parte no puede exceder 100 caracteres."
       );
 
+
+
       return;
     }
+
+
 
     if (!descripcion) {
       setErrorFormulario(
         "La descripcion es obligatoria."
       );
 
+
+
       return;
     }
+
+
 
     if (descripcion.length > 255) {
       setErrorFormulario(
         "La descripcion no puede exceder 255 caracteres."
       );
 
+
+
       return;
     }
+
+
 
     if (
       ![
@@ -1077,8 +1512,12 @@ export function MaterialesPage() {
         "Selecciona un Generic Code valido."
       );
 
+
+
       return;
     }
+
+
 
     const stdPack =
       formulario.stdPack.trim()
@@ -1086,6 +1525,8 @@ export function MaterialesPage() {
           formulario.stdPack
         )
         : null;
+
+
 
     if (
       stdPack !== null &&
@@ -1098,8 +1539,12 @@ export function MaterialesPage() {
         "El STD Pack debe ser un numero mayor que cero."
       );
 
+
+
       return;
     }
+
+
 
     if (
       Boolean(tipoEmpaque) !==
@@ -1109,8 +1554,12 @@ export function MaterialesPage() {
         "El tipo de empaque y el STD Pack deben capturarse juntos."
       );
 
+
+
       return;
     }
+
+
 
 
     const datos:
@@ -1118,31 +1567,49 @@ export function MaterialesPage() {
       numeroParteMaterial:
         numeroParte,
 
+
+
       descripcion,
+
+
 
       unidadMedida:
         unidadMedida || null,
+
+
 
       // Se conservan al modificar.
       codigoBarras:
         materialEnEdicion
           ?.codigoBarras ?? null,
 
+
+
       serialKits:
         materialEnEdicion
           ?.serialKits ?? null,
 
+
+
       genericCode,
+
+
 
       tipoEmpaque:
         tipoEmpaque || null,
 
+
+
       stdPack,
     };
+
+
 
     try {
       setGuardando(true);
       setErrorFormulario("");
+
+
 
       if (materialEnEdicion) {
         const datosActualizacion:
@@ -1152,11 +1619,15 @@ export function MaterialesPage() {
             materialEnEdicion.activo,
         };
 
+
+
         const materialActualizado =
           await actualizarMaterial(
             materialEnEdicion.idMaterial,
             datosActualizacion
           );
+
+
 
         setMateriales(
           (materialesActuales) =>
@@ -1169,6 +1640,8 @@ export function MaterialesPage() {
             )
         );
 
+
+
         setMensajeExito(
           `El material "${materialActualizado.numeroParteMaterial}" se actualizo correctamente.`
         );
@@ -1178,6 +1651,8 @@ export function MaterialesPage() {
             datos
           );
 
+
+
         setMateriales(
           (materialesActuales) => [
             ...materialesActuales,
@@ -1185,13 +1660,19 @@ export function MaterialesPage() {
           ]
         );
 
+
+
         setMensajeExito(
           `El material "${materialCreado.numeroParteMaterial}" se registro correctamente.`
         );
       }
 
+
+
       setMostrarFormulario(false);
       setMaterialEnEdicion(null);
+
+
 
       setFormulario(
         crearFormularioVacio()
@@ -1201,6 +1682,8 @@ export function MaterialesPage() {
         "Error al guardar material:",
         error
       );
+
+
 
       setErrorFormulario(
         obtenerMensajeError(
@@ -1215,6 +1698,8 @@ export function MaterialesPage() {
     }
   };
 
+
+
   const manejarCambioEstado = async (
     material: MaterialCatalogo
   ) => {
@@ -1222,17 +1707,25 @@ export function MaterialesPage() {
       return;
     }
 
+
+
     try {
       setErrorCarga("");
       setMensajeExito("");
 
+
+
       const nuevoEstado =
         !material.activo;
+
+
 
       await cambiarEstadoMaterial(
         material.idMaterial,
         nuevoEstado
       );
+
+
 
       setMateriales(
         (materialesActuales) =>
@@ -1247,6 +1740,8 @@ export function MaterialesPage() {
                 : materialActual
           )
       );
+
+
 
       setMensajeExito(
         nuevoEstado
@@ -1263,6 +1758,8 @@ export function MaterialesPage() {
     }
   };
 
+
+
   const solicitarEliminacion = (
     material: MaterialCatalogo
   ) => {
@@ -1270,27 +1767,39 @@ export function MaterialesPage() {
       return;
     }
 
+
+
     setMaterialAEliminar(material);
     setErrorFormulario("");
     setMensajeExito("");
+
+
 
     setMostrarConfirmacionEliminar(
       true
     );
   };
 
+
+
   const cancelarEliminacion = () => {
     if (guardando) {
       return;
     }
 
+
+
     setMaterialAEliminar(null);
     setErrorFormulario("");
+
+
 
     setMostrarConfirmacionEliminar(
       false
     );
   };
+
+
 
   const confirmarEliminacion =
     async () => {
@@ -1301,13 +1810,19 @@ export function MaterialesPage() {
         return;
       }
 
+
+
       try {
         setGuardando(true);
         setErrorFormulario("");
 
+
+
         await eliminarMaterial(
           materialAEliminar.idMaterial
         );
+
+
 
         setMateriales(
           (materialesActuales) =>
@@ -1318,11 +1833,17 @@ export function MaterialesPage() {
             )
         );
 
+
+
         setMensajeExito(
           `El material "${materialAEliminar.numeroParteMaterial}" fue eliminado.`
         );
 
+
+
         setMaterialAEliminar(null);
+
+
 
         setMostrarConfirmacionEliminar(
           false
@@ -1339,6 +1860,8 @@ export function MaterialesPage() {
       }
     };
 
+
+
   const limpiarFiltros = () => {
     setBusqueda("");
     setFiltroGenericCode("Todos");
@@ -1349,205 +1872,18 @@ export function MaterialesPage() {
   };
 
 
-  const abrirImportacionFiveMf = () => {
-    if (!puedeImportarMateriales) {
-      return;
-    }
-
-    setArchivoFiveMf(null);
-    setResultadoFiveMf(null);
-    setErrorFormulario("");
-    setMensajeExito("");
-
-    setMostrarImportacionFiveMf(
-      true
-    );
-  };
-
-  const cerrarImportacionFiveMf = () => {
-    if (importandoFiveMf) {
-      return;
-    }
-
-    setMostrarImportacionFiveMf(
-      false
-    );
-
-    setArchivoFiveMf(null);
-    setResultadoFiveMf(null);
-    setErrorFormulario("");
-  };
-
-  const ejecutarImportacionFiveMf =
-    async (
-      event: FormEvent<HTMLFormElement>
-    ) => {
-      event.preventDefault();
-
-      if (!puedeImportarMateriales) {
-        setErrorFormulario(
-          "No tienes permiso para importar 5MF."
-        );
-
-        return;
-      }
-
-      if (!archivoFiveMf) {
-        setErrorFormulario(
-          "Selecciona el archivo 5MF."
-        );
-
-        return;
-      }
-
-      try {
-        setImportandoFiveMf(true);
-        setErrorFormulario("");
-        setResultadoFiveMf(null);
-
-        const respuesta =
-          await importarFiveMf(
-            archivoFiveMf
-          );
-
-        setResultadoFiveMf(
-          respuesta.resultado
-        );
-
-        setMensajeExito(
-          respuesta.mensaje
-        );
-      } catch (error) {
-        setErrorFormulario(
-          obtenerMensajeError(
-            error,
-            "No se pudo importar el archivo 5MF."
-          )
-        );
-      } finally {
-        setImportandoFiveMf(false);
-      }
-    };
 
 
   // Descarga el BOM List actualizado
   // directamente desde MySQL.
-  const manejarDescargaBomList =
-    async (
-      proyecto: ProyectoBom
-    ) => {
-      if (!puedeImportarMateriales) {
-        return;
-      }
-      try {
-        setDescargandoBomList(
-          proyecto
-        );
-
-        setErrorCarga("");
-        setMensajeExito("");
-
-        await descargarBomList(
-          proyecto
-        );
-
-        setMensajeExito(
-          `BOM_LIST_${proyecto}.csv se genero correctamente.`
-        );
-      } catch (error) {
-        console.error(
-          "No se descargo el BOM List:",
-          error
-        );
-
-        setErrorCarga(
-          obtenerMensajeError(
-            error,
-            `No fue posible generar BOM_LIST_${proyecto}.csv`
-          )
-        );
-      } finally {
-        setDescargandoBomList(
-          null
-        );
-      }
-    };
 
 
 
 
-  const abrirImportacionBom = () => {
-
-    if (!puedeImportarMateriales) {
-      return;
-    }
-
-    setArchivoBom(null);
-    setResultadoImportacion(null);
-    setErrorFormulario("");
-    setMensajeExito("");
-    setMostrarImportacionBom(true);
-  };
-
-  const cerrarImportacionBom = () => {
-    if (importandoBom) {
-      return;
-    }
-
-    setMostrarImportacionBom(false);
-    setArchivoBom(null);
-    setResultadoImportacion(null);
-    setErrorFormulario("");
-  };
 
 
-  const ejecutarImportacionBom = async (
-    event: FormEvent<HTMLFormElement>
-  ) => {
-    event.preventDefault();
 
-    if (!puedeImportarMateriales) {
-      setErrorFormulario(
-        "No tienes permiso para importar BOM."
-      );
 
-      return;
-    }
-
-    if (!archivoBom) {
-      setErrorFormulario(
-        "Selecciona un archivo Excel."
-      );
-
-      return;
-    }
-
-    try {
-      setImportandoBom(true);
-      setErrorFormulario("");
-      setResultadoImportacion(null);
-
-      const respuesta =
-        await importarBom({
-          archivo: archivoBom,
-        });
-
-      setResultadoImportacion(
-        respuesta.resultado
-      );
-
-      await cargarMateriales();
-    } catch (error) {
-      setErrorFormulario(
-        obtenerMensajeError(
-          error,
-          "No se pudo importar el BOM."
-        )
-      );
-    } finally {
-      setImportandoBom(false);
-    }
-  };
 
 
   const mostrarAvisoEscaneo = () => {
@@ -1556,103 +1892,16 @@ export function MaterialesPage() {
     );
   };
 
-  const exportarCodigosCsv = async () => {
-    if (!puedeAdministrarMateriales) {
-      return;
-    }
-
-    try {
-      setErrorCarga("");
-      setMensajeExito("");
 
 
-      const token =
-        obtenerToken();
 
-      const respuesta =
-        await fetch(
-          `${apiBaseUrl}/api/materiales/exportar-codigos-qr`,
-          {
-            method: "GET",
-            headers: token
-              ? {
-                Authorization:
-                  `Bearer ${token}`,
-              }
-              : undefined,
-          }
-        );
-      if (!respuesta.ok) {
-        const contenido =
-          await respuesta.text();
-
-        throw new Error(
-          contenido ||
-          `No fue posible generar el Excel. Codigo ${respuesta.status}.`
-        );
-      }
-
-      const archivo =
-        await respuesta.blob();
-
-      if (archivo.size === 0) {
-        throw new Error(
-          "El archivo Excel generado está vacío."
-        );
-      }
-
-      const url =
-        window.URL.createObjectURL(
-          archivo
-        );
-
-      const enlace =
-        document.createElement("a");
-
-      enlace.href = url;
-
-      enlace.download =
-        `CODIGOS_BARRAS_MATERIALES_${new Date()
-          .toISOString()
-          .slice(0, 10)}.xlsx`;
-
-      enlace.style.display = "none";
-
-      document.body.appendChild(
-        enlace
-      );
-
-      enlace.click();
-
-      setTimeout(() => {
-        enlace.remove();
-
-        window.URL.revokeObjectURL(
-          url
-        );
-      }, 1000);
-
-      setMensajeExito(
-        "El Excel con los codigos de QR se genero correctamente."
-      );
-    } catch (error) {
-      console.error(
-        "Error al exportar codigos QR:",
-        error
-      );
-
-      setErrorCarga(
-        error instanceof Error
-          ? error.message
-          : "No fue posible exportar los codigos de QR."
-      );
-    }
-  };
 
 
 
   return (
     <AppLayout>
+
+
 
 
       <div style={pageContainerStyle}>
@@ -1675,6 +1924,8 @@ export function MaterialesPage() {
                 return;
               }
 
+
+
               setMostrarBomList(true);
             }}
             onNuevoMaterial={
@@ -1683,113 +1934,304 @@ export function MaterialesPage() {
           />
 
 
+
+          <div
+            style={{
+              marginTop: "24px",
+              marginBottom: "18px",
+            }}
+          >
+            <h2
+              style={{
+                margin: 0,
+                color: "#102957",
+                fontSize: "28px",
+                fontWeight: 700,
+              }}
+            >
+              Cambios Detectados 5MF
+            </h2>
+
+
+
+            <p
+              style={{
+                marginTop: "8px",
+                color: "#64748b",
+                fontSize: "14px",
+              }}
+            >
+              Cambios detectados entre importaciones 5MF.
+            </p>
+          </div>
+
+
+
+
           {mensajeExito && (
             <div style={successStyle}>
               {mensajeExito}
             </div>
           )}
 
+
+
           {errorCarga && (
             <div style={errorStyle}>
               {errorCarga}
             </div>
           )}
-          <MaterialesFilters
-            busqueda={busqueda}
-            filtroGenericCode={
-              filtroGenericCode
-            }
-            filtroEstado={filtroEstado}
-            filtroProyecto={filtroProyecto}
-            filtroFamilia={filtroFamilia}
-            filtroEstacion={filtroEstacion}
-            genericCodesDisponibles={
-              genericCodesDisponibles
-            }
-            proyectosDisponibles={
-              proyectosDisponibles
-            }
-            familiasDisponibles={
-              familiasDisponibles
-            }
-            estacionesDisponibles={
-              estacionesDisponibles
-            }
-            onBusquedaChange={
-              setBusqueda
-            }
-            onGenericCodeChange={
-              setFiltroGenericCode
-            }
-            onEstadoChange={
-              setFiltroEstado
-            }
-            onProyectoChange={(valor) => {
-              setFiltroProyecto(valor);
-              setFiltroFamilia("");
-              setFiltroEstacion("");
-            }}
-            onFamiliaChange={(valor) => {
-              setFiltroFamilia(valor);
-              setFiltroEstacion("");
-            }}
-            onEstacionChange={
-              setFiltroEstacion
-            }
-            onLimpiar={limpiarFiltros}
-          />
 
-          <MaterialesTable
-            materiales={
-              materialesPaginados
-            }
-            totalMateriales={
-              materialesFiltrados.length
-            }
-            primerRegistro={
-              primerRegistro
-            }
-            ultimoRegistro={
-              ultimoRegistro
-            }
-            paginaActual={
-              paginaActual
-            }
-            totalPaginas={
-              totalPaginas
-            }
-            materialesPorPagina={
-              MATERIALES_POR_PAGINA
-            }
-            cargando={cargando}
-            puedeAdministrar={
-              puedeAdministrarMateriales
-            }
-            onAbrirDetalle={(material) => {
-              void abrirDetalleMaterial(
-                material
-              );
-            }}
-            onModificar={
-              abrirEdicionMaterial
-            }
-            onEliminar={
-              solicitarEliminacion
-            }
-            onCambiarEstado={(material) => {
-              void manejarCambioEstado(
-                material
-              );
-            }}
-            onExportarCodigos={() => {
-              void exportarCodigosCsv();
-            }}
-            onPaginaChange={
-              setPaginaActual
-            }
-          />
+
+
+          {
+            <div
+              style={{
+                border: "1px solid #e2e8f0",
+                borderRadius: "12px",
+                overflow: "hidden",
+                marginTop: "12px",
+              }}
+            >
+              <table
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                }}
+              >
+                <thead>
+                  <tr
+                    style={{
+                      background: "#f8fafc",
+                    }}
+                  >
+                    <th style={tablaHeader}>Proyecto</th>
+                    <th style={tablaHeader}>Familia</th>
+                    <th style={tablaHeader}>Arnés</th>
+                    <th style={tablaHeader}>Diseño Actual</th>
+                    <th style={tablaHeader}>Diseño Nuevo</th>
+                    <th style={tablaHeader}>
+                      Fecha Cambio
+                    </th>
+
+
+
+                    <th style={tablaHeader}>
+                      Faltan
+                    </th>
+
+
+
+                  </tr>
+                </thead>
+
+
+
+                <tbody>
+
+
+
+                  {
+                    cambiosPendientes.map(
+                      (
+                        cambio: any,
+                        index: number
+                      ) => (
+                        <tr
+                          key={index}
+                          onClick={async () => {
+
+
+
+                            setCambioSeleccionado(cambio);
+
+
+
+                            setCargandoDetalleCambio(true);
+
+
+
+                            try {
+
+
+
+                              const numeroParte =
+                                cambio.numeroParteNuevo ??
+                                cambio.numeroParteAnterior
+                                
+
+                              setDetalleCambio(detalle);
+
+
+
+                            } finally {
+
+
+
+                              setCargandoDetalleCambio(false);
+
+
+
+                            }
+                          }}
+                          style={{
+                            cursor: "pointer"
+                          }}
+                        >
+
+
+
+                          <td style={tablaCelda}>
+                            {cambio.proyecto}
+                          </td>
+
+
+
+                          <td style={tablaCelda}>
+                            {cambio.familia}
+                          </td>
+
+
+
+                          <td style={tablaCelda}>
+
+
+
+                            {
+                              cambio.numeroParteAnterior &&
+                                cambio.numeroParteNuevo &&
+                                cambio.numeroParteAnterior !==
+                                cambio.numeroParteNuevo
+                                ? (
+                                  <>
+                                    <span
+                                      style={{
+                                        color: "#94a3b8"
+                                      }}
+                                    >
+                                      {cambio.numeroParteAnterior}
+                                    </span>
+
+
+
+                                    <span
+                                      style={{
+                                        margin: "0 8px",
+                                        fontWeight: 700
+                                      }}
+                                    >
+                                      →
+                                    </span>
+
+
+
+                                    <span
+                                      style={{
+                                        color: "#102957",
+                                        fontWeight: 700
+                                      }}
+                                    >
+                                      {cambio.numeroParteNuevo}
+                                    </span>
+                                  </>
+                                )
+                                : (
+                                  cambio.numeroParteAnterior ||
+                                  cambio.numeroParteNuevo
+                                )
+                            }
+
+
+
+                          </td>
+
+
+
+                          <td style={tablaCelda}>
+                            {cambio.disenoAnterior || "-"}
+                          </td>
+
+
+
+                          <td style={tablaCelda}>
+                            {cambio.disenoNuevo || "-"}
+                          </td>
+
+
+
+                          <td style={tablaCelda}>
+                            {
+                              cambio.fechaInicio
+                                ? new Date(
+                                  cambio.fechaInicio
+                                ).toLocaleDateString(
+                                  "es-MX"
+                                )
+                                : "-"
+                            }
+                          </td>
+
+
+
+                          <td style={tablaCelda}>
+                            <span
+                              style={{
+                                fontWeight: 700,
+                                color:
+                                  cambio.diasRestantes <= 7
+                                    ? "#dc2626"
+                                    : cambio.diasRestantes <= 30
+                                      ? "#f59e0b"
+                                      : "#16a34a"
+                              }}
+                            >
+                              {
+                                cambio.diasRestantes === 0
+                                  ? "Hoy"
+                                  : cambio.diasRestantes === 1
+                                    ? "1 día"
+                                    : `${cambio.diasRestantes} días`
+                              }
+                            </span>
+                          </td>
+
+
+
+
+                        </tr>
+
+
+
+                      )
+                    )
+                  }
+
+
+
+                  {
+                    cambios5Mf.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          style={{
+                            padding: "24px",
+                            textAlign: "center",
+                            color: "#64748b",
+                          }}
+                        >
+                          No se encontraron cambios entre las últimas importaciones 5MF.
+                        </td>
+                      </tr>
+                    )
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         </section>
-      </div>
+      </div >
+
+
 
       {materialDetalle && (
         <MaterialDetailModal
@@ -1845,6 +2287,8 @@ export function MaterialesPage() {
               idEstacion
             );
 
+
+
             setErrorCambioEstacion("");
           }}
           onCancelarAgregarEstacion={() => {
@@ -1852,13 +2296,19 @@ export function MaterialesPage() {
               false
             );
 
+
+
             setIdEstacionNueva(0);
             setErrorCambioEstacion("");
           }}
         />
-      )}
+      )
+      }
 
-      {mostrarFormulario &&
+
+
+      {
+        mostrarFormulario &&
         puedeAdministrarMateriales && (
           <MaterialFormModal
             materialEnEdicion={
@@ -1880,8 +2330,10 @@ export function MaterialesPage() {
               mostrarAvisoEscaneo
             }
           />
-        )}
-      {mostrarBomList &&
+        )
+      }
+      {
+        mostrarBomList &&
         puedeImportarMateriales && (
           <BomListModal
             descargando={
@@ -1894,6 +2346,8 @@ export function MaterialesPage() {
                 return;
               }
 
+
+
               setMostrarBomList(false);
             }}
             onDescargar={async (
@@ -1903,11 +2357,15 @@ export function MaterialesPage() {
                 proyecto
               );
 
+
+
               setMostrarBomList(false);
             }}
           />
-        )}
-      {mostrarImportacionFiveMf &&
+        )
+      }
+      {
+        mostrarImportacionFiveMf &&
         puedeImportarMateriales && (
           <FiveMfImportModal
             archivo={archivoFiveMf}
@@ -1926,8 +2384,10 @@ export function MaterialesPage() {
               ejecutarImportacionFiveMf
             }
           />
-        )}
-      {mostrarImportacionBom &&
+        )
+      }
+      {
+        mostrarImportacionBom &&
         puedeImportarMateriales && (
           <BomImportModal
             archivo={archivoBom}
@@ -1948,9 +2408,13 @@ export function MaterialesPage() {
               ejecutarImportacionBom
             }
           />
-        )}
+        )
+      }
 
-      {mostrarConfirmacionEliminar &&
+
+
+      {
+        mostrarConfirmacionEliminar &&
         materialAEliminar &&
         puedeAdministrarMateriales && (
           <DeleteMaterialModal
@@ -1964,11 +2428,214 @@ export function MaterialesPage() {
               void confirmarEliminacion();
             }}
           />
-        )}
+        )
+      }
+
+
+
+      {
+        cambioSeleccionado && (
+          <div
+            onClick={() =>
+              setCambioSeleccionado(null)
+            }
+            style={{
+              position: "fixed",
+              inset: 0,
+              background:
+                "rgba(0,0,0,0.45)",
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              zIndex: 9999
+            }}
+          >
+            <div
+              onClick={(e) =>
+                e.stopPropagation()
+              }
+              style={{
+                width: "900px",
+                maxWidth: "95%",
+                background: "#ffffff",
+                borderRadius: "12px",
+                padding: "24px",
+                boxShadow:
+                  "0 10px 30px rgba(0,0,0,.2)"
+              }}
+            >
+              <h2>
+                {
+                  cambioSeleccionado.numeroParteNuevo ||
+                  cambioSeleccionado.numeroParteAnterior
+                }
+              </h2>
+
+
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns:
+                    "repeat(2,1fr)",
+                  gap: "12px",
+                  marginTop: "20px"
+                }}
+              >
+                <div>
+                  <strong>Proyecto</strong>
+                  <div>
+                    {cambioSeleccionado.proyecto}
+                  </div>
+                </div>
+
+
+
+                <div>
+                  <strong>Familia</strong>
+                  <div>
+                    {cambioSeleccionado.familia}
+                  </div>
+                </div>
+
+
+
+                <div>
+                  <strong>
+                    Diseño Actual
+                  </strong>
+                  <div>
+                    {
+                      cambioSeleccionado.disenoAnterior
+                    }
+                  </div>
+                </div>
+
+
+
+                <div>
+                  <strong>
+                    Diseño Nuevo
+                  </strong>
+                  <div>
+                    {
+                      cambioSeleccionado.disenoNuevo
+                    }
+                  </div>
+                </div>
+              </div>
+
+
+
+              <hr
+                style={{
+                  margin:
+                    "20px 0"
+                }}
+              />
+
+
+
+              <h3>
+                Materiales agregados
+              </h3>
+
+
+
+              <div
+                style={{
+                  color:
+                    "#64748b"
+                }}
+              >
+                {
+                  cargandoDetalleCambio
+                    ? "Cargando..."
+                    : detalleCambio?.materialesAgregados?.length
+                      ? detalleCambio.materialesAgregados.map(
+                        (material: any) => (
+                          <div
+                            key={material.numeroParte}
+                          >
+                            {material.numeroParte}
+                            {" - "}
+                            {material.descripcion}
+                          </div>
+                        )
+                      )
+                      : "Sin materiales agregados"
+                }
+              </div>
+
+
+
+              <h3
+                style={{
+                  marginTop: "20px"
+                }}
+              >
+                Materiales obsoletos
+              </h3>
+
+
+
+              <div
+                style={{
+                  color: "#64748b"
+                }}
+              >
+                {
+                  cargandoDetalleCambio
+                    ? "Cargando..."
+                    : detalleCambio?.materialesObsoletos?.length
+                      ? detalleCambio.materialesObsoletos.map(
+                        (material: any) => (
+                          <div
+                            key={material.numeroParte}
+                          >
+                            {material.numeroParte}
+                            {" - "}
+                            {material.descripcion}
+                          </div>
+                        )
+                      )
+                      : "Sin materiales obsoletos"
+                }
+              </div>
+
+
+
+              <div
+                style={{
+                  marginTop: "24px",
+                  textAlign:
+                    "right"
+                }}
+              >
+                <button
+                  style={botonAzul}
+                  onClick={() =>
+                    setCambioSeleccionado(
+                      null
+                    )
+                  }
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      }
+
+
+
 
     </AppLayout>
   );
 }
+
+
 
 
 
@@ -1981,45 +2648,32 @@ const pageContainerStyle = {
   overflowX: "hidden" as const,
 };
 
+
+
 const cardStyle = {
   width: "100%",
   maxWidth: "100%",
   minWidth: 0,
 
+
+
   padding:
     "clamp(12px, 3vw, 30px)",
+
+
 
   boxSizing: "border-box" as const,
   overflowX: "hidden" as const,
 
+
+
   borderRadius: "16px",
   background: "#ffffff",
+
+
 
   boxShadow:
     "0 4px 15px rgba(0, 0, 0, 0.08)",
 };
 
 
-
-
-const errorStyle = {
-  marginTop: "18px",
-  marginBottom: "16px",
-  padding: "14px 16px",
-  border: "1px solid #fecaca",
-  borderRadius: "10px",
-  background: "#fef2f2",
-  color: "#991b1b",
-  fontSize: "14px",
-};
-
-const successStyle = {
-  marginBottom: "18px",
-  padding: "14px 16px",
-  border: "1px solid #bbf7d0",
-  borderRadius: "10px",
-  background: "#f0fdf4",
-  color: "#166534",
-  fontSize: "14px",
-  fontWeight: "700",
-};

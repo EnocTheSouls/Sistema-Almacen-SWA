@@ -25,7 +25,7 @@ export function MaterialListPage() {
 
   return (
     <Layout>
-      <h1>Materiales</h1>
+      <h1>5MF</h1>
 
       <button
         onClick={() => navigate("/materiales/nuevo")}
