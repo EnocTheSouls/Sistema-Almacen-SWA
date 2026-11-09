@@ -45,11 +45,6 @@ import {
     Cambios5MfPage,
 } from "../../pages/Cambios5MfPage";
 
-
-import {
-    CatalogosPage,
-} from "../../pages/CatalogosPage";
-
 import {
     SolicitudesPage,
 } from "../../pages/SolicitudesPage";
@@ -202,7 +197,7 @@ export function AppRoutes() {
                 path="/catalogos"
                 element={
                     <ProtectedRoute>
-                        <CatalogosPage />
+                        <ProyectosPage />
                     </ProtectedRoute>
                 }
             />

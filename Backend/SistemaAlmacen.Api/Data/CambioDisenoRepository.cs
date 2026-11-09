@@ -1,10 +1,31 @@
 using MySqlConnector;
+using System.Collections.Generic;
+using System.Linq;
+using SistemaAlmacen.Api.Dtos;
 using SistemaAlmacen.Api.Models;
 
 namespace SistemaAlmacen.Api.Data;
 
 public sealed class CambioDisenoRepository
 {
+
+    private sealed class ArnesImportacion
+    {
+        public string NumeroParte { get; set; } = "";
+
+        public string Diseno { get; set; } = "";
+
+        public string Proyecto { get; set; } = "";
+
+        public string Familia { get; set; } = "";
+
+        public int Semana { get; set; }
+
+        public DateTime FechaInicio { get; set; }
+
+
+    }
+
     private readonly MySqlConnectionFactory
         _connectionFactory;
 
@@ -102,6 +123,9 @@ public sealed class CambioDisenoRepository
 
         return materiales;
     }
+
+
+
 
 
     public async Task<long>
@@ -399,9 +423,766 @@ public sealed class CambioDisenoRepository
         await command.ExecuteNonQueryAsync();
     }
 
+    public async Task<List<CambioDisenoInventario>>
+ObtenerInventarioAfectadoAsync(
+    long idCambio)
+    {
+        var resultado =
+            new List<CambioDisenoInventario>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        SELECT
+            cdm.id_material,
+
+            m.numero_parte_material,
+
+            cdm.tipo_cambio,
+
+            COALESCE(
+                (
+                    SELECT
+                        SUM(
+                            mk.cantidad_disponible
+                        )
+                    FROM material_kit mk
+                    WHERE mk.id_material =
+                        cdm.id_material
+                    AND mk.activo = TRUE
+                ),
+                0
+            ) AS inventario_pics,
+
+            COALESCE(
+                (
+                    SELECT
+                        SUM(
+                            il.cantidad_disponible
+                        )
+                    FROM inventario_linea il
+                    WHERE il.id_material =
+                        cdm.id_material
+                ),
+                0
+            ) AS inventario_linea
+
+        FROM cambios_diseno_material cdm
+
+        INNER JOIN materiales m
+            ON m.id_material =
+            cdm.id_material
+
+        WHERE cdm.id_cambio =
+            @idCambio
+
+        ORDER BY
+            cdm.tipo_cambio,
+            m.numero_parte_material;
+        """;
+
+        command.Parameters.AddWithValue(
+            "@idCambio",
+            idCambio
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            resultado.Add(
+                new CambioDisenoInventario
+                {
+                    IdMaterial =
+                        reader.GetInt32(
+                            "id_material"
+                        ),
+
+                    NumeroParte =
+                        reader.GetString(
+                            "numero_parte_material"
+                        ),
+
+                    TipoCambio =
+                        reader.GetString(
+                            "tipo_cambio"
+                        ),
+
+                    InventarioPics =
+                        Convert.ToDecimal(
+                            reader["inventario_pics"]
+                        ),
+
+                    InventarioLinea =
+                        Convert.ToDecimal(
+                            reader["inventario_linea"]
+                        )
+                }
+            );
+        }
+
+        return resultado;
+    }
+
+
+    public async Task<
+      List<Comparativo5MfDto>
+  > ObtenerComparativo5MfAsync(
+      long importacionAnterior,
+      long importacionActual)
+    {
+        var resultado =
+            new List<Comparativo5MfDto>();
+
+        await using var connection =
+                _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+                    connection.CreateCommand();
+
+        command.CommandText = """
+    WITH importaciones AS
+    (
+        SELECT
+            id_importacion_5mf,
+            ROW_NUMBER() OVER (
+                ORDER BY id_importacion_5mf DESC
+            ) AS rn
+        FROM importaciones_5mf
+        WHERE estado LIKE 'Completado%'
+    )
+
+    SELECT
+
+        a.numero_parte_arnes,
+
+        a.nivel_diseno,
+
+        COALESCE(
+            anterior.sets_planeados,
+            0
+        ) AS sets_anterior,
+
+        COALESCE(
+            actual.sets_planeados,
+            0
+        ) AS sets_actual
+
+    FROM arneses a
+
+    LEFT JOIN
+    (
+        SELECT
+            psa.id_arnes,
+            SUM(psa.sets_planeados)
+                AS sets_planeados
+
+        FROM plan_semanal_arnes psa
+
+        INNER JOIN importaciones i
+            ON i.id_importacion_5mf =
+               psa.id_importacion_5mf
+
+        WHERE psa.id_importacion_5mf =
+    @importacionAnterior
+
+        GROUP BY psa.id_arnes
+    ) anterior
+        ON anterior.id_arnes =
+           a.id_arnes
+
+    LEFT JOIN
+    (
+        SELECT
+            psa.id_arnes,
+            SUM(psa.sets_planeados)
+                AS sets_planeados
+
+        FROM plan_semanal_arnes psa
+
+        INNER JOIN importaciones i
+            ON i.id_importacion_5mf =
+               psa.id_importacion_5mf
+
+        WHERE psa.id_importacion_5mf =
+    @importacionActual
+
+        GROUP BY psa.id_arnes
+    ) actual
+        ON actual.id_arnes =
+           a.id_arnes
+
+    WHERE
+        COALESCE(
+            anterior.sets_planeados,
+            0
+        ) <>
+        COALESCE(
+            actual.sets_planeados,
+            0
+        )
+
+    ORDER BY
+        ABS(
+            COALESCE(
+                actual.sets_planeados,
+                0
+            )
+            -
+            COALESCE(
+                anterior.sets_planeados,
+                0
+            )
+        ) DESC;
+    """;
+
+        command.Parameters.AddWithValue(
+            "@importacionAnterior",
+            importacionAnterior
+        );
+
+        command.Parameters.AddWithValue(
+            "@importacionActual",
+            importacionActual
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            resultado.Add(
+                new Comparativo5MfDto
+                {
+                    NumeroArnes =
+                        reader.GetString(
+                            "numero_parte_arnes"
+                        ),
+
+                    NivelDiseno =
+                        reader.GetString(
+                            "nivel_diseno"
+                        ),
+
+                    SetsAnterior =
+                        Convert.ToDecimal(
+                            reader[
+                                "sets_anterior"
+                            ]
+                        ),
+
+                    SetsActual =
+                        Convert.ToDecimal(
+                            reader[
+                                "sets_actual"
+                            ]
+                        )
+                }
+            );
+        }
+
+        return resultado;
+    }
 
 
 
+    public async Task<
+    List<ComparativoArnes5MfDto>
+> ObtenerComparativoArnesesAsync(
+    long importacionAnterior,
+    long importacionActual)
+    {
+        var resultado =
+            new List<ComparativoArnes5MfDto>();
 
+        var anterior =
+            new List<ArnesImportacion>();
+
+        var actual =
+            new List<ArnesImportacion>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        // IMPORTACION ANTERIOR
+
+        await using (var command =
+            connection.CreateCommand())
+        {
+            command.CommandText = """
+        SELECT DISTINCT
+            a.numero_parte_arnes,
+            a.nivel_diseno,
+            p.nombre AS proyecto,
+            f.nombre AS familia,
+            psa.semana_iso,
+            psa.fecha_inicio
+        FROM plan_semanal_arnes psa
+        INNER JOIN arneses a
+            ON a.id_arnes = psa.id_arnes
+        INNER JOIN familias f
+            ON f.id_familia = a.id_familia
+        INNER JOIN proyectos p
+            ON p.id_proyecto = f.id_proyecto
+        WHERE psa.id_importacion_5mf =
+            @importacionAnterior
+        """;
+
+            command.Parameters.AddWithValue(
+                "@importacionAnterior",
+                importacionAnterior
+            );
+
+            await using var reader =
+                await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                anterior.Add(
+                    new ArnesImportacion
+                    {
+                        NumeroParte =
+                            reader.GetString(
+                                "numero_parte_arnes"
+                            ),
+
+                        Diseno =
+                            reader.GetString(
+                                "nivel_diseno"
+                            ),
+
+                        Proyecto =
+                            reader.GetString(
+                                "proyecto"
+                            ),
+
+                        Familia =
+                            reader.GetString(
+                                "familia"
+                            ),
+
+                        Semana =
+                            reader.GetInt32(
+                                "semana_iso"
+                            ),
+                        FechaInicio =
+                            reader.GetDateTime(
+                                "fecha_inicio"
+                            )
+                    });
+            }
+        }
+
+        // IMPORTACION ACTUAL
+
+        await using (var command =
+            connection.CreateCommand())
+        {
+            command.CommandText = """
+        SELECT DISTINCT
+            a.numero_parte_arnes,
+            a.nivel_diseno,
+            p.nombre AS proyecto,
+            f.nombre AS familia,
+            psa.semana_iso,
+            psa.fecha_inicio
+        FROM plan_semanal_arnes psa
+        INNER JOIN arneses a
+            ON a.id_arnes = psa.id_arnes
+
+        INNER JOIN familias f
+            ON f.id_familia = a.id_familia
+
+        INNER JOIN proyectos p
+            ON p.id_proyecto = f.id_proyecto
+
+        WHERE psa.id_importacion_5mf =
+            @importacionActual
+        """;
+
+            command.Parameters.AddWithValue(
+                "@importacionActual",
+                importacionActual
+            );
+
+            await using var reader =
+                await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                actual.Add(
+                    new ArnesImportacion
+                    {
+                        NumeroParte =
+                            reader.GetString(
+                                "numero_parte_arnes"
+                            ),
+                        Diseno =
+                            reader.GetString(
+                                "nivel_diseno"
+                            ),
+                        Proyecto =
+                            reader.GetString(
+                                "proyecto"
+                            ),
+                        Familia =
+                            reader.GetString(
+                                "familia"
+                            ),
+                        Semana =
+                            reader.GetInt32(
+                                "semana_iso"
+                            ),
+                        FechaInicio =
+                            reader.GetDateTime(
+                                "fecha_inicio"
+                            )
+
+                    });
+            }
+        }
+
+        var catalogoAnterior =
+            anterior
+                .Select(x =>
+                    $"{x.NumeroParte}|{x.Diseno}")
+                .ToHashSet();
+
+        var catalogoActual =
+            actual
+                .Select(x =>
+                    $"{x.NumeroParte}|{x.Diseno}")
+                .ToHashSet();
+
+
+
+        var numeroParteActual =
+            actual
+                .GroupBy(x => x.NumeroParte)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.First().Diseno
+                );
+
+
+        var cambiosDiseno =
+            new HashSet<string>();
+
+
+        foreach (var item in anterior)
+        {
+            if (!numeroParteActual.TryGetValue(
+                item.NumeroParte,
+                out var disenoActual))
+            {
+                continue;
+            }
+
+            if (item.Diseno != disenoActual)
+            {
+                cambiosDiseno.Add(
+                    item.NumeroParte
+                );
+
+                resultado.Add(
+                    new ComparativoArnes5MfDto
+                    {
+                        TipoCambio =
+                                    "DISEÑO_MODIFICADO",
+
+                        Proyecto = item.Proyecto,
+
+                        Familia = item.Familia,
+
+                        Semana = item.Semana,
+
+                        FechaInicio =
+                        item.FechaInicio,
+
+                        DiasRestantes =
+                        (item.FechaInicio.Date -
+                        DateTime.Today).Days,
+
+                        NumeroParteAnterior =
+                        item.NumeroParte,
+
+                        DisenoAnterior =
+                        item.Diseno,
+
+                        NumeroParteNuevo =
+                        item.NumeroParte,
+
+                        DisenoNuevo =
+                        disenoActual
+                    });
+            }
+        }
+
+        // NUEVOS
+
+        foreach (var item in actual)
+        {
+            if (
+                cambiosDiseno.Contains(
+                    item.NumeroParte
+                )
+            )
+            {
+                continue;
+            }
+
+            var llave =
+                $"{item.NumeroParte}|{item.Diseno}";
+
+            if (!catalogoAnterior.Contains(
+                llave))
+            {
+                resultado.Add(
+                    new ComparativoArnes5MfDto
+                    {
+                        TipoCambio =
+                            "NUEVO",
+                        Proyecto = item.Proyecto,
+
+                        Familia = item.Familia,
+
+                        Semana = item.Semana,
+
+                        FechaInicio =
+                            item.FechaInicio,
+
+                        DiasRestantes =
+                            (item.FechaInicio.Date -
+                            DateTime.Today).Days,
+
+                        NumeroParteAnterior =
+                            item.NumeroParte,
+
+                        DisenoAnterior =
+                            item.Diseno,
+
+                        NumeroParteNuevo =
+                            item.NumeroParte,
+
+                        DisenoNuevo =
+                            item.Diseno
+
+
+                    });
+            }
+        }
+
+        // ELIMINADOS
+
+        foreach (var item in anterior)
+        {
+            if (
+                cambiosDiseno.Contains(
+                    item.NumeroParte
+                )
+            )
+            {
+                continue;
+            }
+
+            var llave =
+                $"{item.NumeroParte}|{item.Diseno}";
+
+            if (!catalogoActual.Contains(
+                llave))
+            {
+                resultado.Add(
+    new ComparativoArnes5MfDto
+    {
+        TipoCambio =
+            "ELIMINADO",
+        Proyecto = item.Proyecto,
+
+        Familia = item.Familia,
+
+        Semana = item.Semana,
+
+        FechaInicio =
+        item.FechaInicio,
+
+        DiasRestantes =
+        (item.FechaInicio.Date -
+         DateTime.Today).Days,
+
+        NumeroParteAnterior =
+        item.NumeroParte,
+
+        DisenoAnterior =
+        item.Diseno,
+
+        NumeroParteNuevo =
+        item.NumeroParte,
+
+        DisenoNuevo =
+        item.Diseno
+
+
+    });
+
+            }
+        }
+
+        return resultado;
+
+    }
+
+    public async Task<Cambio5MfDetalleDto?>
+ObtenerDetalleCambioAsync(
+    string numeroParte)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        var sqlCambio =
+            """
+        SELECT
+            id_cambio,
+            nivel_diseno_anterior,
+            nivel_diseno_nuevo
+        FROM cambios_diseno
+        WHERE
+            numero_arnes_nuevo = @numeroParte
+            OR numero_arnes_anterior = @numeroParte
+        ORDER BY id_cambio DESC
+        LIMIT 1
+        """;
+
+        await using var commandCambio =
+            connection.CreateCommand();
+
+        commandCambio.CommandText =
+            sqlCambio;
+
+        commandCambio.Parameters.Add(
+            new MySqlParameter(
+                "@numeroParte",
+                numeroParte
+            )
+        );
+
+        await using var reader =
+            await commandCambio
+                .ExecuteReaderAsync();
+
+        if (!await reader.ReadAsync())
+        {
+            return null;
+        }
+
+        var idCambio =
+            reader.GetInt64(
+                "id_cambio"
+            );
+
+        var resultado =
+            new Cambio5MfDetalleDto
+            {
+                NumeroParte =
+                    numeroParte,
+
+                DisenoAnterior =
+                    reader[
+                        "nivel_diseno_anterior"
+                    ]?.ToString() ?? "",
+
+                DisenoNuevo =
+                    reader[
+                        "nivel_diseno_nuevo"
+                    ]?.ToString() ?? ""
+            };
+
+        await reader.CloseAsync();
+
+        var sqlMateriales =
+            """
+        SELECT
+            cdm.tipo_cambio,
+            m.numero_parte_material,
+            m.descripcion
+        FROM cambios_diseno_material cdm
+        INNER JOIN materiales m
+            ON m.id_material =
+               cdm.id_material
+        WHERE cdm.id_cambio =
+              @idCambio
+        ORDER BY
+              m.numero_parte_material
+        """;
+
+        await using var commandMateriales =
+            connection.CreateCommand();
+
+        commandMateriales.CommandText =
+            sqlMateriales;
+
+        commandMateriales.Parameters.Add(
+            new MySqlParameter(
+                "@idCambio",
+                idCambio
+            )
+        );
+
+        await using var readerMaterial =
+            await commandMateriales
+                .ExecuteReaderAsync();
+
+        while (
+            await readerMaterial.ReadAsync()
+        )
+        {
+            var material =
+                new MaterialCambioDto
+                {
+                    NumeroParte =
+                        readerMaterial[
+                            "numero_parte_material"
+                        ]?.ToString() ?? "",
+
+                    Descripcion =
+                        readerMaterial[
+                            "descripcion"
+                        ]?.ToString() ?? ""
+                };
+
+            var tipo =
+                readerMaterial[
+                    "tipo_cambio"
+                ]?.ToString();
+
+            if (tipo == "AGREGADO")
+            {
+                resultado
+                    .MaterialesAgregados
+                    .Add(material);
+            }
+            else if (
+                tipo == "ELIMINADO"
+            )
+            {
+                resultado
+                    .MaterialesObsoletos
+                    .Add(material);
+            }
+        }
+
+        return resultado;
+    }
 }
-

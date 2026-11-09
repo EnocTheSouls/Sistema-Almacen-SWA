@@ -1731,11 +1731,7 @@ public sealed class BomRepository
         var filasActualizadas =
             await command.ExecuteNonQueryAsync();
 
-        Console.WriteLine(
-            $"Detalles BOM asignados automáticamente " +
-            $"a CONVEYER: {filasActualizadas}."
-        );
-
+        
         return filasActualizadas;
     }
 

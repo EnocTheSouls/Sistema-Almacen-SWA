@@ -11,7 +11,21 @@ import type {
 
 import axios from "axios";
 
+import { obtenerToken } from "../auth/authService";
+
 import { Layout } from "../layouts/app-layout/AppLayout";
+
+import {
+  MaterialesTable,
+} from "../features/materiales/components/MaterialesTable";
+
+import {
+  obtenerMateriales,
+} from "../services/materialService";
+
+import type {
+  MaterialCatalogo,
+} from "../types/material";
 
 import {
   FamiliaFormModal,
@@ -46,6 +60,10 @@ import {
 import {
   ConfirmacionEliminarModal,
 } from "../features/proyectos/components/ConfirmacionEliminarModal";
+
+import {
+  MaterialEstacionSection,
+} from "../features/catalogos/components/MaterialEstacionSection";
 
 
 import {
@@ -145,6 +163,11 @@ export function ProyectosPage() {
     setPaginaEstaciones,
   ] = useState(1);
 
+  const [
+    paginaMateriales,
+    setPaginaMateriales,
+  ] = useState(1);
+
 
   // Texto general para buscar en la pestaña activa.
   const [
@@ -171,8 +194,8 @@ export function ProyectosPage() {
     setFiltroFamilia,
   ] = useState(0);
 
-
-
+  const API_URL =
+    import.meta.env.VITE_API_URL;
 
   const [proyectos, setProyectos] =
     useState<Proyecto[]>([]);
@@ -187,12 +210,12 @@ export function ProyectosPage() {
   ] = useState(false);
 
 
-
   const [estaciones, setEstaciones] =
     useState<Estacion[]>([]);
 
 
-
+  const [materiales, setMateriales] =
+    useState<MaterialCatalogo[]>([]);
 
   // Controla la importacion que asigna
   // materiales del BOM a estaciones existentes.
@@ -342,12 +365,12 @@ export function ProyectosPage() {
           proyectosData,
           familiasData,
           estacionesData,
-
+          materialesData,
         ] = await Promise.all([
           obtenerProyectos(),
           obtenerFamilias(),
           obtenerEstaciones(),
-
+          obtenerMateriales(),
         ]);
 
         setProyectos(
@@ -361,6 +384,8 @@ export function ProyectosPage() {
         setEstaciones(
           estacionesData
         );
+
+        setMateriales(materialesData);
 
 
       } catch (error) {
@@ -385,6 +410,7 @@ export function ProyectosPage() {
     setPaginaProyectos(1);
     setPaginaFamilias(1);
     setPaginaEstaciones(1);
+    setPaginaMateriales(1);
 
   }, [
     textoFiltro,
@@ -656,6 +682,30 @@ export function ProyectosPage() {
       paginaEstaciones,
     ]);
 
+  const totalPaginasMateriales =
+    Math.max(
+      1,
+      Math.ceil(
+        materiales.length /
+        REGISTROS_POR_PAGINA
+      )
+    );
+
+  const materialesPaginados =
+    useMemo(() => {
+      const inicio =
+        (paginaMateriales - 1) *
+        REGISTROS_POR_PAGINA;
+
+      return materiales.slice(
+        inicio,
+        inicio + REGISTROS_POR_PAGINA
+      );
+    }, [
+      materiales,
+      paginaMateriales,
+    ]);
+
 
   // Reinicia todos los filtros.
   const limpiarFiltros = () => {
@@ -692,22 +742,33 @@ export function ProyectosPage() {
       ? proyectos.length
       : tabActiva === "familias"
         ? familias.length
-        : estaciones.length;
+        : tabActiva === "estaciones"
+          ? estaciones.length
+          : tabActiva === "materiales"
+            ? materiales.length
+            : 0;
 
   const cantidadFiltradaActual =
     tabActiva === "proyectos"
       ? proyectosFiltrados.length
       : tabActiva === "familias"
         ? familiasFiltradas.length
-        : estacionesFiltradas.length;
+        : tabActiva === "estaciones"
+          ? estacionesFiltradas.length
+          : tabActiva === "materiales"
+            ? materiales.length
+            : 0;
 
   const tituloResultados =
     tabActiva === "proyectos"
       ? "Proyectos registrados"
       : tabActiva === "familias"
         ? "Familias registradas"
-        : "Estaciones registradas";
-
+        : tabActiva === "estaciones"
+          ? "Estaciones registradas"
+          : tabActiva === "materiales"
+            ? "Materiales registrados"
+            : "Relación Material - Estación";
 
 
   const limpiarMensajes = () => {
@@ -1635,7 +1696,79 @@ export function ProyectosPage() {
       return;
     }
 
-    abrirNuevaEstacion();
+    if (tabActiva === "estaciones") {
+      abrirNuevaEstacion();
+      return;
+    }
+  };
+
+
+  const exportarCodigosCsv = async () => {
+    try {
+      setErrorCarga("");
+      setMensajeExito("");
+
+      const token =
+        obtenerToken();
+
+      const respuesta =
+        await fetch(
+          `${API_URL}/api/materiales/exportar-codigos-qr`,
+          {
+            method: "GET",
+            headers: token
+              ? {
+                Authorization: `Bearer ${token}`,
+              }
+              : undefined,
+          }
+        );
+
+      if (!respuesta.ok) {
+        const contenido =
+          await respuesta.text();
+
+        throw new Error(
+          contenido ||
+          `No fue posible generar el Excel. Codigo ${respuesta.status}.`
+        );
+      }
+
+      const archivo =
+        await respuesta.blob();
+
+      const url =
+        window.URL.createObjectURL(
+          archivo
+        );
+
+      const enlace =
+        document.createElement("a");
+
+      enlace.href = url;
+
+      enlace.download =
+        `CODIGOS_BARRAS_MATERIALES_${new Date()
+          .toISOString()
+          .slice(0, 10)}.xlsx`;
+
+      document.body.appendChild(
+        enlace
+      );
+
+      enlace.click();
+
+      enlace.remove();
+
+      window.URL.revokeObjectURL(
+        url
+      );
+    } catch (error) {
+      console.error(
+        "Error al exportar codigos QR:",
+        error
+      );
+    }
   };
 
   const mostrarErrorGeneral =
@@ -1646,6 +1779,8 @@ export function ProyectosPage() {
     !mostrarConfirmacionEliminar &&
     !mostrarConfirmacionEliminarFamilia &&
     !mostrarConfirmacionEliminarEstacion;
+
+
 
   return (
     <Layout>
@@ -1825,6 +1960,51 @@ export function ProyectosPage() {
                 }
               />
             )}
+
+          {tabActiva === "materiales" && (
+            <MaterialesTable
+              materiales={materialesPaginados}
+              totalMateriales={materiales.length}
+              primerRegistro={
+                materiales.length === 0
+                  ? 0
+                  : (
+                    (paginaMateriales - 1) *
+                    REGISTROS_POR_PAGINA
+                  ) + 1
+              }
+              ultimoRegistro={
+                Math.min(
+                  paginaMateriales *
+                  REGISTROS_POR_PAGINA,
+                  materiales.length
+                )
+              }
+              paginaActual={paginaMateriales}
+              totalPaginas={totalPaginasMateriales}
+              materialesPorPagina={
+                REGISTROS_POR_PAGINA
+              }
+              cargando={cargando}
+              puedeAdministrar={true}
+              onAbrirDetalle={() => { }}
+              onModificar={() => { }}
+              onEliminar={() => { }}
+              onCambiarEstado={() => { }}
+              onExportarCodigos={() => {
+                void exportarCodigosCsv();
+              }}
+
+              onPaginaChange={
+                setPaginaMateriales
+              }
+            />
+          )}
+
+          {tabActiva === "relaciones" && (
+            <MaterialEstacionSection />
+          )}
+
           {tabActiva === "proyectos" &&
             totalPaginasProyectos > 1 && (
 

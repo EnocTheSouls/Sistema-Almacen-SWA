@@ -356,18 +356,22 @@ ObtenerTexto(
 
         //await DetectarCambiosDisenoAsync();
         foreach (
-    var idBom
-    in bomsProcesados
-)
-        {
-            await _cambioDisenoService
-                .DetectarCambioAsync(
-                    idBom
-                );
-        }
+                var idBom
+                in bomsProcesados
+                    )
+                            {
+                                Console.WriteLine(
+                                    $"Detectando cambio BOM {idBom}"
+                                );
 
-        return resultado;
-    }
+                                await _cambioDisenoService
+                                    .DetectarCambioAsync(
+                                        idBom
+                                    );
+                            }
+
+                            return resultado;
+                        }
 
     private static Dictionary<string, int>
         ObtenerColumnas(

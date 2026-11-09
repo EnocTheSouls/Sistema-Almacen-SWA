@@ -3,7 +3,6 @@ import {
   ROLES_BITACORA,
   ROLES_INICIO,
   ROLES_MATERIALES,
-  ROLES_PROYECTOS,
   ROLES_SURTIDO_MRP,
 } from "../../auth/config/roles.config";
 
@@ -43,12 +42,6 @@ export const navigationItems:
       ruta: "/catalogos",
       rolesPermitidos:
         ROLES_MATERIALES,
-    },
-    {
-      etiqueta: "Proyectos",
-      ruta: "/proyectos",
-      rolesPermitidos:
-        ROLES_PROYECTOS,
     },
     {
       etiqueta: "Usuarios",

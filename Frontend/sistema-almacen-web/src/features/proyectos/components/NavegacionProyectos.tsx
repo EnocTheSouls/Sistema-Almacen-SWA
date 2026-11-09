@@ -14,19 +14,27 @@ const PESTANAS: Array<{
     valor: TabProyectos;
     etiqueta: string;
 }> = [
-    {
-        valor: "proyectos",
-        etiqueta: "Proyectos",
-    },
-    {
-        valor: "familias",
-        etiqueta: "Familias",
-    },
-    {
-        valor: "estaciones",
-        etiqueta: "Estaciones",
-    },
-];
+        {
+            valor: "proyectos",
+            etiqueta: "Proyectos",
+        },
+        {
+            valor: "familias",
+            etiqueta: "Familias",
+        },
+        {
+            valor: "estaciones",
+            etiqueta: "Estaciones",
+        },
+        {
+            valor: "materiales",
+            etiqueta: "Materiales",
+        },
+        {
+            valor: "relaciones",
+            etiqueta: "Material ↔ Estación",
+        },
+    ];
 // Permite cambiar entre los catálogos
 // principales del módulo.
 export function NavegacionProyectos({
@@ -52,7 +60,7 @@ export function NavegacionProyectos({
                         }
                         className={
                             tabActiva ===
-                            pestana.valor
+                                pestana.valor
                                 ? "proyectos-tab proyectos-tab--active"
                                 : "proyectos-tab"
                         }
@@ -61,15 +69,17 @@ export function NavegacionProyectos({
                     </button>
                 ))}
             </div>
-            <button
-                type="button"
-                onClick={
-                    onAsignarEstaciones
-                }
-                className="proyectos-assign-materials"
-            >
-                Asignar estaciones
-            </button>
+            {tabActiva === "estaciones" && (
+                <button
+                    type="button"
+                    onClick={
+                        onAsignarEstaciones
+                    }
+                    className="proyectos-assign-materials"
+                >
+                    Asignar estaciones
+                </button>
+            )}
         </div>
     );
 }

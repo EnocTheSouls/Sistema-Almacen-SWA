@@ -1,8 +1,9 @@
 export type TabProyectos =
     | "proyectos"
     | "familias"
-    | "estaciones";
-
+    | "estaciones"
+    | "materiales"
+    | "relaciones";
 export type FiltroEstadoProyecto =
     | "todos"
     | "activos"

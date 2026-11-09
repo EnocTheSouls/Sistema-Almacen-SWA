@@ -1,8 +1,11 @@
 using System.Security.Claims;
 using SistemaAlmacen.Api.Data;
+using SistemaAlmacen.Api.Models;
 using SistemaAlmacen.Api.Services;
 
 namespace SistemaAlmacen.Api.Endpoints;
+
+
 
 // Define las rutas para importar y consultar archivos 5MF.
 public static class FiveMfImportEndpoints
@@ -187,6 +190,74 @@ public static class FiveMfImportEndpoints
             }
         )
         .WithName("ImportarFiveMf");
+
+
+        grupo.MapGet(
+    "/cambios",
+    async (
+        ImportacionFiveMfRepository repository,
+        CambioDisenoService cambioService
+    ) =>
+    {
+        var importaciones =
+            await repository
+                .ObtenerUltimasImportacionesAsync();
+
+        if (importaciones.Count < 2)
+        {
+            return Results.Ok(
+                new List<ComparativoArnes5MfDto>()
+            );
+        }
+
+        var actual =
+            importaciones[0];
+
+        var anterior =
+            importaciones[1];
+
+        var cambios =
+            await cambioService
+                .ObtenerComparativoArnesesAsync(
+                    anterior,
+                    actual
+                );
+
+        return Results.Ok(
+            cambios
+        );
+    }
+)
+.WithName(
+    "ObtenerCambios5Mf"
+);
+
+
+        grupo.MapGet(
+            "/cambios/detalle/{numeroParte}",
+            async (
+                string numeroParte,
+                CambioDisenoService cambioService
+            ) =>
+            {
+                var detalle =
+                    await cambioService
+                        .ObtenerDetalleCambioAsync(
+                            numeroParte
+                        );
+
+                return detalle is null
+                    ? Results.NotFound()
+                    : Results.Ok(detalle);
+            }
+        );
+
+
+
+
+
+
+
 
         // Obtiene el historial de importaciones 5MF.
         grupo.MapGet(

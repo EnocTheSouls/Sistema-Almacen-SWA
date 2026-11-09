@@ -24,7 +24,7 @@ export function EncabezadoProyectos({
         <header className="proyectos-header">
             <div>
                 <h1 className="proyectos-title">
-                    Proyectos
+                    Catalogos
                 </h1>
 
                 <p className="proyectos-description">

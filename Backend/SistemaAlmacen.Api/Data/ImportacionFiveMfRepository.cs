@@ -719,9 +719,9 @@ public sealed class ImportacionFiveMfRepository
 
         var fechaActual = fila.FechaInicio.Value;
 
-        var cantidadDiaria = Math.Ceiling( fila.SetsPlaneados / 5m);
+        var cantidadDiaria = Math.Ceiling(fila.SetsPlaneados / 5m);
 
-   
+
     }
 
     // Convierte texto vacío en NULL de MySQL.
@@ -850,5 +850,49 @@ public sealed class ImportacionFiveMfRepository
         }
 
         return errores;
+    }
+
+
+    public async Task<List<long>>
+    ObtenerUltimasImportacionesAsync(
+        int cantidad = 2)
+    {
+        var resultado =
+            new List<long>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+    SELECT id_importacion_5mf
+    FROM importaciones_5mf
+    WHERE estado LIKE 'Completado%'
+    ORDER BY id_importacion_5mf DESC
+    LIMIT @cantidad;
+    """;
+
+        command.Parameters.AddWithValue(
+            "@cantidad",
+            cantidad
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            resultado.Add(
+                reader.GetInt64(
+                    "id_importacion_5mf"
+                )
+            );
+        }
+
+        return resultado;
     }
 }

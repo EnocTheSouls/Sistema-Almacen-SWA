@@ -41,8 +41,6 @@ interface MaterialesTableProps {
 export function MaterialesTable({
   materiales,
   totalMateriales,
-  primerRegistro,
-  ultimoRegistro,
   paginaActual,
   totalPaginas,
   materialesPorPagina,
@@ -57,21 +55,6 @@ export function MaterialesTable({
 }: MaterialesTableProps) {
   return (
     <>
-      <div style={resultsHeaderStyle}>
-        <h2 style={sectionTitleStyle}>
-          Catálogo de materiales
-        </h2>
-
-        <span style={counterStyle}>
-          Mostrando{" "}
-          {primerRegistro}
-          {" - "}
-          {ultimoRegistro}
-          {" de "}
-          {totalMateriales}
-        </span>
-      </div>
-
       {cargando ? (
         <div style={messageStyle}>
           Cargando materiales...
@@ -127,7 +110,7 @@ export function MaterialesTable({
                   >
                     <div style={actionsHeaderStyle}>
                       <span>
-                        
+                        Acciones
                       </span>
 
                       <button
@@ -408,30 +391,6 @@ function ExportIcon() {
   );
 }
 
-const resultsHeaderStyle = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  flexWrap: "wrap" as const,
-  width: "100%",
-  gap: "10px",
-  marginBottom: "13px",
-};
-
-const sectionTitleStyle = {
-  margin: 0,
-  color: "#102957",
-  fontSize: "19px",
-};
-
-const counterStyle = {
-  padding: "7px 12px",
-  borderRadius: "999px",
-  background: "#eff6ff",
-  color: "#1d4ed8",
-  fontSize: "12px",
-  fontWeight: "800",
-};
 
 const tableContainerStyle = {
   display: "block",

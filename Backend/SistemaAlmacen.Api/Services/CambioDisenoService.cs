@@ -1,5 +1,6 @@
 using SistemaAlmacen.Api.Data;
 using SistemaAlmacen.Api.Models;
+using SistemaAlmacen.Api.Dtos;
 
 namespace SistemaAlmacen.Api.Services;
 
@@ -25,11 +26,20 @@ public sealed class CambioDisenoService
     public async Task DetectarCambioAsync(
         int idBomNuevo)
     {
+        Console.WriteLine(
+        $"DetectarCambioAsync -> BOM={idBomNuevo}"
+    );
+
         var idFamilia =
-            await _bomRepository
-                .ObtenerFamiliaBomAsync(
-                    idBomNuevo
-                );
+
+        await _bomRepository
+            .ObtenerFamiliaBomAsync(
+                idBomNuevo
+            );
+
+        Console.WriteLine(
+            $"Familia={idFamilia}"
+        );
 
         if (!idFamilia.HasValue)
         {
@@ -42,6 +52,10 @@ public sealed class CambioDisenoService
                     idFamilia.Value,
                     idBomNuevo
                 );
+
+        Console.WriteLine(
+    $"BomAnterior={idBomAnterior}"
+);
 
         if (!idBomAnterior.HasValue)
         {
@@ -69,10 +83,10 @@ public sealed class CambioDisenoService
         }
 
         var materialesAnteriores =
-    materialesAnterior.ToDictionary(
-        x => x.IdMaterial,
-        x => x.CantidadRequerida
-    );
+            materialesAnterior.ToDictionary(
+                x => x.IdMaterial,
+                x => x.CantidadRequerida
+            );
 
         var materialesNuevos =
             materialesNuevo.ToDictionary(
@@ -107,6 +121,18 @@ public sealed class CambioDisenoService
                 )
                 .ToList();
 
+        Console.WriteLine(
+           $"Agregados={materialesAgregados.Count}"
+       );
+
+        Console.WriteLine(
+            $"Eliminados={materialesEliminados.Count}"
+        );
+
+        Console.WriteLine(
+            $"Modificados={materialesModificados.Count}"
+        );
+
         if (
             materialesAgregados.Count == 0 &&
             materialesEliminados.Count == 0 &&
@@ -117,10 +143,10 @@ public sealed class CambioDisenoService
         }
 
         var arnesAnterior =
-    await _bomRepository
-        .ObtenerArnesPorBomAsync(
-            idBomAnterior.Value
-        );
+            await _bomRepository
+                .ObtenerArnesPorBomAsync(
+                    idBomAnterior.Value
+                );
 
         var arnesNuevo =
             await _bomRepository
@@ -136,44 +162,50 @@ public sealed class CambioDisenoService
             return;
         }
 
+        Console.WriteLine(
+        "REGISTRANDO CAMBIO"
+        );
+
 
         var idCambio =
-    await _cambioRepository
-        .RegistrarCambioAsync(
-            new CambioDiseno
-            {
-                IdFamilia =
+            await _cambioRepository
+                .RegistrarCambioAsync(
+                    new CambioDiseno
+                    {
+                        IdFamilia =
                     idFamilia.Value,
 
-                NumeroArnesAnterior =
+                        NumeroArnesAnterior =
                     arnesAnterior
                         .NumeroParteArnes,
 
-                NumeroArnesNuevo =
+                        NumeroArnesNuevo =
                     arnesNuevo
                         .NumeroParteArnes,
 
-                NivelDisenoAnterior =
+                        NivelDisenoAnterior =
                     arnesAnterior
                         .NivelDiseno,
 
-                NivelDisenoNuevo =
+                        NivelDisenoNuevo =
                     arnesNuevo
                         .NivelDiseno,
 
-                IdBomAnterior =
+                        IdBomAnterior =
                     idBomAnterior.Value,
 
-                IdBomNuevo =
+                        IdBomNuevo =
                     idBomNuevo,
 
-                FechaDetectada =
+                        FechaDetectada =
                     DateTime.Now,
 
-                Estado =
+                        Estado =
                     "DETECTADO"
-            }
+                    }
         );
+
+
 
         foreach (
             var idMaterial
@@ -205,9 +237,9 @@ public sealed class CambioDisenoService
         }
 
         foreach (
-    var idMaterial
-    in materialesEliminados
-)
+                var idMaterial
+                in materialesEliminados
+            )
         {
             await _cambioRepository
                 .RegistrarMaterialAsync(
@@ -233,9 +265,9 @@ public sealed class CambioDisenoService
                 );
         }
         foreach (
-    var idMaterial
-    in materialesModificados
-)
+            var idMaterial
+            in materialesModificados
+        )
         {
             await _cambioRepository
                 .RegistrarMaterialAsync(
@@ -263,5 +295,59 @@ public sealed class CambioDisenoService
                 );
         }
 
+    }
+
+    public async Task<
+        List<CambioDisenoInventario>
+    > ObtenerInventarioAfectadoAsync(
+        long idCambio)
+    {
+        return await
+            _cambioRepository
+                .ObtenerInventarioAfectadoAsync(
+                    idCambio
+                );
+    }
+
+
+    public async Task<
+       List<Comparativo5MfDto>
+   > ObtenerComparativo5MfAsync(
+       long importacionAnterior,
+       long importacionActual)
+    {
+        return await
+            _cambioRepository
+                .ObtenerComparativo5MfAsync(
+                    importacionAnterior,
+                    importacionActual
+                );
+    }
+
+
+
+    public async Task<
+    List<ComparativoArnes5MfDto>
+> ObtenerComparativoArnesesAsync(
+    long importacionAnterior,
+    long importacionActual)
+    {
+        return await
+            _cambioRepository
+                .ObtenerComparativoArnesesAsync(
+                    importacionAnterior,
+                    importacionActual
+                );
+    }
+
+    public async Task<Cambio5MfDetalleDto?>
+ObtenerDetalleCambioAsync(
+    string numeroParte)
+    {
+        return await
+            _cambioRepository
+                .ObtenerDetalleCambioAsync(
+                    numeroParte
+                );
     }
 }
