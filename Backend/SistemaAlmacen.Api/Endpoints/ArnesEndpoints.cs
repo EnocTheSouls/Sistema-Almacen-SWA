@@ -302,7 +302,8 @@ public static class ArnesEndpoints
                         dto.Descripcion,
                         dto.NivelDiseno,
                         dto.FechaVigencia,
-                        dto.Activo
+                        dto.Activo,
+                        dto.Estado
                     );
 
                 if (!actualizado)

@@ -12,5 +12,8 @@ export interface Arnes {
   nivelDiseno: string;
 
   fechaVigencia: string | null;
+
   activo: boolean;
+
+  estado: "ACTIVO" | "INACTIVO" | "OBSOLETO";
 }

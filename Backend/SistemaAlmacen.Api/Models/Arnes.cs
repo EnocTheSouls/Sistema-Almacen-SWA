@@ -24,4 +24,7 @@ public sealed class Arnes
     public DateOnly? FechaVigencia { get; set; }
 
     public bool Activo { get; set; }
+
+    public string Estado { get; set; } = "ACTIVO";
+
 }

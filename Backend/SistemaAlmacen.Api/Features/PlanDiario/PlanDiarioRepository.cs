@@ -74,6 +74,7 @@ public sealed class PlanDiarioRepository
             INNER JOIN proyectos p
                 ON p.id_proyecto = f.id_proyecto
             WHERE psa.semana_iso = @semanaIso
+            AND a.estado = 'ACTIVO'
             AND UPPER(TRIM(p.nombre)) =
                 UPPER(TRIM(@proyecto))
             AND (
@@ -149,6 +150,7 @@ public sealed class PlanDiarioRepository
                         )
                     )
                 ) AS nivel_diseno,
+                a.estado AS estado_arnes,
 
                 m.id_material,
                 UPPER(
@@ -508,9 +510,10 @@ public sealed class PlanDiarioRepository
                     )
                 )
 
-             -- AND bd.plan_diario > 0
-                AND a.id_arnes = @idArnes
+                -- AND bd.plan_diario > 0
 
+                AND a.id_arnes = @idArnes
+                AND a.estado = 'ACTIVO'
                 -- AND pss.id_plan_semanal IS NULL
 
                 AND UPPER(
@@ -1066,10 +1069,13 @@ public sealed class PlanDiarioRepository
             WHERE bd.id_detalle =
                 @idBomDetalle
 
+            AND a.estado = 'ACTIVO'
+
             AND UPPER(
                 TRIM(p.nombre)
             ) = @proyecto
 
+        
             AND (
                 UPPER(
                     TRIM(f.nombre)
@@ -1141,7 +1147,7 @@ public sealed class PlanDiarioRepository
                 Exitoso = false,
 
                 Mensaje =
-                    "El material seleccionado no pertenece al proyecto y familia indicados."
+                    "El arnés está inactivo u obsoleto y no puede surtirse."
             };
         }
 
@@ -1733,6 +1739,8 @@ public sealed class PlanDiarioRepository
                             TRIM(p.nombre)
                         ) = @proyecto
 
+                    AND a.estado = 'ACTIVO'
+
                     AND (
                         UPPER(
                             TRIM(f.nombre)
@@ -2058,6 +2066,8 @@ public sealed class PlanDiarioRepository
                 WHERE bd.id_detalle =
                       @idBomDetalle
 
+                  AND a.estado = 'ACTIVO'
+
                   AND UPPER(
                       TRIM(p.nombre)
                   ) = @proyecto
@@ -2126,8 +2136,8 @@ public sealed class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El plan seleccionado no corresponde al proyecto y familia."
-                    );
+                            "El arnés está inactivo u obsoleto y no puede surtirse."
+                        );
                 }
 
                 idPlanSemanal =
@@ -4128,6 +4138,8 @@ public sealed class PlanDiarioRepository
                           TRIM(p.nombre)
                       ) = @proyecto
 
+                    AND a.estado = 'ACTIVO'
+
                   AND (
                       UPPER(
                           TRIM(f.nombre)
@@ -4342,6 +4354,9 @@ public sealed class PlanDiarioRepository
                 WHERE bd.id_detalle =
                       @idBomDetalle
 
+                  AND a.estado = 'ACTIVO'
+
+
                   AND UPPER(
                       TRIM(p.nombre)
                   ) = @proyecto
@@ -4407,8 +4422,7 @@ public sealed class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El material seleccionado no está "
-                        + "configurado como Tape."
+                        "El arnés está inactivo, obsoleto o el material no está configurado como Tape."
                     );
                 }
 
@@ -4873,6 +4887,8 @@ public sealed class PlanDiarioRepository
                     WHERE bd.id_detalle =
                         @idBomDetalle
 
+                    AND a.estado = 'ACTIVO'
+
                     AND UPPER(
                         TRIM(p.nombre)
                     ) = @proyecto
@@ -5176,7 +5192,7 @@ public sealed class PlanDiarioRepository
 
 
         var serialReferencia =
-    request.SerialReferencia
+        request.SerialReferencia
         .Trim()
         .ToUpperInvariant();
 
@@ -5298,6 +5314,8 @@ public sealed class PlanDiarioRepository
 
                 WHERE bd.id_detalle =
                       @idBomDetalle
+
+                  AND a.estado = 'ACTIVO'
 
                   AND UPPER(
                       TRIM(p.nombre)
@@ -5749,6 +5767,8 @@ public sealed class PlanDiarioRepository
                 ON p.id_proyecto = f.id_proyecto
 
             WHERE psa.semana_iso = @semanaIso
+
+            AND a.estado = 'ACTIVO'
 
             AND UPPER(TRIM(p.nombre)) =
                 UPPER(TRIM(@proyecto))

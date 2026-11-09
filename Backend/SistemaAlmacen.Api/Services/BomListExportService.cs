@@ -317,9 +317,10 @@ public sealed class BomListExportService
                    ps.id_importacion_5mf
 
             WHERE ps.activo = TRUE
-              AND a.activo = TRUE
-              AND f.activo = TRUE
-              AND p.activo = TRUE
+                AND a.activo = TRUE
+                AND a.estado = 'ACTIVO'
+                AND f.activo = TRUE
+                AND p.activo = TRUE
 
               AND i.estado =
                   'Completado'

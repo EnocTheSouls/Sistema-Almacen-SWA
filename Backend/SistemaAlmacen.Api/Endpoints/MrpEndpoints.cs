@@ -577,7 +577,6 @@ public static class MrpEndpoints
                         }
                     );
                 }
-
                 catch (InvalidDataException ex)
                 {
                     return Results.BadRequest(

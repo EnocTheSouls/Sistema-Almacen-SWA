@@ -37,7 +37,8 @@ public sealed class ArnesRepository
                 a.descripcion,
                 a.nivel_diseno,
                 a.fecha_vigencia,
-                a.activo
+                a.activo,
+                a.estado
             FROM arneses AS a
             INNER JOIN familias AS f
                 ON f.id_familia = a.id_familia
@@ -80,7 +81,9 @@ public sealed class ArnesRepository
                     : DateOnly.FromDateTime(
                         reader.GetDateTime("fecha_vigencia")
                     ),
-                Activo = reader.GetBoolean("activo")
+                Activo = reader.GetBoolean("activo"),
+
+                Estado = reader.GetString("estado")
             });
         }
 
@@ -109,7 +112,8 @@ public sealed class ArnesRepository
                 a.descripcion,
                 a.nivel_diseno,
                 a.fecha_vigencia,
-                a.activo
+                a.activo,
+                a.estado
             FROM arneses AS a
             INNER JOIN familias AS f
                 ON f.id_familia = a.id_familia
@@ -158,7 +162,10 @@ public sealed class ArnesRepository
                 : DateOnly.FromDateTime(
                     reader.GetDateTime("fecha_vigencia")
                 ),
-            Activo = reader.GetBoolean("activo")
+            Activo = reader.GetBoolean("activo"),
+
+            Estado = reader.GetString("estado")
+
         };
     }
 
@@ -347,7 +354,8 @@ public sealed class ArnesRepository
             descripcion,
             nivel_diseno,
             fecha_vigencia,
-            activo
+            activo,
+            estado
         )
         VALUES (
             @idFamilia,
@@ -355,7 +363,8 @@ public sealed class ArnesRepository
             @descripcion,
             @nivelDiseno,
             @fechaVigencia,
-            TRUE
+            TRUE,
+            'ACTIVO'
         );
         """;
 
@@ -408,7 +417,8 @@ public sealed class ArnesRepository
         string? descripcion,
         string nivelDiseno,
         DateOnly? fechaVigencia,
-        bool activo)
+        bool activo,
+        string estado)
     {
         // Limpia los datos antes de guardarlos.
         var numeroParteLimpio =
@@ -438,7 +448,8 @@ public sealed class ArnesRepository
             descripcion = @descripcion,
             nivel_diseno = @nivelDiseno,
             fecha_vigencia = @fechaVigencia,
-            activo = @activo
+            activo = @activo,
+            estado = @estado
         WHERE id_arnes = @idArnes;
         """;
 
@@ -482,6 +493,11 @@ public sealed class ArnesRepository
         command.Parameters.AddWithValue(
             "@activo",
             activo
+        );
+
+        command.Parameters.AddWithValue(
+            "@estado",
+            estado
         );
 
         var filasActualizadas =
@@ -534,6 +550,7 @@ public sealed class ArnesRepository
             ON p.id_proyecto =
                f.id_proyecto
         WHERE a.activo = TRUE
+          AND a.estado = 'ACTIVO'
           AND f.activo = TRUE
           AND p.activo = TRUE
           AND TRIM(
@@ -598,7 +615,8 @@ public sealed class ArnesRepository
             id_familia,
             numero_parte_arnes,
             nivel_diseno,
-            activo
+            activo,
+            estado
         FROM arneses
         WHERE UPPER(
             TRIM(numero_parte_arnes)
@@ -648,7 +666,12 @@ public sealed class ArnesRepository
                     Activo =
                         reader.GetBoolean(
                             "activo"
+                        ),
+                    Estado =
+                        reader.GetString(
+                            "estado"
                         )
+
                 }
             );
         }
