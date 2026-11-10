@@ -27,4 +27,6 @@ public sealed class Arnes
 
     public string Estado { get; set; } = "ACTIVO";
 
+    public bool MostrarMrp { get; set; }
+
 }

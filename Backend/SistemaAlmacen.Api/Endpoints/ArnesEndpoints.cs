@@ -333,10 +333,54 @@ public static class ArnesEndpoints
                 });
             }
         })
-        .WithName("ActualizarArnes")
-        .RequireAuthorization(policy =>
-            policy.RequireRole("Administrador")
+                .WithName("ActualizarArnes")
+                .RequireAuthorization(policy =>
+                    policy.RequireRole("Administrador")
+                );
+
+        grupo.MapGet(
+    "/administracion",
+    async (
+        ArnesRepository repository
+    ) =>
+    {
+        var arneses =
+            await repository
+                .ObtenerTodosAsync();
+
+        return Results.Ok(
+            arneses
         );
+    }
+)
+.WithName(
+    "ObtenerArnesesAdministracion"
+);
+
+        grupo.MapGet(
+    "/versiones/{numeroParte}",
+    async (
+        string numeroParte,
+        ArnesRepository repository
+    ) =>
+    {
+        var versiones =
+            await repository
+                .ObtenerVersionesAsync(
+                    numeroParte
+                );
+
+        return Results.Ok(
+            versiones
+        );
+    }
+)
+.WithName(
+    "ObtenerVersionesArnes"
+);
+
+
+
 
     }
 }

@@ -76,7 +76,7 @@ export function ModalAlertasDiseno({
                             id="tituloCambiosDiseno"
                             style={designModalTitleStyle}
                         >
-                            Ca
+                            Cambios de Diseño Programados
                         </h2>
 
                         <p
@@ -194,15 +194,14 @@ export function ModalAlertasDiseno({
                             <tbody>
                                 {alertas.map(
                                     (alerta) => {
+                                        const esCritica =
+                                            alerta.diasRestantes <= 3;
+
                                         const esUrgente =
-                                            alerta
-                                                .diasRestantes <=
-                                            7;
+                                            alerta.diasRestantes <= 7;
 
                                         const esProxima =
-                                            alerta
-                                                .diasRestantes <=
-                                            14;
+                                            alerta.diasRestantes <= 30;
 
                                         return (
                                             <tr
@@ -237,10 +236,16 @@ export function ModalAlertasDiseno({
                                                         designAlertsTdStyle
                                                     }
                                                 >
-                                                    {
-                                                        alerta
-                                                            .arnesActual
-                                                    }
+                                                    <strong
+                                                        style={{
+                                                            color: "#102957"
+                                                        }}
+                                                    >
+                                                        {
+                                                            alerta
+                                                                .arnesActual
+                                                        }
+                                                    </strong>
                                                 </td>
 
                                                 <td
@@ -286,25 +291,31 @@ export function ModalAlertasDiseno({
                                                             ...designAlertDaysBadgeStyle,
 
                                                             background:
-                                                                esUrgente
-                                                                    ? "#fecaca"
-                                                                    : esProxima
-                                                                        ? "#fed7aa"
-                                                                        : "#dcfce7",
+                                                                esCritica
+                                                                    ? "#fee2e2"
+                                                                    : esUrgente
+                                                                        ? "#fecaca"
+                                                                        : esProxima
+                                                                            ? "#fed7aa"
+                                                                            : "#dcfce7",
 
                                                             color:
-                                                                esUrgente
-                                                                    ? "#991b1b"
-                                                                    : esProxima
-                                                                        ? "#9a3412"
-                                                                        : "#166534",
+                                                                esCritica
+                                                                    ? "#7f1d1d"
+                                                                    : esUrgente
+                                                                        ? "#991b1b"
+                                                                        : esProxima
+                                                                            ? "#9a3412"
+                                                                            : "#166534",
                                                         }}
                                                     >
-                                                        {alerta
-                                                            .diasRestantes ===
-                                                        0
-                                                            ? "Hoy"
-                                                            : `${alerta.diasRestantes} días`}
+                                                        {alerta.diasRestantes === 0
+                                                            ? "🚨 Hoy"
+                                                            : esCritica
+                                                                ? `🚨 ${alerta.diasRestantes} días`
+                                                                : esUrgente
+                                                                    ? `⚠ ${alerta.diasRestantes} días`
+                                                                    : `${alerta.diasRestantes} días`}
                                                     </span>
                                                 </td>
                                             </tr>

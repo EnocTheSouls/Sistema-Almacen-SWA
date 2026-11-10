@@ -118,11 +118,30 @@ public static class AlertaCambioDisenoEndpoints
        CambioDisenoService service) =>
    {
        var resultado =
-           await service
-               .ObtenerComparativoArnesesAsync(
-                   importacionAnterior,
-                   importacionActual
-               );
+     await service
+         .ObtenerComparativoArnesesAsync(
+             importacionAnterior,
+             importacionActual
+         );
+
+       Console.WriteLine(
+           $"TOTAL: {resultado.Count}"
+       );
+
+       foreach (
+           var item in resultado
+               .Where(x =>
+                   x.TipoCambio ==
+                   "DISEÑO_MODIFICADO")
+               .Take(20)
+       )
+       {
+           Console.WriteLine(
+               $"{item.NumeroParteAnterior} | " +
+               $"{item.DisenoAnterior} -> " +
+               $"{item.DisenoNuevo}"
+           );
+       }
 
        return Results.Ok(
            resultado

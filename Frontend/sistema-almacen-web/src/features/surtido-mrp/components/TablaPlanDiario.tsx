@@ -317,16 +317,7 @@ export function TablaPlanDiario({
                                         pospuesto
                                     );
 
-                                console.log(
-                                    "AUTORIZAR",
-                                    {
-                                        puedeEscanearLibre,
-                                        posposicionPendiente,
-                                        completado,
-                                        sinKitPics,
-                                        material: material.numeroParte
-                                    }
-                                );
+                              
 
                                 const puedeAutorizar =
                                     puedeAutorizarPosposiciones &&

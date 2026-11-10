@@ -126,6 +126,13 @@ export function ResumenAlertasDiseno({
                                 >
                                     Cambio
                                 </th>
+                                <th
+                                    style={
+                                        designAlertsThStyle
+                                    }
+                                >
+                                    Arnés
+                                </th>
 
                                 <th
                                     style={
@@ -162,6 +169,17 @@ export function ResumenAlertasDiseno({
                                                 `${alerta.arnesActual}-${alerta.disenoSiguiente}`
                                             }
                                         >
+                                            <td
+                                                style={
+                                                    designAlertsTdStyle
+                                                }
+                                            >
+                                                <strong>
+                                                    {
+                                                        alerta.arnesActual
+                                                    }
+                                                </strong>
+                                            </td>
                                             <td
                                                 style={
                                                     designAlertsTdStyle
@@ -238,7 +256,7 @@ export function ResumenAlertasDiseno({
                                                 >
                                                     {alerta
                                                         .diasRestantes ===
-                                                    0
+                                                        0
                                                         ? "Hoy"
                                                         : `${alerta.diasRestantes} días`}
                                                 </span>

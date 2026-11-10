@@ -341,7 +341,7 @@ public sealed class CambioDisenoService
     }
 
     public async Task<Cambio5MfDetalleDto?>
-ObtenerDetalleCambioAsync(
+    ObtenerDetalleCambioAsync(
     string numeroParte)
     {
         return await
@@ -350,4 +350,17 @@ ObtenerDetalleCambioAsync(
                     numeroParte
                 );
     }
+    public async Task ActualizarVisibilidadPlanAsync(
+        string numeroParte,
+        bool visible)
+    {
+        await _cambioRepository
+            .ActualizarVisibilidadPlanAsync(
+                numeroParte,
+                visible
+            );
+    }
+
+
+
 }

@@ -1185,4 +1185,36 @@ ObtenerDetalleCambioAsync(
 
         return resultado;
     }
+
+
+    public async Task ActualizarVisibilidadPlanAsync(
+    string numeroParte,
+    bool visible)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        UPDATE arneses
+        SET mostrar_plan_diario = @visible
+        WHERE numero_parte_arnes = @numeroParte;
+        """;
+
+        command.Parameters.AddWithValue(
+            "@visible",
+            visible
+        );
+
+        command.Parameters.AddWithValue(
+            "@numeroParte",
+            numeroParte
+        );
+
+        await command.ExecuteNonQueryAsync();
+    }
 }

@@ -61,6 +61,10 @@ import CambiosDisenoPage
     from "../../pages/CambiosDisenoPage";
 
 import {
+    AdministracionDisenosPage
+} from "../../pages/AdministracionDisenosPage";
+
+import {
     ROLES_INICIO,
     ROLES_BITACORA,
     ROLES_MATERIALES,
@@ -175,6 +179,21 @@ export function AppRoutes() {
                             }
                         >
                             <Cambios5MfPage />
+                        </RoleRoute>
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/administracion-disenos"
+                element={
+                    <ProtectedRoute>
+                        <RoleRoute
+                            rolesPermitidos={
+                                ROLES_MATERIALES
+                            }
+                        >
+                            <AdministracionDisenosPage />
                         </RoleRoute>
                     </ProtectedRoute>
                 }

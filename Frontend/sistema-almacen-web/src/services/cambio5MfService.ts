@@ -9,8 +9,8 @@ export async function obtenerCambios5Mf() {
     {
       headers: token
         ? {
-            Authorization: `Bearer ${token}`,
-          }
+          Authorization: `Bearer ${token}`,
+        }
         : undefined,
     }
   );
@@ -22,4 +22,35 @@ export async function obtenerCambios5Mf() {
   }
 
   return await response.json();
+}
+
+export async function configurarVisibilidadDiseno(
+  request: {
+    numeroParte: string;
+    visible: boolean;
+  }
+) {
+  const token = obtenerToken();
+
+  const response = await fetch(
+    `${apiBaseUrl}/api/5mf/visibilidad-plan`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token
+          ? {
+            Authorization: `Bearer ${token}`,
+          }
+          : {}),
+      },
+      body: JSON.stringify(request),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      "No se pudo actualizar la visibilidad."
+    );
+  }
 }

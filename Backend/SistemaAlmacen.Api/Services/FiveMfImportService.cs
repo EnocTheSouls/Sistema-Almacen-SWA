@@ -277,7 +277,8 @@ public sealed class FiveMfImportService
                             .ObtenerOCrearAsync(
                                 familia.IdFamilia,
                                 fila.NumeroArnes,
-                                fila.NivelDiseno
+                                fila.NivelDiseno,
+                                fila.FechaInicio
                             );
 
                     if (arnes is null)

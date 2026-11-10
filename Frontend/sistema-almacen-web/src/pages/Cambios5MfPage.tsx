@@ -1,17 +1,23 @@
 import { useEffect, useState } from "react";
+
 import type { FormEvent } from "react";
 
 import { Layout as AppLayout } from "../layouts/app-layout/AppLayout";
 
+import { useNavigate } from "react-router-dom";
+
 import { importarBom } from "../services/bomImportService";
+
 import type { ResultadoImportacionBom } from "../services/bomImportService";
 
 import { importarFiveMf } from "../services/fiveMfImportService";
+
 import type { ResultadoImportacionFiveMf } from "../services/fiveMfImportService";
 
 import { descargarBomList } from "../services/bomListService";
 
 import { obtenerCambios5Mf } from "../services/cambio5MfService";
+
 import { obtenerDetalleCambio5Mf } from "../services/cambio5MfDetalleService";
 
 import { useMaterialPermissions } from "../features/materiales/hooks/useMaterialPermissions";
@@ -19,14 +25,21 @@ import { useMaterialPermissions } from "../features/materiales/hooks/useMaterial
 import { MaterialesHeader } from "../features/materiales/components/MaterialesHeader";
 
 import { BomListModal } from "../features/materiales/components/BomListModal";
+
 import type { ProyectoBom } from "../features/materiales/components/BomListModal";
 
 import { FiveMfImportModal } from "../features/materiales/components/FiveMfImportModal";
+
 import { BomImportModal } from "../features/materiales/components/BomImportModal";
 
 import { obtenerMensajeError } from "../features/materiales/utils/materialError.utils";
 
+
+
 export function Cambios5MfPage() {
+
+    const navigate =
+        useNavigate();
 
     const {
         puedeAdministrarMateriales,
@@ -365,7 +378,12 @@ export function Cambios5MfPage() {
 
                             setMostrarBomList(true);
                         }}
-                        onNuevoMaterial={() => { }}
+                
+                        onAdministracionDisenos={() =>
+                            navigate(
+                                "/administracion-disenos"
+                            )
+                        }
                     />
 
                     <div
@@ -382,7 +400,7 @@ export function Cambios5MfPage() {
                                 fontWeight: 700,
                             }}
                         >
-                            
+
                         </h2>
 
                         <p
@@ -730,8 +748,10 @@ export function Cambios5MfPage() {
                                 e.stopPropagation()
                             }
                             style={{
-                                width: "900px",
+                                width: "700px",
                                 maxWidth: "95%",
+                                maxHeight: "85vh",
+                                overflowY: "auto",
                                 background: "#ffffff",
                                 borderRadius: "12px",
                                 padding: "24px",
@@ -749,40 +769,46 @@ export function Cambios5MfPage() {
                                 style={{
                                     display: "grid",
                                     gridTemplateColumns:
-                                        "repeat(2,1fr)",
+                                        "1fr 1fr",
+
                                     gap: "12px",
                                     marginTop: "20px"
                                 }}
                             >
                                 <div>
                                     <strong>Proyecto</strong>
-                                    <div>
-                                        {cambioSeleccionado.proyecto}
-                                    </div>
+                                    <div>{cambioSeleccionado.proyecto}</div>
                                 </div>
+
                                 <div>
                                     <strong>Familia</strong>
-                                    <div>
-                                        {cambioSeleccionado.familia}
-                                    </div>
+                                    <div>{cambioSeleccionado.familia}</div>
                                 </div>
+
                                 <div>
-                                    <strong>
-                                        Diseño Actual
-                                    </strong>
+                                    <strong>Diseño Actual</strong>
+                                    <div>{cambioSeleccionado.disenoAnterior}</div>
+                                </div>
+
+                                <div>
+                                    <strong>Diseño Nuevo</strong>
+                                    <div>{cambioSeleccionado.disenoNuevo}</div>
+                                </div>
+
+                                <div>
+                                    <strong>Semana</strong>
+                                    <div>{cambioSeleccionado.semana}</div>
+                                </div>
+
+                                <div>
+                                    <strong>Fecha Inicio</strong>
                                     <div>
                                         {
-                                            cambioSeleccionado.disenoAnterior
-                                        }
-                                    </div>
-                                </div>
-                                <div>
-                                    <strong>
-                                        Diseño Nuevo
-                                    </strong>
-                                    <div>
-                                        {
-                                            cambioSeleccionado.disenoNuevo
+                                            cambioSeleccionado.fechaInicio
+                                                ? new Date(
+                                                    cambioSeleccionado.fechaInicio
+                                                ).toLocaleDateString("es-MX")
+                                                : "-"
                                         }
                                     </div>
                                 </div>
@@ -793,68 +819,89 @@ export function Cambios5MfPage() {
                                         "20px 0"
                                 }}
                             />
-                            <h3>
-                                Materiales agregados
-                            </h3>
                             <div
                                 style={{
-                                    color:
-                                        "#64748b"
-                                }}
-                            >
-                                {
-                                    cargandoDetalleCambio
-                                        ? "Cargando..."
-                                        : detalleCambio?.materialesAgregados?.length
-                                            ? detalleCambio.materialesAgregados.map(
-                                                (material: any) => (
-                                                    <div
-                                                        key={material.numeroParte}
-                                                    >
-                                                        {material.numeroParte}
-                                                        {" - "}
-                                                        {material.descripcion}
-                                                    </div>
-                                                )
-                                            )
-                                            : "Sin materiales agregados"
-                                }
-                            </div>
-                            <h3
-                                style={{
+                                    display: "grid",
+                                    gridTemplateColumns: "1fr 1fr",
+                                    gap: "32px",
                                     marginTop: "20px"
                                 }}
                             >
-                                Materiales obsoletos
-                            </h3>
-                            <div
-                                style={{
-                                    color: "#64748b"
-                                }}
-                            >
-                                {
-                                    cargandoDetalleCambio
-                                        ? "Cargando..."
-                                        : detalleCambio?.materialesObsoletos?.length
-                                            ? detalleCambio.materialesObsoletos.map(
-                                                (material: any) => (
-                                                    <div
-                                                        key={material.numeroParte}
-                                                    >
-                                                        {material.numeroParte}
-                                                        {" - "}
-                                                        {material.descripcion}
-                                                    </div>
-                                                )
-                                            )
-                                            : "Sin materiales obsoletos"
-                                }
+                                <div>
+                                    <h3>
+                                        Materiales agregados
+                                    </h3>
+
+                                    <div
+                                        style={{
+                                            color: "#64748b",
+                                            maxHeight: "250px",
+                                            overflowY: "auto"
+                                        }}
+                                    >
+                                        {
+                                            cargandoDetalleCambio
+                                                ? "Cargando..."
+                                                : detalleCambio?.materialesAgregados?.length
+                                                    ? detalleCambio.materialesAgregados.map(
+                                                        (material: any) => (
+                                                            <div
+                                                                key={material.numeroParte}
+                                                            >
+                                                                {material.numeroParte}
+                                                                {" - "}
+                                                                {material.descripcion}
+                                                            </div>
+                                                        )
+                                                    )
+                                                    : "Sin materiales agregados"
+                                        }
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <h3>
+                                        Materiales obsoletos
+                                    </h3>
+
+                                    <div
+                                        style={{
+                                            color: "#64748b",
+                                            maxHeight: "250px",
+                                            overflowY: "auto"
+                                        }}
+                                    >
+                                        {
+                                            cargandoDetalleCambio
+                                                ? "Cargando..."
+                                                : detalleCambio?.materialesObsoletos?.length
+                                                    ? detalleCambio.materialesObsoletos.map(
+                                                        (material: any) => (
+                                                            <div
+                                                                key={material.numeroParte}
+                                                            >
+                                                                {material.numeroParte}
+                                                                {" - "}
+                                                                {material.descripcion}
+                                                            </div>
+                                                        )
+                                                    )
+                                                    : "Sin materiales obsoletos"
+                                        }
+                                    </div>
+                                </div>
                             </div>
+
+                            <hr
+                                style={{
+                                    margin: "20px 0"
+                                }}
+                            />
                             <div
                                 style={{
                                     marginTop: "24px",
-                                    textAlign:
-                                        "right"
+                                    display: "flex",
+                                    justifyContent: "flex-end"
                                 }}
                             >
                                 <button
@@ -870,6 +917,7 @@ export function Cambios5MfPage() {
                             </div>
                         </div>
                     </div>
+
                 )
             }
             {
@@ -894,9 +942,11 @@ export function Cambios5MfPage() {
                     />
                 )
             }
-        </AppLayout>
+        </AppLayout >
     );
 }
+
+
 
 const errorStyle = {
     marginTop: "18px",

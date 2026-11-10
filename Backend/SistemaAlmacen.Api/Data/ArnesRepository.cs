@@ -38,6 +38,7 @@ public sealed class ArnesRepository
                 a.nivel_diseno,
                 a.fecha_vigencia,
                 a.activo,
+                a.mostrar_mrp,
                 a.estado
             FROM arneses AS a
             INNER JOIN familias AS f
@@ -82,6 +83,8 @@ public sealed class ArnesRepository
                         reader.GetDateTime("fecha_vigencia")
                     ),
                 Activo = reader.GetBoolean("activo"),
+
+                MostrarMrp = reader.GetBoolean("mostrar_mrp"),
 
                 Estado = reader.GetString("estado")
             });
@@ -237,9 +240,10 @@ public sealed class ArnesRepository
     }
     // Busca un arnés existente o lo crea durante la importación.
     public async Task<Arnes?> ObtenerOCrearAsync(
-        int idFamilia,
-        string numeroParteArnes,
-        string nivelDiseno)
+    int idFamilia,
+    string numeroParteArnes,
+    string nivelDiseno,
+    DateOnly? fechaVigencia)
     {
         var numeroParteLimpio =
             numeroParteArnes
@@ -313,7 +317,7 @@ public sealed class ArnesRepository
             numeroParteLimpio,
             "Creado automáticamente desde importación 5MF",
             nivelDisenoLimpio,
-            null
+            fechaVigencia
         );
     }
 
@@ -682,4 +686,184 @@ public sealed class ArnesRepository
             ? encontrados[0]
             : null;
     }
+
+    public async Task<List<Arnes>>
+ObtenerVersionesPorNumeroParteAsync(
+    string numeroParte)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+    SELECT
+        a.id_arnes,
+        a.numero_parte_arnes,
+        a.nivel_diseno,
+        a.estado,
+        a.activo,
+        f.nombre AS nombre_familia,
+        p.nombre AS nombre_proyecto
+    FROM arneses a
+    INNER JOIN familias f
+        ON f.id_familia = a.id_familia
+    INNER JOIN proyectos p
+        ON p.id_proyecto = f.id_proyecto
+    WHERE a.numero_parte_arnes =
+          @numeroParte
+    ORDER BY a.nivel_diseno;
+    """;
+
+        command.Parameters.AddWithValue(
+            "@numeroParte",
+            numeroParte
+        );
+
+        var resultado =
+            new List<Arnes>();
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            resultado.Add(
+                new Arnes
+                {
+                    IdArnes =
+                        reader.GetInt32(
+                            "id_arnes"
+                        ),
+
+                    NumeroParteArnes =
+                        reader.GetString(
+                            "numero_parte_arnes"
+                        ),
+
+                    NivelDiseno =
+                        reader.GetString(
+                            "nivel_diseno"
+                        ),
+
+                    NombreFamilia =
+                        reader.GetString(
+                            "nombre_familia"
+                        ),
+
+                    NombreProyecto =
+                        reader.GetString(
+                            "nombre_proyecto"
+                        ),
+
+                    Estado =
+                        reader.GetString(
+                            "estado"
+                        ),
+
+                    Activo =
+                        reader.GetBoolean(
+                            "activo"
+                        )
+                }
+            );
+        }
+
+        return resultado;
+    }
+
+
+
+    public async Task<List<VersionArnesDto>>
+ObtenerVersionesAsync(
+    string numeroParte)
+    {
+        var versiones =
+            new List<VersionArnesDto>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+    SELECT
+    a.id_arnes,
+    a.nivel_diseno,
+    a.estado,
+    f.nombre AS nombre_familia,
+    p.nombre AS nombre_proyecto,
+    EXISTS(
+        SELECT 1
+        FROM plan_semanal_arnes psa
+        WHERE psa.id_arnes =
+            a.id_arnes
+        AND psa.activo = 1
+        AND psa.fecha_inicio >= CURDATE()
+    ) AS vigente
+    FROM arneses a
+    INNER JOIN familias f
+        ON f.id_familia = a.id_familia
+    INNER JOIN proyectos p
+        ON p.id_proyecto = f.id_proyecto
+    WHERE a.numero_parte_arnes =
+          @numeroParte
+    ORDER BY a.nivel_diseno;
+    """;
+
+        command.Parameters.AddWithValue(
+            "@numeroParte",
+            numeroParte
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            versiones.Add(
+                new VersionArnesDto
+                {
+                    IdArnes =
+                        reader.GetInt32(
+                            "id_arnes"
+                        ),
+
+                    NivelDiseno =
+                        reader.GetString(
+                            "nivel_diseno"
+                        ),
+
+                    Estado =
+                        reader.GetString(
+                            "estado"
+                        ),
+
+                    NombreFamilia =
+                        reader.GetString(
+                            "nombre_familia"
+                        ),
+
+                    NombreProyecto =
+                        reader.GetString(
+                            "nombre_proyecto"
+                        ),
+
+                    Vigente =
+                        reader.GetBoolean(
+                            "vigente"
+                        )
+                }
+            );
+        }
+
+        return versiones;
+    }
+
 }

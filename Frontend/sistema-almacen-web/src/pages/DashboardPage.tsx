@@ -288,6 +288,16 @@ export function DashboardPage() {
           alertasData
         );
 
+        console.log(
+          "ALERTAS RECIBIDAS",
+          alertasData
+        );
+
+        console.log(
+          "TOTAL ALERTAS",
+          alertasData.length
+        );
+
 
       } catch (error) {
         console.error(

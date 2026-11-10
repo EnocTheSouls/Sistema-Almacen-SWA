@@ -2,6 +2,7 @@ using System.Security.Claims;
 using SistemaAlmacen.Api.Data;
 using SistemaAlmacen.Api.Models;
 using SistemaAlmacen.Api.Services;
+using SistemaAlmacen.Api.Dtos;
 
 namespace SistemaAlmacen.Api.Endpoints;
 
@@ -251,6 +252,24 @@ public static class FiveMfImportEndpoints
                     : Results.Ok(detalle);
             }
         );
+
+
+        grupo.MapPost(
+    "/visibilidad-plan",
+    async (
+        ConfigurarVisibilidadDto request,
+        CambioDisenoService cambioService
+    ) =>
+    {
+        await cambioService
+            .ActualizarVisibilidadPlanAsync(
+                request.NumeroParte,
+                request.Visible
+            );
+
+        return Results.Ok();
+    }
+);
 
 
 

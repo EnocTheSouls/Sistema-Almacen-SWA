@@ -4,7 +4,7 @@ interface MaterialesHeaderProps {
   onImportarFiveMf: () => void;
   onImportarBom: () => void;
   onGenerarBomList: () => void;
-  onNuevoMaterial: () => void;
+  onAdministracionDisenos: () => void;
 }
 
 // Encabezado y acciones del catálogo de materiales.
@@ -14,7 +14,7 @@ export function MaterialesHeader({
   onImportarFiveMf,
   onImportarBom,
   onGenerarBomList,
-  onNuevoMaterial,
+  onAdministracionDisenos,
 }: MaterialesHeaderProps) {
   const mostrarAcciones =
     puedeAdministrar ||
@@ -61,11 +61,15 @@ export function MaterialesHeader({
             {puedeAdministrar && (
               <button
                 type="button"
-                onClick={onNuevoMaterial}
-                style={primaryButtonStyle}
+                onClick={
+                  onAdministracionDisenos
+                }
+                style={importButtonStyle}
               >
-                + Nuevo material
+                Administración Diseños
               </button>
+
+
             )}
           </div>
         )}
@@ -118,23 +122,6 @@ const importButtonStyle = {
   borderRadius: "9px",
   background: "#ffffff",
   color: "#1c4e9c",
-
-  fontSize: "14px",
-  fontWeight: "700",
-
-  cursor: "pointer",
-  whiteSpace: "nowrap" as const,
-};
-
-const primaryButtonStyle = {
-  minHeight: "43px",
-  padding: "10px 18px",
-
-  border: "none",
-  borderRadius: "9px",
-
-  background: "#1c4e9c",
-  color: "#ffffff",
 
   fontSize: "14px",
   fontWeight: "700",
