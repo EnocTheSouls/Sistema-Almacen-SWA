@@ -75,6 +75,7 @@ public sealed class PlanDiarioRepository
                 ON p.id_proyecto = f.id_proyecto
             WHERE psa.semana_iso = @semanaIso
             AND a.estado = 'ACTIVO'
+            AND a.mostrar_plan_diario = 1
             AND UPPER(TRIM(p.nombre)) =
                 UPPER(TRIM(@proyecto))
             AND (
@@ -514,6 +515,7 @@ public sealed class PlanDiarioRepository
 
                 AND a.id_arnes = @idArnes
                 AND a.estado = 'ACTIVO'
+                AND a.mostrar_plan_diario = 1
                 -- AND pss.id_plan_semanal IS NULL
 
                 AND UPPER(
@@ -1070,6 +1072,7 @@ public sealed class PlanDiarioRepository
                 @idBomDetalle
 
             AND a.estado = 'ACTIVO'
+            AND a.mostrar_plan_diario = 1
 
             AND UPPER(
                 TRIM(p.nombre)
@@ -1740,6 +1743,7 @@ public sealed class PlanDiarioRepository
                         ) = @proyecto
 
                     AND a.estado = 'ACTIVO'
+                    AND a.mostrar_plan_diario = 1
 
                     AND (
                         UPPER(
@@ -2067,6 +2071,7 @@ public sealed class PlanDiarioRepository
                       @idBomDetalle
 
                   AND a.estado = 'ACTIVO'
+                  AND a.mostrar_plan_diario = 1
 
                   AND UPPER(
                       TRIM(p.nombre)
@@ -4139,6 +4144,7 @@ public sealed class PlanDiarioRepository
                       ) = @proyecto
 
                     AND a.estado = 'ACTIVO'
+                    AND a.mostrar_plan_diario = 1
 
                   AND (
                       UPPER(
@@ -4355,6 +4361,7 @@ public sealed class PlanDiarioRepository
                       @idBomDetalle
 
                   AND a.estado = 'ACTIVO'
+                  AND a.mostrar_plan_diario = 1
 
 
                   AND UPPER(
@@ -4888,6 +4895,7 @@ public sealed class PlanDiarioRepository
                         @idBomDetalle
 
                     AND a.estado = 'ACTIVO'
+                    AND a.mostrar_plan_diario = 1
 
                     AND UPPER(
                         TRIM(p.nombre)
@@ -5316,6 +5324,7 @@ public sealed class PlanDiarioRepository
                       @idBomDetalle
 
                   AND a.estado = 'ACTIVO'
+                  AND a.mostrar_plan_diario = 1
 
                   AND UPPER(
                       TRIM(p.nombre)
@@ -5769,6 +5778,7 @@ public sealed class PlanDiarioRepository
             WHERE psa.semana_iso = @semanaIso
 
             AND a.estado = 'ACTIVO'
+            AND a.mostrar_plan_diario = 1
 
             AND UPPER(TRIM(p.nombre)) =
                 UPPER(TRIM(@proyecto))

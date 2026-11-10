@@ -32,7 +32,7 @@ export const navigationItems:
     },
 
     {
-      etiqueta: "Cambios 5MF",
+      etiqueta: "Cambios de Diseño",
       ruta: "/cambios-5mf",
       rolesPermitidos:
         ROLES_MATERIALES,

@@ -335,5 +335,7 @@ VALUES
 ('Completada', 'Todos los materiales fueron surtidos', 'Verde', TRUE),
 ('Cancelada', 'Solicitud cancelada', 'Gris', TRUE);
 
-DELETE FROM inventario_linea_movimientos;
-SELECT ROW_COUNT() AS eliminados;
+UPDATE arneses
+SET mostrar_plan_diario = 1
+WHERE numero_parte_arnes = 'PT01098506-E'
+AND nivel_diseno = 'Q10202';

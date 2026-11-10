@@ -382,7 +382,7 @@ export function Cambios5MfPage() {
                                 fontWeight: 700,
                             }}
                         >
-                            Cambios Detectados 5MF
+                            
                         </h2>
 
                         <p

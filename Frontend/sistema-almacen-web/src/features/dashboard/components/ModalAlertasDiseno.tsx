@@ -76,7 +76,7 @@ export function ModalAlertasDiseno({
                             id="tituloCambiosDiseno"
                             style={designModalTitleStyle}
                         >
-                            Cambios de Diseño
+                            Ca
                         </h2>
 
                         <p

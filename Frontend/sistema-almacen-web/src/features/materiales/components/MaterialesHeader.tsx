@@ -24,7 +24,8 @@ export function MaterialesHeader({
     <div style={headerStyle}>
       <div>
         <h1 style={titleStyle}>
-          5MF
+          Cambios de Diseño 5MF
+
         </h1>
 
         {mostrarAcciones && (

@@ -319,6 +319,7 @@ public sealed class BomListExportService
             WHERE ps.activo = TRUE
                 AND a.activo = TRUE
                 AND a.estado = 'ACTIVO'
+                AND a.mostrar_plan_diario = 1
                 AND f.activo = TRUE
                 AND p.activo = TRUE
 
