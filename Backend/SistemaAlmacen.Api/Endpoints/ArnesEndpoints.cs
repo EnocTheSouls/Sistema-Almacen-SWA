@@ -378,9 +378,60 @@ public static class ArnesEndpoints
 .WithName(
     "ObtenerVersionesArnes"
 );
+        grupo.MapPut(
+      "/{idArnes:int}/mostrar-mrp",
+      async (
+          int idArnes,
+          ArnesRepository repository
+      ) =>
+      {
+          var arnes =
+              await repository
+                  .ObtenerPorIdAsync(
+                      idArnes
+                  );
 
+          if (arnes is null)
+          {
+              return Results.NotFound();
+          }
 
+          if (!arnes.MostrarMrp)
+          {
+              var tienePlan =
+                  await repository
+                      .TienePlanSemanalAsync(
+                          idArnes
+                      );
 
+              if (!tienePlan)
+              {
+                  return Results.BadRequest(
+                      new
+                      {
+                          mensaje =
+                              "No se puede habilitar este diseño porque no tiene producción programada en el Plan Semanal."
+                      }
+                  );
+              }
+          }
 
+          var actualizado =
+              await repository
+                  .CambiarMostrarMrpAsync(
+                      idArnes
+                  );
+
+          if (!actualizado)
+          {
+              return Results.NotFound();
+          }
+
+          return Results.Ok();
+      }
+  )
+  .WithName(
+      "CambiarMostrarMrp"
+  );
     }
 }

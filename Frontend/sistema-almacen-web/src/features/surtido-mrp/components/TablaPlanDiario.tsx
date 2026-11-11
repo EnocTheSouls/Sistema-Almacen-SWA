@@ -184,6 +184,7 @@ export function TablaPlanDiario({
         );
     }
 
+
     if (materiales.length === 0) {
         return (
             <p style={mensajeStyle}>
@@ -192,6 +193,15 @@ export function TablaPlanDiario({
             </p>
         );
     }
+
+    console.table(
+        materiales.map((x) => ({
+            arnes: x.numeroArnes,
+            parte: x.numeroParte,
+            pendiente: x.pendiente,
+        }))
+    );
+
     return (
         <section style={seccionStyle}>
             <div style={resumenTablaStyle}>
@@ -317,7 +327,7 @@ export function TablaPlanDiario({
                                         pospuesto
                                     );
 
-                              
+
 
                                 const puedeAutorizar =
                                     puedeAutorizarPosposiciones &&

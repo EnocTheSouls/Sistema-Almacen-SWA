@@ -363,7 +363,7 @@ async (
             )
     );
 }); */
-// Registra las rutas de la aplicación.
+// Registra LISA DE las rutas de la aplicación.
 app.MapRolEndpoints();
 app.MapUsuarioEndpoints();
 app.MapAuthEndpoints();

@@ -5,6 +5,7 @@ interface MaterialesHeaderProps {
   onImportarBom: () => void;
   onGenerarBomList: () => void;
   onAdministracionDisenos: () => void;
+  onNuevoMaterial: () => void;
 }
 
 // Encabezado y acciones del catálogo de materiales.

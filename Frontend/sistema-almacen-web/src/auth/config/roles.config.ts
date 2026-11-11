@@ -28,8 +28,8 @@ export const ROLES_PROYECTOS = [
 export const ROLES_MATERIALES = [
   ROLES.ADMIN,
   ROLES.ADMINISTRADOR,
-  ROLES.MATERIALISTA,
-  ROLES.SURTIDOR,
+  
+
 ];
 
 export const ROLES_SURTIDO_MRP = [

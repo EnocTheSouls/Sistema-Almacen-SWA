@@ -378,36 +378,27 @@ export function Cambios5MfPage() {
 
                             setMostrarBomList(true);
                         }}
-                
+
                         onAdministracionDisenos={() =>
                             navigate(
                                 "/administracion-disenos"
                             )
                         }
+                        onNuevoMaterial={() => { }}
                     />
 
                     <div
                         style={{
-                            marginTop: "24px",
-                            marginBottom: "18px",
+                            marginBottom: "24px",
                         }}
                     >
-                        <h2
-                            style={{
-                                margin: 0,
-                                color: "#102957",
-                                fontSize: "28px",
-                                fontWeight: 700,
-                            }}
-                        >
 
-                        </h2>
 
                         <p
                             style={{
-                                marginTop: "8px",
+                                marginTop: "12px",
                                 color: "#64748b",
-                                fontSize: "14px",
+                                fontSize: "18px",
                             }}
                         >
                             Cambios detectados entre importaciones 5MF.
@@ -429,10 +420,11 @@ export function Cambios5MfPage() {
                     {
                         <div
                             style={{
-                                border: "1px solid #e2e8f0",
-                                borderRadius: "12px",
+                                background: "#ffffff",
+                                borderRadius: "20px",
                                 overflow: "hidden",
-                                marginTop: "12px",
+                                boxShadow: "0 8px 24px rgba(15,23,42,.08)",
+                                marginTop: "20px",
                             }}
                         >
                             <table
@@ -445,6 +437,7 @@ export function Cambios5MfPage() {
                                     <tr
                                         style={{
                                             background: "#f8fafc",
+                                            borderBottom: "2px solid #e2e8f0",
                                         }}
                                     >
                                         <th style={tablaHeader}>Proyecto</th>
@@ -971,15 +964,19 @@ const successStyle = {
 };
 
 const tablaHeader = {
-    padding: "12px",
+    padding: "18px 20px",
     textAlign: "left" as const,
-    color: "#102957",
-    borderBottom: "1px solid #e2e8f0",
+    color: "#0f172a",
+    fontWeight: 700,
+    fontSize: "14px",
+    letterSpacing: ".3px",
 };
 
 const tablaCelda = {
-    padding: "12px",
-    borderBottom: "1px solid #e2e8f0",
+    padding: "18px 20px",
+    borderBottom: "1px solid #edf2f7",
+    color: "#334155",
+    fontSize: "14px",
 };
 
 const botonAzul = {
@@ -992,23 +989,15 @@ const botonAzul = {
     fontWeight: 700,
 };
 const pageContainerStyle = {
-    width: "100%",
-    maxWidth: "1400px",
-    minWidth: 0,
+    maxWidth: "1500px",
     margin: "0 auto",
-    boxSizing: "border-box" as const,
-    overflowX: "hidden" as const,
+    padding: "24px",
 };
 
+
 const cardStyle = {
-    width: "100%",
-    maxWidth: "100%",
-    minWidth: 0,
-    padding: "clamp(12px, 3vw, 30px)",
-    boxSizing: "border-box" as const,
-    overflowX: "hidden" as const,
-    borderRadius: "16px",
     background: "#ffffff",
-    boxShadow:
-        "0 4px 15px rgba(0, 0, 0, 0.08)",
+    borderRadius: "24px",
+    padding: "32px",
+    boxShadow: "0 2px 12px rgba(15, 23, 42, 0.05)",
 };

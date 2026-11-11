@@ -64,7 +64,7 @@ export function MaterialesPage() {
   const [
     ,
     setMateriales,
-  ] = useState<MaterialCatalogo[]>([]); 
+  ] = useState<MaterialCatalogo[]>([]);
 
   const [
     guardando,
@@ -565,9 +565,8 @@ export function MaterialesPage() {
             onImportarFiveMf={() => { }}
             onImportarBom={() => { }}
             onGenerarBomList={() => { }}
-            onNuevoMaterial={
-              abrirNuevoMaterial
-            }
+            onAdministracionDisenos={() => { }}
+            onNuevoMaterial={abrirNuevoMaterial}
           />
           <div
             style={{

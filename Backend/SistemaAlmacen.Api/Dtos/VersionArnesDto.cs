@@ -17,4 +17,6 @@ public sealed class VersionArnesDto
         = string.Empty;
 
     public bool Vigente { get; set; }
+
+    public bool MostrarMrp { get; set; }
 }

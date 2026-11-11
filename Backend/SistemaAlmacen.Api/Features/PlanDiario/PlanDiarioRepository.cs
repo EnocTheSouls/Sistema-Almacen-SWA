@@ -23,6 +23,8 @@ public sealed class PlanDiarioRepository
 
     // Obtiene los materiales del plan diario
     // filtrados por proyecto y familia.
+
+
     public async Task<List<MaterialPlanDiarioDto>>
     ObtenerMaterialesAsync(
         DateTime fechaSurtido,
@@ -30,6 +32,10 @@ public sealed class PlanDiarioRepository
         string familia,
         int? idArnes)
     {
+        Console.WriteLine(
+            "========== INICIO ObtenerMaterialesAsync =========="
+        );
+
         var proyectoConsulta =
             proyecto
                 .Trim()
@@ -56,11 +62,6 @@ public sealed class PlanDiarioRepository
 
         await connection.OpenAsync();
 
-        var semanaIso =
-            System.Globalization.ISOWeek.GetWeekOfYear(
-                fechaSurtido
-            );
-
         await using var validar5MfCommand =
             connection.CreateCommand();
 
@@ -73,8 +74,8 @@ public sealed class PlanDiarioRepository
                 ON f.id_familia = a.id_familia
             INNER JOIN proyectos p
                 ON p.id_proyecto = f.id_proyecto
-            WHERE psa.semana_iso = @semanaIso
-            AND a.estado = 'ACTIVO'
+            
+            WHERE a.estado = 'ACTIVO'
             AND a.mostrar_plan_diario = 1
             AND UPPER(TRIM(p.nombre)) =
                 UPPER(TRIM(@proyecto))
@@ -89,10 +90,6 @@ public sealed class PlanDiarioRepository
             );
             """;
 
-        validar5MfCommand.Parameters.AddWithValue(
-            "@semanaIso",
-            semanaIso
-        );
 
         validar5MfCommand.Parameters.AddWithValue(
         "@proyecto",
@@ -124,10 +121,12 @@ public sealed class PlanDiarioRepository
 
         command.CommandText = """
             SELECT
-                bd.id_detalle
-                    AS id_bom_detalle,
+                bd.id_detalle AS id_bom_detalle,
 
                 a.id_arnes,
+
+                psa.id_plan_semanal,
+
                 psa.sets_planeados,
                 psa.fecha_corrida,
                 CASE
@@ -413,12 +412,33 @@ public sealed class PlanDiarioRepository
                    bd.id_bom
 
             INNER JOIN arneses AS a
-                ON a.id_arnes =
-                b.id_arnes
+                ON a.id_arnes = b.id_arnes
+
+
+            INNER JOIN arneses AS arnes_mrp
+                ON arnes_mrp.id_familia = a.id_familia
+                AND arnes_mrp.mostrar_mrp = 1
+                AND arnes_mrp.estado = 'ACTIVO'
+
+                        
             INNER JOIN plan_semanal_arnes psa
-                ON psa.id_arnes =
-                a.id_arnes
-            
+                ON psa.id_plan_semanal = (
+                    SELECT p2.id_plan_semanal
+                    FROM plan_semanal_arnes p2
+                    WHERE p2.id_arnes = arnes_mrp.id_arnes
+                    ORDER BY
+                        CASE
+                            WHEN @fechaSurtido BETWEEN
+                                p2.fecha_inicio
+                                AND p2.fecha_final
+                            THEN 0
+                            ELSE 1
+                        END,
+                        p2.fecha_inicio DESC
+                    LIMIT 1
+                )
+                        
+
             LEFT JOIN plan_semanal_surtido pss
                 ON pss.id_plan_semanal =
                 psa.id_plan_semanal
@@ -490,9 +510,6 @@ public sealed class PlanDiarioRepository
                   UPPER(
                       TRIM(@proyecto)
                   )
-                  AND psa.semana_iso =
-                    @semanaIso
-
               AND (
                     UPPER(
                         TRIM(f.nombre)
@@ -577,14 +594,17 @@ public sealed class PlanDiarioRepository
             fechaSurtido.Date
         );
 
-        command.Parameters.AddWithValue(
-            "@semanaIso",
-            semanaIso
-        );
 
         command.Parameters.AddWithValue(
             "@idArnes",
             idArnes
+        );
+
+        Console.WriteLine(
+            $"PLAN_DIARIO => " +
+            $"Proyecto={proyectoConsulta} | " +
+            $"Familia={familia} | " +
+            $"IdArnes={idArnes}"
         );
 
         await using var reader =
@@ -594,230 +614,239 @@ public sealed class PlanDiarioRepository
 
         while (await reader.ReadAsync())
         {
-            /*  Console.WriteLine(
-                 $"ARNES={reader["numero_arnes"]} " +
-                 $"FECHA={fechaSurtido:yyyy-MM-dd} " +
-                 $"CORRIDA={(reader["fecha_corrida"])} " +
-                 $"SETS={(reader["sets_calculados"])}"
-             ); */
+            Console.WriteLine(
+                $"ARNES={reader["numero_arnes"]} | " +
+                $"PLAN={reader["id_plan_semanal"]} | " +
+                $"SETS={reader["sets_planeados"]} | " +
+                $"MATERIAL={reader["numero_parte_material"]}"
+            );
+
             contador++;
 
             materiales.Add(
-                new MaterialPlanDiarioDto
-                {
-                    IdBomDetalle =
-                        reader.GetInt64(
-                            "id_bom_detalle"
-                        ),
+                        new MaterialPlanDiarioDto
+                        {
+                            IdBomDetalle =
+                                reader.GetInt64(
+                                    "id_bom_detalle"
+                                ),
 
-                    IdArnes =
-                        reader.GetInt32(
-                            "id_arnes"
-                        ),
+                            IdArnes =
+                                reader.GetInt32(
+                                    "id_arnes"
+                                ),
 
-                    NumeroArnes =
-                        reader.GetString(
-                            "numero_arnes"
-                        ),
+                            NumeroArnes =
+                                reader.GetString(
+                                    "numero_arnes"
+                                ),
 
-                    NivelDiseno =
-                        reader.GetString(
-                            "nivel_diseno"
-                        ),
+                            NivelDiseno =
+                                reader.GetString(
+                                    "nivel_diseno"
+                                ),
 
-                    IdMaterial =
-                        reader.GetInt32(
-                            "id_material"
-                        ),
+                            IdMaterial =
+                                reader.GetInt32(
+                                    "id_material"
+                                ),
 
-                    NumeroParte =
-                        reader.GetString(
-                            "numero_parte_material"
-                        ),
+                            NumeroParte =
+                                reader.GetString(
+                                    "numero_parte_material"
+                                ),
 
-                    Descripcion =
-                        reader.GetString(
-                            "descripcion"
-                        ),
+                            Descripcion =
+                                reader.GetString(
+                                    "descripcion"
+                                ),
 
-                    GenericCode =
-                        reader.GetString(
-                            "generic_code"
-                        ),
+                            GenericCode =
+                                reader.GetString(
+                                    "generic_code"
+                                ),
 
-                    PlanDiario =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "plan_diario"
-                            )
-                        )
-                            ? 0m
-                            : Convert.ToDecimal(
-                                reader["plan_diario"]
-                            ),
+                            PlanDiario =
+                                reader.IsDBNull(
+                                    reader.GetOrdinal(
+                                        "plan_diario"
+                                    )
+                                )
+                                    ? 0m
+                                    : Convert.ToDecimal(
+                                        reader["plan_diario"]
+                                    ),
 
-                    ProgramadoHoy =
-                        !reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "plan_diario"
-                            )
-                        )
-                        &&
-                        Convert.ToDecimal(
-                            reader["plan_diario"]
-                        ) > 0,
-                    Consumido =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "consumido"
-                            )
-                        )
-                            ? 0m
-                            : Convert.ToDecimal(
-                                reader["consumido"]
-                            ),
+                            ProgramadoHoy =
+                                !reader.IsDBNull(
+                                    reader.GetOrdinal(
+                                        "plan_diario"
+                                    )
+                                )
+                                &&
+                                Convert.ToDecimal(
+                                    reader["plan_diario"]
+                                ) > 0,
+                            Consumido =
+                                reader.IsDBNull(
+                                    reader.GetOrdinal(
+                                        "consumido"
+                                    )
+                                )
+                                    ? 0m
+                                    : Convert.ToDecimal(
+                                        reader["consumido"]
+                                    ),
 
-                    Pendiente =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "pendiente"
-                            )
-                        )
-                            ? 0m
-                            : Convert.ToDecimal(
-                                reader["pendiente"]
-                            ),
+                            Pendiente =
+                                reader.IsDBNull(
+                                    reader.GetOrdinal(
+                                        "pendiente"
+                                    )
+                                )
+                                    ? 0m
+                                    : Convert.ToDecimal(
+                                        reader["pendiente"]
+                                    ),
 
-                    EsTape =
-                        reader.GetBoolean(
-                            "es_tape"
-                        ),
+                            EsTape =
+                                reader.GetBoolean(
+                                    "es_tape"
+                                ),
 
-                    TipoControl =
-                        reader.GetString(
-                            "tipo_control"
-                        ),
+                            TipoControl =
+                                reader.GetString(
+                                    "tipo_control"
+                                ),
 
-                    UnidadPlan =
-                        reader.GetString(
-                            "unidad_plan"
-                        ),
+                            UnidadPlan =
+                                reader.GetString(
+                                    "unidad_plan"
+                                ),
 
-                    UnidadSurtido =
-                        reader.GetString(
-                            "unidad_surtido"
-                        ),
+                            UnidadSurtido =
+                                reader.GetString(
+                                    "unidad_surtido"
+                                ),
 
-                    EnLinea =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "en_linea"
-                            )
-                        )
-                            ? 0m
-                            : Convert.ToDecimal(
-                                reader["en_linea"]
-                            ),
+                            EnLinea =
+                                reader.IsDBNull(
+                                    reader.GetOrdinal(
+                                        "en_linea"
+                                    )
+                                )
+                                    ? 0m
+                                    : Convert.ToDecimal(
+                                        reader["en_linea"]
+                                    ),
 
-                    MaterialEnLinea =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "material_en_linea"
-                            )
-                        )
-                            ? 0m
-                            : Convert.ToDecimal(
-                                reader["material_en_linea"]
-                            ),
+                            MaterialEnLinea =
+                                reader.IsDBNull(
+                                    reader.GetOrdinal(
+                                        "material_en_linea"
+                                    )
+                                )
+                                    ? 0m
+                                    : Convert.ToDecimal(
+                                        reader["material_en_linea"]
+                                    ),
 
-                    SinKitPics =
-                        reader.GetBoolean(
-                            "sin_kit_pics"
-                        ),
+                            SinKitPics =
+                                reader.GetBoolean(
+                                    "sin_kit_pics"
+                                ),
 
-                    YaEscaneado =
-                        reader.GetBoolean(
-                            "ya_escaneado"
-                        ),
+                            YaEscaneado =
+                                reader.GetBoolean(
+                                    "ya_escaneado"
+                                ),
 
-                    CantidadEscaneada =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "cantidad_escaneada"
-                            )
-                        )
-                            ? 0m
-                            : Convert.ToDecimal(
-                                reader["cantidad_escaneada"]
-                            ),
+                            CantidadEscaneada =
+                                reader.IsDBNull(
+                                    reader.GetOrdinal(
+                                        "cantidad_escaneada"
+                                    )
+                                )
+                                    ? 0m
+                                    : Convert.ToDecimal(
+                                        reader["cantidad_escaneada"]
+                                    ),
 
-                    Pospuesto =
-                        reader.GetBoolean(
-                            "pospuesto"
-                        ),
+                            Pospuesto =
+                                reader.GetBoolean(
+                                    "pospuesto"
+                                ),
 
-                    PosposicionPendiente =
-                        reader.GetBoolean(
-                            "posposicion_pendiente"
-                        ),
+                            PosposicionPendiente =
+                                reader.GetBoolean(
+                                    "posposicion_pendiente"
+                                ),
 
-                    IdPosposicion =
-                        reader.IsDBNull(
-                        reader.GetOrdinal(
-                            "id_posposicion"
-                        )
-                    )
-                        ? null
-                        : reader.GetInt64(
-                            "id_posposicion"
-                        ),
-
-                    EstadoPosposicion =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "estado_posposicion"
-                            )
-                        )
-                            ? null
-                            : reader.GetString(
-                                "estado_posposicion"
-                            ),
-
-                    CausaPosposicion =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "causa_posposicion"
-                            )
-                        )
-                            ? null
-                            : reader.GetString(
-                                "causa_posposicion"
-                            ),
-
-                    PrioridadPosposicion =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "prioridad_posposicion"
-                            )
-                        )
-                            ? null
-                            : reader.GetString(
-                                "prioridad_posposicion"
-                            ),
-
-                    FechaAutorizacion =
-                            reader.IsDBNull(
+                            IdPosposicion =
+                                reader.IsDBNull(
                                 reader.GetOrdinal(
-                                    "fecha_autorizacion"
+                                    "id_posposicion"
                                 )
                             )
                                 ? null
-                                : reader.GetDateTime(
-                                    "fecha_autorizacion"
+                                : reader.GetInt64(
+                                    "id_posposicion"
                                 ),
-                }
-                                    );
+
+                            EstadoPosposicion =
+                                reader.IsDBNull(
+                                    reader.GetOrdinal(
+                                        "estado_posposicion"
+                                    )
+                                )
+                                    ? null
+                                    : reader.GetString(
+                                        "estado_posposicion"
+                                    ),
+
+                            CausaPosposicion =
+                                reader.IsDBNull(
+                                    reader.GetOrdinal(
+                                        "causa_posposicion"
+                                    )
+                                )
+                                    ? null
+                                    : reader.GetString(
+                                        "causa_posposicion"
+                                    ),
+
+                            PrioridadPosposicion =
+                                reader.IsDBNull(
+                                    reader.GetOrdinal(
+                                        "prioridad_posposicion"
+                                    )
+                                )
+                                    ? null
+                                    : reader.GetString(
+                                        "prioridad_posposicion"
+                                    ),
+
+                            FechaAutorizacion =
+                                    reader.IsDBNull(
+                                        reader.GetOrdinal(
+                                            "fecha_autorizacion"
+                                        )
+                                    )
+                                        ? null
+                                        : reader.GetDateTime(
+                                            "fecha_autorizacion"
+                                        ),
+                        }
+                                            );
         }
+
+        Console.WriteLine(
+            $"TOTAL LEIDOS = {contador}"
+        );
+
+        Console.WriteLine(
+            "========== FIN ObtenerMaterialesAsync =========="
+        );
 
         return materiales;
     }
@@ -2129,6 +2158,12 @@ public sealed class PlanDiarioRepository
                     "@familia",
                     familiaLimpia
                 );
+
+                planCommand.Parameters.AddWithValue(
+                    "@fechaSurtido",
+                    request.FechaSurtido.Date
+                );
+
 
                 await using var reader =
                     await planCommand
@@ -5717,7 +5752,7 @@ public sealed class PlanDiarioRepository
     string familia)
     {
         var proyectoConsulta =
-    proyecto
+        proyecto
         .Trim()
         .ToUpperInvariant();
 
@@ -5737,70 +5772,35 @@ public sealed class PlanDiarioRepository
 
         await connection.OpenAsync();
 
-        var semanaIso =
-            System.Globalization.ISOWeek
-                .GetWeekOfYear(
-                    fechaSurtido
-                );
-
         await using var command =
             connection.CreateCommand();
 
         command.CommandText = """
            SELECT DISTINCT
-
-                psa.id_plan_semanal,
-
-                a.id_arnes,
-
-                a.numero_parte_arnes,
-
-                COALESCE(
-                    a.nivel_diseno,
-                    ''
-                ) AS nivel_diseno,
-
-                psa.sets_planeados,
-
-                psa.fecha_corrida
-
-            FROM plan_semanal_arnes psa
-
-            INNER JOIN arneses a
-                ON a.id_arnes = psa.id_arnes
-
-            INNER JOIN familias f
-                ON f.id_familia = a.id_familia
-
-            INNER JOIN proyectos p
-                ON p.id_proyecto = f.id_proyecto
-
-            WHERE psa.semana_iso = @semanaIso
-
-            AND a.estado = 'ACTIVO'
-            AND a.mostrar_plan_diario = 1
-
-            AND UPPER(TRIM(p.nombre)) =
-                UPPER(TRIM(@proyecto))
-
-            AND (
-                UPPER(TRIM(f.nombre)) =
-                    UPPER(TRIM(@familia))
-                OR
-                UPPER(TRIM(f.nombre)) LIKE CONCAT(
-                    UPPER(TRIM(@familia)),
-                    ' %'
-                )
+            a.id_arnes,
+            a.numero_parte_arnes,
+            COALESCE(a.nivel_diseno,'') AS nivel_diseno
+        FROM arneses a
+        INNER JOIN familias f
+            ON f.id_familia = a.id_familia
+        INNER JOIN proyectos p
+            ON p.id_proyecto = f.id_proyecto
+        WHERE a.estado = 'ACTIVO'
+        AND a.mostrar_mrp = 1
+        AND UPPER(TRIM(p.nombre)) =
+            UPPER(TRIM(@proyecto))
+        AND (
+            UPPER(TRIM(f.nombre)) =
+                UPPER(TRIM(@familia))
+            OR UPPER(TRIM(f.nombre)) LIKE CONCAT(
+                UPPER(TRIM(@familia)),
+                ' %'
             )
-
-            ORDER BY
-                a.numero_parte_arnes;
+        )
+        ORDER BY
+            numero_parte_arnes,
+            nivel_diseno;
         """;
-
-        command.Parameters.AddWithValue(
-            "@semanaIso",
-            semanaIso
-        );
 
         command.Parameters.AddWithValue(
             "@proyecto",
@@ -5822,10 +5822,7 @@ public sealed class PlanDiarioRepository
             resultado.Add(
                 new ArnesPlanDiarioDto
                 {
-                    IdPlanSemanal =
-                        reader.GetInt64(
-                            "id_plan_semanal"
-                        ),
+                    IdPlanSemanal = 0,
 
                     IdArnes =
                         reader.GetInt32(
@@ -5842,27 +5839,12 @@ public sealed class PlanDiarioRepository
                             "nivel_diseno"
                         ),
 
-                    Sets =
-                        reader.GetDecimal(
-                            "sets_planeados"
-                        ),
+                    Sets = 0,
 
-                    FechaCorrida =
-                        reader.IsDBNull(
-                            reader.GetOrdinal(
-                                "fecha_corrida"
-                            )
-                        )
-                            ? null
-                            : reader.GetDateTime(
-                                "fecha_corrida"
-                            ),
+                    FechaCorrida = null
                 }
-                                );
+            );
         }
-
-
-
 
         return resultado;
     }
@@ -5900,6 +5882,38 @@ public sealed class PlanDiarioRepository
         );
 
         await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task<bool>
+    TienePlanSemanalAsync(
+        int idArnes
+    )
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        SELECT COUNT(*)
+        FROM plan_semanal_arnes
+        WHERE id_arnes = @idArnes;
+        """;
+
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            idArnes
+        );
+
+        var total =
+            Convert.ToInt32(
+                await command.ExecuteScalarAsync()
+            );
+
+        return total > 0;
     }
 
 }

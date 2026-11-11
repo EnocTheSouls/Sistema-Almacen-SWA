@@ -116,6 +116,7 @@ public sealed class ArnesRepository
                 a.nivel_diseno,
                 a.fecha_vigencia,
                 a.activo,
+                a.mostrar_mrp,
                 a.estado
             FROM arneses AS a
             INNER JOIN familias AS f
@@ -143,21 +144,24 @@ public sealed class ArnesRepository
         return new Arnes
         {
             IdArnes = reader.GetInt32("id_arnes"),
+
             IdFamilia = reader.GetInt32("id_familia"),
-            NombreFamilia =
-                reader.GetString("nombre_familia"),
+
+            NombreFamilia = reader.GetString("nombre_familia"),
+
             IdProyecto = reader.GetInt32("id_proyecto"),
-            NombreProyecto =
-                reader.GetString("nombre_proyecto"),
-            NumeroParteArnes =
-                reader.GetString("numero_parte_arnes"),
+
+            NombreProyecto = reader.GetString("nombre_proyecto"),
+
+            NumeroParteArnes = reader.GetString("numero_parte_arnes"),
             Descripcion = reader.IsDBNull(
                 reader.GetOrdinal("descripcion")
             )
                 ? null
                 : reader.GetString("descripcion"),
-            NivelDiseno =
-                reader.GetString("nivel_diseno"),
+
+            NivelDiseno = reader.GetString("nivel_diseno"),
+
             FechaVigencia = reader.IsDBNull(
                 reader.GetOrdinal("fecha_vigencia")
             )
@@ -165,7 +169,10 @@ public sealed class ArnesRepository
                 : DateOnly.FromDateTime(
                     reader.GetDateTime("fecha_vigencia")
                 ),
+
             Activo = reader.GetBoolean("activo"),
+
+            MostrarMrp = reader.GetBoolean("mostrar_mrp"),
 
             Estado = reader.GetString("estado")
 
@@ -797,6 +804,7 @@ ObtenerVersionesAsync(
     a.id_arnes,
     a.nivel_diseno,
     a.estado,
+    a.mostrar_mrp,
     f.nombre AS nombre_familia,
     p.nombre AS nombre_proyecto,
     EXISTS(
@@ -845,6 +853,11 @@ ObtenerVersionesAsync(
                             "estado"
                         ),
 
+                    MostrarMrp =
+                        reader.GetBoolean(
+                            "mostrar_mrp"
+                        ),
+
                     NombreFamilia =
                         reader.GetString(
                             "nombre_familia"
@@ -865,5 +878,74 @@ ObtenerVersionesAsync(
 
         return versiones;
     }
+
+    public async Task<bool>
+    CambiarMostrarMrpAsync(
+        int idArnes)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+    UPDATE arneses
+    SET mostrar_mrp =
+        CASE
+            WHEN mostrar_mrp = 1
+                THEN 0
+            ELSE 1
+        END
+    WHERE id_arnes = @idArnes;
+    """;
+
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            idArnes
+        );
+
+        var filas =
+            await command.ExecuteNonQueryAsync();
+
+        return filas > 0;
+    }
+
+
+    public async Task<bool>
+    TienePlanSemanalAsync(
+        int idArnes
+    )
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT COUNT(*)
+            FROM plan_semanal_arnes
+            WHERE id_arnes = @idArnes
+            AND activo = 1;
+            """;
+
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            idArnes
+        );
+
+        var total =
+            Convert.ToInt32(
+                await command.ExecuteScalarAsync()
+            );
+
+        return total > 0;
+    }
+
 
 }
