@@ -1176,6 +1176,17 @@ export function SurtidoMrpPage() {
                         true
                     );
 
+
+                    console.log(
+                        "FAMILIA ANTES API:",
+                        familia
+                    );
+
+                    console.log(
+                        "PROYECTO ANTES API:",
+                        proyecto
+                    );
+
                     const datos =
                         await obtenerArnesesPlan(
                             fecha,

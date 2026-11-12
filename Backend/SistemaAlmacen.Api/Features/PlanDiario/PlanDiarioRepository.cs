@@ -32,9 +32,7 @@ public sealed class PlanDiarioRepository
         string familia,
         int? idArnes)
     {
-        Console.WriteLine(
-            "========== INICIO ObtenerMaterialesAsync =========="
-        );
+
 
         var proyectoConsulta =
             proyecto
@@ -122,11 +120,9 @@ public sealed class PlanDiarioRepository
         command.CommandText = """
             SELECT
                 bd.id_detalle AS id_bom_detalle,
-
+                b.id_bom,
                 a.id_arnes,
-
                 psa.id_plan_semanal,
-
                 psa.sets_planeados,
                 psa.fecha_corrida,
                 CASE
@@ -408,36 +404,24 @@ public sealed class PlanDiarioRepository
                 AND mc.activo = TRUE
 
             INNER JOIN bom AS b
-                ON b.id_bom =
-                   bd.id_bom
+                    ON b.id_bom =
+                    bd.id_bom
+                 
 
             INNER JOIN arneses AS a
                 ON a.id_arnes = b.id_arnes
-
-
-            INNER JOIN arneses AS arnes_mrp
-                ON arnes_mrp.id_familia = a.id_familia
-                AND arnes_mrp.mostrar_mrp = 1
-                AND arnes_mrp.estado = 'ACTIVO'
-
-                        
             INNER JOIN plan_semanal_arnes psa
                 ON psa.id_plan_semanal = (
                     SELECT p2.id_plan_semanal
                     FROM plan_semanal_arnes p2
-                    WHERE p2.id_arnes = arnes_mrp.id_arnes
+                    WHERE p2.id_arnes = a.id_arnes
+                    AND @fechaSurtido BETWEEN
+                        p2.fecha_inicio
+                        AND p2.fecha_final
                     ORDER BY
-                        CASE
-                            WHEN @fechaSurtido BETWEEN
-                                p2.fecha_inicio
-                                AND p2.fecha_final
-                            THEN 0
-                            ELSE 1
-                        END,
-                        p2.fecha_inicio DESC
+                        p2.id_plan_semanal DESC
                     LIMIT 1
                 )
-                        
 
             LEFT JOIN plan_semanal_surtido pss
                 ON pss.id_plan_semanal =
@@ -531,6 +515,15 @@ public sealed class PlanDiarioRepository
                 -- AND bd.plan_diario > 0
 
                 AND a.id_arnes = @idArnes
+                AND b.id_bom = (
+                    SELECT b2.id_bom
+                    FROM bom b2
+                    WHERE b2.id_arnes = a.id_arnes
+                    ORDER BY
+                        b2.vigente DESC,
+                        b2.id_bom DESC
+                    LIMIT 1
+                )
                 AND a.estado = 'ACTIVO'
                 AND a.mostrar_plan_diario = 1
                 -- AND pss.id_plan_semanal IS NULL
@@ -540,6 +533,12 @@ public sealed class PlanDiarioRepository
                         m.numero_parte_material
                     )
                 ) <> '44237868'
+                AND UPPER(
+                    COALESCE(
+                        m.generic_code,
+                        ''
+                    )
+                ) IN ('C','P')
 
                 AND ROUND(
                     (
@@ -600,26 +599,17 @@ public sealed class PlanDiarioRepository
             idArnes
         );
 
-        Console.WriteLine(
-            $"PLAN_DIARIO => " +
-            $"Proyecto={proyectoConsulta} | " +
-            $"Familia={familia} | " +
-            $"IdArnes={idArnes}"
-        );
 
         await using var reader =
             await command.ExecuteReaderAsync();
 
         var contador = 0;
 
+
         while (await reader.ReadAsync())
         {
-            Console.WriteLine(
-                $"ARNES={reader["numero_arnes"]} | " +
-                $"PLAN={reader["id_plan_semanal"]} | " +
-                $"SETS={reader["sets_planeados"]} | " +
-                $"MATERIAL={reader["numero_parte_material"]}"
-            );
+
+
 
             contador++;
 
@@ -839,14 +829,6 @@ public sealed class PlanDiarioRepository
                         }
                                             );
         }
-
-        Console.WriteLine(
-            $"TOTAL LEIDOS = {contador}"
-        );
-
-        Console.WriteLine(
-            "========== FIN ObtenerMaterialesAsync =========="
-        );
 
         return materiales;
     }
@@ -4991,12 +4973,7 @@ public sealed class PlanDiarioRepository
                     familiaConsulta
                 );
 
-                Console.WriteLine(
-                        $"SIN_KIT => " +
-                        $"IdBomDetalle={request.IdBomDetalle}, " +
-                        $"Proyecto=[{proyectoConsulta}], " +
-                        $"Familia=[{familiaConsulta}]"
-                    );
+
 
                 await using var reader =
                     await planCommand
@@ -5004,9 +4981,6 @@ public sealed class PlanDiarioRepository
 
                 if (!await reader.ReadAsync())
                 {
-                    Console.WriteLine(
-                            "NO ENCONTRO MATERIAL EN VALIDACION"
-                        );
 
                     await reader.DisposeAsync();
 
@@ -5751,6 +5725,8 @@ public sealed class PlanDiarioRepository
     string proyecto,
     string familia)
     {
+        
+
         var proyectoConsulta =
         proyecto
         .Trim()
@@ -5776,30 +5752,71 @@ public sealed class PlanDiarioRepository
             connection.CreateCommand();
 
         command.CommandText = """
-           SELECT DISTINCT
+
+        SELECT DISTINCT
+            a.id_arnes,
+            a.numero_parte_arnes,
+            COALESCE(a.nivel_diseno,'') AS nivel_diseno
+        FROM plan_semanal_arnes psa
+
+        INNER JOIN arneses a
+            ON a.id_arnes = psa.id_arnes
+
+        INNER JOIN familias f
+            ON f.id_familia = a.id_familia
+
+        INNER JOIN proyectos p
+            ON p.id_proyecto = f.id_proyecto
+
+        WHERE a.estado = 'ACTIVO'
+
+        AND @fechaSurtido BETWEEN
+            psa.fecha_inicio
+            AND psa.fecha_final
+
+        AND UPPER(TRIM(p.nombre)) =
+        UPPER(TRIM(@proyecto))
+
+        AND UPPER(TRIM(f.nombre)) =
+            UPPER(TRIM(@familia))
+
+        
+
+        UNION
+
+        SELECT DISTINCT
             a.id_arnes,
             a.numero_parte_arnes,
             COALESCE(a.nivel_diseno,'') AS nivel_diseno
         FROM arneses a
+
         INNER JOIN familias f
             ON f.id_familia = a.id_familia
+
         INNER JOIN proyectos p
             ON p.id_proyecto = f.id_proyecto
+
         WHERE a.estado = 'ACTIVO'
-        AND a.mostrar_mrp = 1
+
         AND UPPER(TRIM(p.nombre)) =
             UPPER(TRIM(@proyecto))
-        AND (
-            UPPER(TRIM(f.nombre)) =
-                UPPER(TRIM(@familia))
-            OR UPPER(TRIM(f.nombre)) LIKE CONCAT(
-                UPPER(TRIM(@familia)),
-                ' %'
-            )
+
+        AND UPPER(TRIM(f.nombre)) =
+            UPPER(TRIM(@familia))
+
+        AND NOT EXISTS (
+            SELECT 1
+            FROM plan_semanal_arnes psa2
+            WHERE psa2.id_arnes = a.id_arnes
+            AND @fechaSurtido BETWEEN
+                psa2.fecha_inicio
+                AND psa2.fecha_final
         )
+
         ORDER BY
             numero_parte_arnes,
             nivel_diseno;
+
         """;
 
         command.Parameters.AddWithValue(
@@ -5812,6 +5829,11 @@ public sealed class PlanDiarioRepository
             familia
                 .Trim()
                 .ToUpperInvariant()
+        );
+
+        command.Parameters.AddWithValue(
+            "@fechaSurtido",
+            fechaSurtido.Date
         );
 
         await using var reader =

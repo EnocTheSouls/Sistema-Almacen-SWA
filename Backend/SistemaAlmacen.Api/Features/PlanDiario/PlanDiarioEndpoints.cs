@@ -29,6 +29,7 @@ public static class PlanDiarioEndpoints
                         );
                     }
         );
+
         app.MapGet(
             "/api/plan-diario/arneses",
             async (
@@ -38,6 +39,10 @@ public static class PlanDiarioEndpoints
                 PlanDiarioRepository repository
             ) =>
             {
+                Console.WriteLine(
+                    $"ENDPOINT FAMILIA = [{familia}]"
+                );
+
                 var arneses =
                     await repository
                         .ObtenerArnesesAsync(
@@ -46,9 +51,7 @@ public static class PlanDiarioEndpoints
                             familia
                         );
 
-                return Results.Ok(
-                    arneses
-                );
+                return Results.Ok(arneses);
             }
         );
 
@@ -231,11 +234,6 @@ public static class PlanDiarioEndpoints
         );
     }
 );
-
-
-
-
-
 
     }
 }

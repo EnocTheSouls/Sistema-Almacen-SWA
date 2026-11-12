@@ -325,6 +325,7 @@ VALUES
 ('Consulta', 'Acceso de solo lectura'),
 ('Entregada', 'Material entregado a producción', 'Verde', TRUE);
 
+
 INSERT IGNORE INTO estado_solicitud (nombre, descripcion, color, activo)
 VALUES
 ('Pendiente', 'Solicitud registrada y pendiente de asignación', 'Amarillo', TRUE),
@@ -333,9 +334,9 @@ VALUES
 ('Parcial', 'Solicitud surtida parcialmente', 'Naranja', TRUE),
 ('Faltante', 'Solicitud con material faltante', 'Rojo', TRUE),
 ('Completada', 'Todos los materiales fueron surtidos', 'Verde', TRUE),
+('Entregada', 'Material entregado a producción', 'Verde', TRUE),
 ('Cancelada', 'Solicitud cancelada', 'Gris', TRUE);
 
-UPDATE arneses
-SET mostrar_plan_diario = 1
-WHERE numero_parte_arnes = 'PT01098506-E'
-AND nivel_diseno = 'Q10202';
+
+SELECT *
+FROM estado_solicitud;

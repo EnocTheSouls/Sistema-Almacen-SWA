@@ -244,34 +244,40 @@ public static class SurtidoMrpEndpoints
             connection.CreateCommand();
 
         command.CommandText = """
+
             SELECT DISTINCT
-                TRIM(familia) AS familia
-
-            FROM vista_surtido_mrp_diario
-
-            WHERE DATE(fecha_eta) =
-                @fecha
-
-            AND (
-                @proyecto = ''
-
-                OR CASE
-                    WHEN UPPER(TRIM(proyecto)) IN (
-                        'RIV',
-                        'RIV2',
-                        'RIVIAN'
+                    familia
+                FROM
+                (
+                    SELECT
+                        f.nombre AS familia
+                    FROM vista_surtido_mrp_diario v
+                    INNER JOIN familias f
+                        ON f.id_familia = v.id_familia
+                    WHERE DATE(v.fecha_eta) = @fecha
+                    AND (
+                        @proyecto = ''
+                        OR CASE
+                            WHEN UPPER(TRIM(v.proyecto)) IN (
+                                'RIV',
+                                'RIV2',
+                                'RIVIAN'
+                            )
+                            THEN 'RIVIAN'
+                            ELSE UPPER(TRIM(v.proyecto))
+                        END = UPPER(TRIM(@proyecto))
                     )
-                    THEN 'RIVIAN'
 
-                    ELSE UPPER(TRIM(proyecto))
-                END = UPPER(TRIM(@proyecto))
-            )
+                    UNION
 
-            AND familia IS NOT NULL
-            AND TRIM(familia) <> ''
+                    SELECT
+                        nombre AS familia
+                    FROM familias
+                    WHERE id_familia = 116
+                ) familias
+                ORDER BY familia;
 
-            ORDER BY
-                familia;
+                            
             """;
 
         command.Parameters.Add(
@@ -294,6 +300,10 @@ public static class SurtidoMrpEndpoints
 
         while (await reader.ReadAsync())
         {
+            Console.WriteLine(
+                $"FAMILIA={reader.GetString("familia")}"
+            );
+
             familias.Add(
                 reader.GetString(
                     "familia"
