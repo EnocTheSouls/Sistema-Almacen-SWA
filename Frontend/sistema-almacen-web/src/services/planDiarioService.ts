@@ -7,9 +7,9 @@ export interface ArnesPlanDiario {
     idArnes: number;
     numeroArnes: string;
     nivelDiseno: string;
+    mostrarMrp: boolean;
     sets: number;
 }
-
 
 
 export interface MaterialPlanDiario {

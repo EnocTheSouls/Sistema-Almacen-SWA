@@ -15,6 +15,9 @@ type TablaPlanDiarioProps = {
     materialSeleccionado:
     MaterialPlanDiario | null;
 
+    arnesHabilitadoMrp: boolean;
+
+
     cargando: boolean;
 
     puedeEscanearLibre: boolean;
@@ -58,6 +61,7 @@ const formatearCantidad = (
 
 export function TablaPlanDiario({
     materiales,
+    arnesHabilitadoMrp,
     materialSeleccionado,
     cargando,
     puedeEscanearLibre,
@@ -114,10 +118,6 @@ export function TablaPlanDiario({
         );
 
     useEffect(() => {
-        console.log(
-            "PRIMER MATERIAL ATENDIBLE",
-            primerMaterialAtendible
-        );
     }, [
         primerMaterialAtendible,
     ]);
@@ -188,19 +188,14 @@ export function TablaPlanDiario({
     if (materiales.length === 0) {
         return (
             <p style={mensajeStyle}>
-                No hay materiales para la
-                selección actual.
+                {
+                    arnesHabilitadoMrp
+                        ? "No existe plan para este arnés en la fecha seleccionada."
+                        : "Este arnés no se encuentra habilitado en los cambios de diseño."
+                }
             </p>
         );
     }
-
-    console.table(
-        materiales.map((x) => ({
-            arnes: x.numeroArnes,
-            parte: x.numeroParte,
-            pendiente: x.pendiente,
-        }))
-    );
 
     return (
         <section style={seccionStyle}>
@@ -515,7 +510,7 @@ export function TablaPlanDiario({
                                                         type="button"
                                                         onClick={() => {
                                                             alert("CLICK");
-                                                            console.log("CLICK BOTON");
+                                                            ("CLICK BOTOconsole.logN");
                                                             onAutorizar(material);
                                                         }}
                                                         style={{

@@ -64,9 +64,7 @@ export function AdministracionDisenosPage() {
                 `/arneses/versiones/${numeroParte}`
             );
 
-        console.table(
-            response.data
-        );
+       
 
         setVersiones(
             response.data
@@ -605,8 +603,8 @@ export function AdministracionDisenosPage() {
                                                     >
                                                         {
                                                             a.mostrarMrp
-                                                                ? "Ocultar de MRP"
-                                                                : "Mostrar en MRP"
+                                                                ? "Desactivar"
+                                                                : "Activar"
                                                         }
                                                     </button>
                                                 </div>

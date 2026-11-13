@@ -471,6 +471,14 @@ export function SurtidoMrpPage() {
     >([]);
 
     const [
+        arnesHabilitadoMrp,
+        setArnesHabilitadoMrp,
+    ] = useState(true);
+
+
+
+
+    const [
         materialPlanSeleccionado,
         setMaterialPlanSeleccionado,
     ] = useState<
@@ -826,10 +834,15 @@ export function SurtidoMrpPage() {
                     idArnes
                 );
 
-            console.log(
-                "PLAN RECIBIDO:",
-                datos.length
+            const arnesSeleccionado =
+                arneses.find(
+                    x => String(x.idArnes) === idArnes
+                );
+
+            setArnesHabilitadoMrp(
+                arnesSeleccionado?.mostrarMrp ?? false
             );
+
 
             const materialesCP = datos.filter(
                 material =>
@@ -837,18 +850,6 @@ export function SurtidoMrpPage() {
                     material.genericCode?.trim().toUpperCase() === "P"
             );
 
-            console.log(
-                "MATERIALES C/P:",
-                materialesCP.length
-            );
-
-            console.table(
-                materialesCP.map(material => ({
-                    parte: material.numeroParte,
-                    genericCode: material.genericCode,
-                    pendiente: material.pendiente
-                }))
-            );
 
             setMaterialesPlanDiario(
                 materialesCP
@@ -950,27 +951,7 @@ export function SurtidoMrpPage() {
 
                         return;
                     }
-                    console.log(
-                        "Fecha guardada:",
-                        filtrosGuardados.fecha
-                    );
-
-                    console.log(
-                        "Proyecto guardado:",
-                        filtrosGuardados.proyecto
-                    );
-
-                    console.log(
-                        "Familia guardada:",
-                        filtrosGuardados.familia
-                    );
-
-                    console.log(
-                        "Fechas disponibles:",
-                        fechasOrdenadas
-                    );
-
-
+                 
                     const fechaActual =
                         obtenerFechaActualLocal();
 
@@ -1177,23 +1158,15 @@ export function SurtidoMrpPage() {
                     );
 
 
-                    console.log(
-                        "FAMILIA ANTES API:",
-                        familia
-                    );
-
-                    console.log(
-                        "PROYECTO ANTES API:",
-                        proyecto
-                    );
-
                     const datos =
                         await obtenerArnesesPlan(
                             fecha,
                             proyecto,
-                            familia
-                        );
+                            familia,
 
+
+                        );
+               
                     setArneses(
                         datos
                     );
@@ -1543,11 +1516,7 @@ export function SurtidoMrpPage() {
                 materialesActualizados
             );
 
-            console.log(
-                "SET EJECUTADO"
-            );
-
-
+          
 
             const siguienteMaterial =
                 materialesActualizados.find(
@@ -1758,13 +1727,7 @@ export function SurtidoMrpPage() {
                     [...materialesActualizados]
                 );
 
-                console.log(
-                    "REFRESH TAPE",
-                    materialesActualizados.find(
-                        x => x.idBomDetalle === idTapeSeleccionado
-                    )
-                );
-
+            
                 const materialTapeActualizado =
                     materialesActualizados.find(
                         (material) =>
@@ -1901,11 +1864,6 @@ export function SurtidoMrpPage() {
 
                 if (!resultado.exitoso) {
 
-                    console.log(
-                        "NO EXITOSO",
-                        resultado
-                    );
-
                     setErrorEscaneo(
                         resultado.mensaje ||
                         "No se pudo registrar el consumo."
@@ -1977,7 +1935,6 @@ export function SurtidoMrpPage() {
                         )
                 );
 
-
                 const materialesActualizados =
                     await obtenerPlanDiario(
                         fecha,
@@ -1985,30 +1942,11 @@ export function SurtidoMrpPage() {
                         familia
                     );
 
-                console.log(
-                    "PLAN RECARGADO",
-                    materialesActualizados.length
-                );
 
                 setMaterialesPlanDiario(
                     materialesActualizados.map(
                         material => ({ ...material })
                     )
-                );
-
-
-
-                console.log(
-                    "TABLA ACTUALIZADA"
-                );
-
-
-                console.table(
-                    materialesActualizados.map(x => ({
-                        parte: x.numeroParte,
-                        consumido: x.consumido,
-                        pendiente: x.pendiente
-                    }))
                 );
 
 
@@ -2294,24 +2232,13 @@ export function SurtidoMrpPage() {
                     </div>
                     <TablaPlanDiario
                         materiales={materialesPlanDiario}
+                        arnesHabilitadoMrp={arnesHabilitadoMrp}
                         materialSeleccionado={materialPlanSeleccionado}
                         cargando={cargandoPlanDiario}
                         puedeEscanearLibre={puedeEscanearLibre}
                         puedeAutorizarPosposiciones={puedeAutorizarPosposiciones}
-
                         onAutorizar={async (material) => {
 
-                            console.log("CLICK AUTORIZAR");
-
-                            console.log("MATERIAL", material);
-
-                            console.log(
-                                "VALIDACION",
-                                {
-                                    puedeAutorizarPosposiciones,
-                                    idPosposicion: material.idPosposicion
-                                }
-                            );
 
                             alert(
                                 `IdPosposicion=${material.idPosposicion}`
@@ -2319,9 +2246,7 @@ export function SurtidoMrpPage() {
 
                             try {
 
-                                console.log(
-                                    "ANTES DE RESOLVER"
-                                );
+                             
 
                                 setError("");
 
@@ -2339,10 +2264,7 @@ export function SurtidoMrpPage() {
                                         "Omisión temporal autorizada.",
                                 });
 
-                                console.log(
-                                    "AUTORIZADO"
-                                );
-
+                        
                                 await cargarPlanDiario(
                                     fecha,
                                     proyecto,
