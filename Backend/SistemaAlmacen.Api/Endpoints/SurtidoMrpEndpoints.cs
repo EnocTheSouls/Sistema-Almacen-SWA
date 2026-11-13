@@ -300,10 +300,7 @@ public static class SurtidoMrpEndpoints
 
         while (await reader.ReadAsync())
         {
-            Console.WriteLine(
-                $"FAMILIA={reader.GetString("familia")}"
-            );
-
+          
             familias.Add(
                 reader.GetString(
                     "familia"

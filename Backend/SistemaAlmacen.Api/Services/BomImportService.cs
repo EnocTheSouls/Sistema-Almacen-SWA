@@ -360,10 +360,7 @@ ObtenerTexto(
                 in bomsProcesados
                     )
                             {
-                                Console.WriteLine(
-                                    $"Detectando cambio BOM {idBom}"
-                                );
-
+    
                                 await _cambioDisenoService
                                     .DetectarCambioAsync(
                                         idBom

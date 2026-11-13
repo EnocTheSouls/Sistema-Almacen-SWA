@@ -1217,4 +1217,12 @@ ObtenerDetalleCambioAsync(
 
         await command.ExecuteNonQueryAsync();
     }
+
+
+
+    public async Task CrearPlanSemanalSiNoExisteAsync(
+    string numeroParte)
+    {
+        await Task.CompletedTask;
+    }
 }

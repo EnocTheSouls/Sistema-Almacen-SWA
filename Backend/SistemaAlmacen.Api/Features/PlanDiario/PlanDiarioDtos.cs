@@ -763,6 +763,7 @@ public sealed class ArnesPlanDiarioDto
 
     public DateTime? FechaCorrida { get; set; }
 
+    public bool MostrarMrp { get; set; }
 
 }
 

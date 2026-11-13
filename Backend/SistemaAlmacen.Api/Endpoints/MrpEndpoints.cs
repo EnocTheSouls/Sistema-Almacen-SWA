@@ -450,20 +450,14 @@ public static class MrpEndpoints
         )
         .ToList();
 
-                    Console.WriteLine(
-                        "===== FECHAS DETECTADAS EN MRP ====="
-                    );
+        
 
                     foreach (
                         var fechaDetectada
                         in fechasDetectadas
                     )
                     {
-                        Console.WriteLine(
-                            $"{fechaDetectada.fecha:yyyy-MM-dd} | " +
-                            $"{fechaDetectada.dia} | " +
-                            $"{fechaDetectada.registros} registros"
-                        );
+                      
                     }
 
                     string? advertenciaPeriodo = null;

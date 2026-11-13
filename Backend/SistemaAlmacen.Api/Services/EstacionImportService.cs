@@ -624,27 +624,6 @@ public sealed class EstacionImportService
         return resultado;
     }
 
-    // TEMPORALMENTE DESACTIVADO.
-    // No asignar CONVEYER automáticamente hasta revisar
-    // los QR existentes y aprobar los cambios.
-    /*
-    var asignacionesConveyer =
-        await _bomRepository
-            .AsignarConveyerAFaltantesAsync(
-                idFamilia
-            );
-
-    Console.WriteLine(
-        $"Asignaciones oficiales realizadas: " +
-        $"{resultado.AsignacionesRealizadas}. " +
-        $"Asignaciones automáticas a CONVEYER: " +
-        $"{asignacionesConveyer}."
-    );
-    */
-
-
-
-
     private static Dictionary<string, int>
         ObtenerColumnas(
             IXLRow filaEncabezados)

@@ -210,12 +210,6 @@ public sealed class PlanDiarioPosposicionRepository
                     request.Familia.Trim()
                 );
 
-                Console.WriteLine(
-                    $"POSPOSICION => " +
-                    $"IdBomDetalle={request.IdBomDetalle}, " +
-                    $"Proyecto=[{request.Proyecto}], " +
-                    $"Familia=[{request.Familia}]"
-                );
 
                 
 
@@ -226,9 +220,7 @@ public sealed class PlanDiarioPosposicionRepository
 
                 if (!await reader.ReadAsync())
                 {
-                    Console.WriteLine(
-                        "POSPOSICION NO ENCONTRO REGISTRO"
-                    );
+                  
                     await reader.DisposeAsync();
                     await transaction.RollbackAsync();
 

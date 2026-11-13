@@ -39,10 +39,6 @@ public static class PlanDiarioEndpoints
                 PlanDiarioRepository repository
             ) =>
             {
-                Console.WriteLine(
-                    $"ENDPOINT FAMILIA = [{familia}]"
-                );
-
                 var arneses =
                     await repository
                         .ObtenerArnesesAsync(

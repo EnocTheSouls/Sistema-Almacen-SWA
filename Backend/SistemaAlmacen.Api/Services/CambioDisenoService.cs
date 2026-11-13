@@ -26,20 +26,12 @@ public sealed class CambioDisenoService
     public async Task DetectarCambioAsync(
         int idBomNuevo)
     {
-        Console.WriteLine(
-        $"DetectarCambioAsync -> BOM={idBomNuevo}"
-    );
-
         var idFamilia =
 
         await _bomRepository
             .ObtenerFamiliaBomAsync(
                 idBomNuevo
             );
-
-        Console.WriteLine(
-            $"Familia={idFamilia}"
-        );
 
         if (!idFamilia.HasValue)
         {
@@ -52,10 +44,6 @@ public sealed class CambioDisenoService
                     idFamilia.Value,
                     idBomNuevo
                 );
-
-        Console.WriteLine(
-    $"BomAnterior={idBomAnterior}"
-);
 
         if (!idBomAnterior.HasValue)
         {
@@ -121,17 +109,6 @@ public sealed class CambioDisenoService
                 )
                 .ToList();
 
-        Console.WriteLine(
-           $"Agregados={materialesAgregados.Count}"
-       );
-
-        Console.WriteLine(
-            $"Eliminados={materialesEliminados.Count}"
-        );
-
-        Console.WriteLine(
-            $"Modificados={materialesModificados.Count}"
-        );
 
         if (
             materialesAgregados.Count == 0 &&
@@ -161,10 +138,6 @@ public sealed class CambioDisenoService
         {
             return;
         }
-
-        Console.WriteLine(
-        "REGISTRANDO CAMBIO"
-        );
 
 
         var idCambio =
@@ -350,16 +323,29 @@ public sealed class CambioDisenoService
                     numeroParte
                 );
     }
+
+
     public async Task ActualizarVisibilidadPlanAsync(
-        string numeroParte,
-        bool visible)
+    string numeroParte,
+    bool visible)
     {
         await _cambioRepository
             .ActualizarVisibilidadPlanAsync(
                 numeroParte,
                 visible
             );
+
+        if (!visible)
+        {
+            return;
+        }
+
+        await _cambioRepository
+            .CrearPlanSemanalSiNoExisteAsync(
+                numeroParte
+            );
     }
+
 
 
 
