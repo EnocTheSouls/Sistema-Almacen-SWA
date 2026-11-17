@@ -951,7 +951,7 @@ export function SurtidoMrpPage() {
 
                         return;
                     }
-                 
+
                     const fechaActual =
                         obtenerFechaActualLocal();
 
@@ -1166,7 +1166,7 @@ export function SurtidoMrpPage() {
 
 
                         );
-               
+
                     setArneses(
                         datos
                     );
@@ -1516,7 +1516,7 @@ export function SurtidoMrpPage() {
                 materialesActualizados
             );
 
-          
+
 
             const siguienteMaterial =
                 materialesActualizados.find(
@@ -1727,7 +1727,7 @@ export function SurtidoMrpPage() {
                     [...materialesActualizados]
                 );
 
-            
+
                 const materialTapeActualizado =
                     materialesActualizados.find(
                         (material) =>
@@ -2130,18 +2130,20 @@ export function SurtidoMrpPage() {
                             cargandoFamilias={
                                 cargandoFamilias
                             }
-                            onCambiarFecha={(
-                                nuevaFecha
-                            ) => {
+                            onCambiarFecha={(nuevaFecha) => {
                                 setFecha(nuevaFecha);
+
                                 setProyecto("");
                                 setFamilia("");
                                 setFamilias([]);
+
+                                setArneses([]);
+                                setIdArnes("");
+
                                 setBusqueda("");
                                 setRecepcionPics("");
-                                setKitNoRecibidoSeleccionado(
-                                    null
-                                );
+                                setKitNoRecibidoSeleccionado(null);
+
                                 setPagina(1);
                                 setError("");
                             }}
@@ -2154,15 +2156,15 @@ export function SurtidoMrpPage() {
 
                                 setPagina(1);
                             }}
-                            onCambiarProyecto={(
-                                nuevoProyecto
-                            ) => {
-                                setProyecto(
-                                    nuevoProyecto
-                                );
+                            onCambiarProyecto={(nuevoProyecto) => {
+                                setProyecto(nuevoProyecto);
 
                                 setFamilia("");
                                 setFamilias([]);
+
+                                setArneses([]);
+                                setIdArnes("");
+
                                 setBusqueda("");
                                 setPagina(1);
                             }}
@@ -2232,6 +2234,9 @@ export function SurtidoMrpPage() {
                     </div>
                     <TablaPlanDiario
                         materiales={materialesPlanDiario}
+                        proyecto={proyecto}
+                        familia={familia}
+                        idArnes={idArnes}
                         arnesHabilitadoMrp={arnesHabilitadoMrp}
                         materialSeleccionado={materialPlanSeleccionado}
                         cargando={cargandoPlanDiario}
@@ -2246,7 +2251,7 @@ export function SurtidoMrpPage() {
 
                             try {
 
-                             
+
 
                                 setError("");
 
@@ -2264,7 +2269,7 @@ export function SurtidoMrpPage() {
                                         "Omisión temporal autorizada.",
                                 });
 
-                        
+
                                 await cargarPlanDiario(
                                     fecha,
                                     proyecto,

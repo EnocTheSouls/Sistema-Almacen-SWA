@@ -9,14 +9,17 @@ import type {
 } from "../../../services/planDiarioService";
 
 type TablaPlanDiarioProps = {
-    materiales:
-    MaterialPlanDiario[];
+    materiales: MaterialPlanDiario[];
 
-    materialSeleccionado:
-    MaterialPlanDiario | null;
+    proyecto: string;
+
+    familia: string;
+
+    idArnes: string;
+
+    materialSeleccionado: MaterialPlanDiario | null;
 
     arnesHabilitadoMrp: boolean;
-
 
     cargando: boolean;
 
@@ -61,6 +64,9 @@ const formatearCantidad = (
 
 export function TablaPlanDiario({
     materiales,
+    proyecto,
+    familia,
+    idArnes,
     arnesHabilitadoMrp,
     materialSeleccionado,
     cargando,
@@ -184,16 +190,43 @@ export function TablaPlanDiario({
         );
     }
 
-
     if (materiales.length === 0) {
+
+        let mensaje =
+            "Seleccione un proyecto, familia y arnés para consultar los materiales pendientes de surtido.";
+
+        if (
+            proyecto &&
+            familia &&
+            idArnes
+        ) {
+            mensaje =
+                arnesHabilitadoMrp
+                    ? "No existe plan para este arnés en la fecha seleccionada."
+                    : "Este arnés no se encuentra habilitado en los cambios de diseño.";
+        }
+
         return (
-            <p style={mensajeStyle}>
-                {
-                    arnesHabilitadoMrp
-                        ? "No existe plan para este arnés en la fecha seleccionada."
-                        : "Este arnés no se encuentra habilitado en los cambios de diseño."
-                }
-            </p>
+            <div
+                style={{
+                    marginTop: "20px",
+                    minHeight: "280px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    textAlign: "center",
+                    border: "1px solid #dbe3ee",
+                    borderRadius: "12px",
+                    background:
+                        "linear-gradient(135deg, #f8fafc 0%, #eef4ff 100%)",
+                    color: "#64748b",
+                    fontSize: "18px",
+                    fontWeight: 400,
+                    padding: "24px",
+                }}
+            >
+                {mensaje}
+            </div>
         );
     }
 
