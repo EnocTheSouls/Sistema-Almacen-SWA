@@ -800,30 +800,30 @@ ObtenerVersionesAsync(
             connection.CreateCommand();
 
         command.CommandText = """
-    SELECT
-    a.id_arnes,
-    a.nivel_diseno,
-    a.estado,
-    a.mostrar_mrp,
-    f.nombre AS nombre_familia,
-    p.nombre AS nombre_proyecto,
-    EXISTS(
-        SELECT 1
-        FROM plan_semanal_arnes psa
-        WHERE psa.id_arnes =
-            a.id_arnes
-        AND psa.activo = 1
-        AND psa.fecha_inicio >= CURDATE()
-    ) AS vigente
-    FROM arneses a
-    INNER JOIN familias f
-        ON f.id_familia = a.id_familia
-    INNER JOIN proyectos p
-        ON p.id_proyecto = f.id_proyecto
-    WHERE a.numero_parte_arnes =
-          @numeroParte
-    ORDER BY a.nivel_diseno;
-    """;
+            SELECT
+            a.id_arnes,
+            a.nivel_diseno,
+            a.estado,
+            a.mostrar_mrp,
+            f.nombre AS nombre_familia,
+            p.nombre AS nombre_proyecto,
+            EXISTS(
+                SELECT 1
+                FROM plan_semanal_arnes psa
+                WHERE psa.id_arnes =
+                    a.id_arnes
+                AND psa.activo = 1
+                AND psa.fecha_inicio >= CURDATE()
+            ) AS vigente
+            FROM arneses a
+            INNER JOIN familias f
+                ON f.id_familia = a.id_familia
+            INNER JOIN proyectos p
+                ON p.id_proyecto = f.id_proyecto
+            WHERE a.numero_parte_arnes =
+                @numeroParte
+            ORDER BY a.nivel_diseno;
+            """;
 
         command.Parameters.AddWithValue(
             "@numeroParte",
@@ -946,6 +946,67 @@ ObtenerVersionesAsync(
 
         return total > 0;
     }
+
+    public async Task CopiarUltimoPlanAsync(
+        int idArnesDestino)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+            INSERT INTO plan_semanal_arnes
+            (
+                id_importacion_5mf,
+                id_arnes,
+                cliente_5mf,
+                fecha_inicio,
+                fecha_final,
+                fecha_corrida,
+                numero_requisicion,
+                sets_planeados,
+                activo,
+                semana_iso
+            )
+            SELECT
+                psa.id_importacion_5mf,
+                @idArnesDestino,
+                psa.cliente_5mf,
+                psa.fecha_inicio,
+                psa.fecha_final,
+                psa.fecha_corrida,
+                psa.numero_requisicion,
+                psa.sets_planeados,
+                psa.activo,
+                psa.semana_iso
+            FROM plan_semanal_arnes psa
+            INNER JOIN arneses origen
+                ON origen.id_arnes = psa.id_arnes
+            INNER JOIN arneses destino
+                ON destino.id_arnes = @idArnesDestino
+            WHERE origen.numero_parte_arnes =
+                destino.numero_parte_arnes
+            AND psa.activo = 1
+            ORDER BY
+                psa.fecha_inicio DESC,
+                psa.sets_planeados DESC
+            LIMIT 1;
+            """;
+
+        command.Parameters.AddWithValue(
+            "@idArnesDestino",
+            idArnesDestino
+        );
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+
+
 
 
 }

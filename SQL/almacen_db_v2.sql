@@ -316,6 +316,7 @@ CREATE TABLE material_asignado_proyecto (
         FOREIGN KEY (id_ubicacion) REFERENCES ubicaciones(id_ubicacion)
 );
 
+
 INSERT IGNORE INTO roles (nombre, descripcion)
 VALUES
 ('Administrador', 'Acceso general al sistema'),
@@ -326,17 +327,13 @@ VALUES
 ('Entregada', 'Material entregado a producción', 'Verde', TRUE);
 
 
-INSERT IGNORE INTO estado_solicitud (nombre, descripcion, color, activo)
-VALUES
-('Pendiente', 'Solicitud registrada y pendiente de asignación', 'Amarillo', TRUE),
-('Asignada', 'Solicitud asignada para atención', 'Azul', TRUE),
-('En surtido', 'Solicitud en proceso de surtido', 'Azul', TRUE),
-('Parcial', 'Solicitud surtida parcialmente', 'Naranja', TRUE),
-('Faltante', 'Solicitud con material faltante', 'Rojo', TRUE),
-('Completada', 'Todos los materiales fueron surtidos', 'Verde', TRUE),
-('Entregada', 'Material entregado a producción', 'Verde', TRUE),
-('Cancelada', 'Solicitud cancelada', 'Gris', TRUE);
 
 
-SELECT *
-FROM estado_solicitud;
+SELECT
+    id_material_kit,
+    serial_caja,
+    numero_material_origen,
+    cantidad_disponible,
+    estado_kit
+FROM material_kit
+WHERE serial_caja = 'SAMP0744391424';

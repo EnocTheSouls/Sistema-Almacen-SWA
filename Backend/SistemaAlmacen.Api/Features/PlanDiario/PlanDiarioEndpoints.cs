@@ -37,7 +37,7 @@ public static class PlanDiarioEndpoints
                 string proyecto,
                 string familia,
                 PlanDiarioRepository repository
-            ) =>
+            ) =>    
             {
                 var arneses =
                     await repository

@@ -396,12 +396,35 @@ public static class ArnesEndpoints
               return Results.NotFound();
           }
 
+          var arnesAntes =
+     await repository.ObtenerPorIdAsync(
+         idArnes
+     );
+
           var actualizado =
               await repository
                   .CambiarMostrarMrpAsync(
                       idArnes
                   );
 
+          if (
+              actualizado &&
+              arnesAntes is not null &&
+              !arnesAntes.MostrarMrp
+          )
+          {
+              var tienePlan =
+              await repository.TienePlanSemanalAsync(
+                    idArnes
+                );
+
+              if (!tienePlan)
+              {
+                  await repository.CopiarUltimoPlanAsync(
+                      idArnes
+                  );
+              }
+          }
           if (!actualizado)
           {
               return Results.NotFound();

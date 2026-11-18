@@ -313,6 +313,11 @@ export function TablaPlanDiario({
                                     material.planDiario > 0 &&
                                     material.pendiente <= 0;
 
+                                const enProceso =
+                                    material.consumido > 0 &&
+                                    material.pendiente > 0;
+
+
                                 const sinKitPics =
                                     material.sinKitPics;
 
@@ -366,19 +371,20 @@ export function TablaPlanDiario({
                                     materialSeleccionado
                                         ?.idBomDetalle ===
                                     material.idBomDetalle;
-
                                 const estado =
                                     material.planDiario <= 0
                                         ? "NO PROGRAMADO"
                                         : completado
                                             ? "COMPLETADO"
-                                            : sinKitPics
-                                                ? "AGOTADO"
-                                                : posposicionPendiente
-                                                    ? "POR AUTORIZAR"
-                                                    : autorizacionReciente
-                                                        ? "AUTORIZADO"
-                                                        : "PENDIENTE";
+                                            : enProceso
+                                                ? "EN PROCESO"
+                                                : sinKitPics
+                                                    ? "AGOTADO"
+                                                    : posposicionPendiente
+                                                        ? "POR AUTORIZAR"
+                                                        : autorizacionReciente
+                                                            ? "AUTORIZADO"
+                                                            : "PENDIENTE";
 
                                 return (
                                     <tr
@@ -478,26 +484,30 @@ export function TablaPlanDiario({
                                                             ? "#f1f5f9"
                                                             : completado
                                                                 ? "#dcfce7"
-                                                                : sinKitPics
-                                                                    ? "#ffedd5"
-                                                                    : posposicionPendiente
-                                                                        ? "#dbeafe"
-                                                                        : autorizacionReciente
-                                                                            ? "#ede9fe"
-                                                                            : "#e2e8f0",
+                                                                : enProceso
+                                                                    ? "#fef3c7"
+                                                                    : sinKitPics
+                                                                        ? "#ffedd5"
+                                                                        : posposicionPendiente
+                                                                            ? "#dbeafe"
+                                                                            : autorizacionReciente
+                                                                                ? "#ede9fe"
+                                                                                : "#e2e8f0",
 
                                                     color:
                                                         noProgramado
                                                             ? "#64748b"
                                                             : completado
                                                                 ? "#166534"
-                                                                : sinKitPics
-                                                                    ? "#9a3412"
-                                                                    : posposicionPendiente
-                                                                        ? "#1d4ed8"
-                                                                        : autorizacionReciente
-                                                                            ? "#6d28d9"
-                                                                            : "#475569",
+                                                                : enProceso
+                                                                    ? "#b45309"
+                                                                    : sinKitPics
+                                                                        ? "#9a3412"
+                                                                        : posposicionPendiente
+                                                                            ? "#1d4ed8"
+                                                                            : autorizacionReciente
+                                                                                ? "#6d28d9"
+                                                                                : "#475569",
                                                 }}
                                             >
                                                 {estado}

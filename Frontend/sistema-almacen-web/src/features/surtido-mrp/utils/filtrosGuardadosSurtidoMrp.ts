@@ -5,6 +5,7 @@ export interface FiltrosGuardadosSurtidoMrp {
     fecha: string;
     proyecto: string;
     familia: string;
+    idArnes: string;
     busqueda: string;
     recepcionPics: string;
 }
@@ -17,6 +18,7 @@ export function obtenerFiltrosGuardados():
         fecha: "",
         proyecto: "",
         familia: "",
+        idArnes: "",
         busqueda: "",
         recepcionPics: "",
     };
@@ -52,6 +54,11 @@ export function obtenerFiltrosGuardados():
             familia:
                 typeof filtros.familia === "string"
                     ? filtros.familia
+                    : "",
+
+            idArnes:
+                typeof filtros.idArnes === "string"
+                    ? filtros.idArnes
                     : "",
 
             busqueda:

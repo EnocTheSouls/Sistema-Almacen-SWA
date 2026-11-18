@@ -323,9 +323,9 @@ export function SurtidoMrpPage() {
     const [
         idArnes,
         setIdArnes,
-    ] = useState("");
-
-
+    ] = useState(
+        filtrosGuardados.idArnes ?? ""
+    );
     const [
         proyecto,
         setProyecto,
@@ -766,8 +766,11 @@ export function SurtidoMrpPage() {
                     await obtenerPlanDiario(
                         fechaSeleccionada,
                         proyecto,
-                        familia
+                        familia,
+                        idArnes
                     );
+
+
 
                 setMaterialesPlanDiario(
                     planActualizado
@@ -834,6 +837,14 @@ export function SurtidoMrpPage() {
                     idArnes
                 );
 
+            console.log(
+                "PLAN RECARGADO",
+                {
+                    idArnes,
+                    total: datos.length
+                }
+            );
+
             const arnesSeleccionado =
                 arneses.find(
                     x => String(x.idArnes) === idArnes
@@ -853,6 +864,11 @@ export function SurtidoMrpPage() {
 
             setMaterialesPlanDiario(
                 materialesCP
+            );
+
+            console.log(
+                "MATERIALES FILTRADOS",
+                materialesCP.length
             );
 
             setMaterialPlanSeleccionado(
@@ -902,6 +918,7 @@ export function SurtidoMrpPage() {
             fecha,
             proyecto,
             familia,
+            idArnes,
             busqueda,
             recepcionPics,
         };
@@ -915,6 +932,7 @@ export function SurtidoMrpPage() {
         fecha,
         proyecto,
         familia,
+        idArnes,
         busqueda,
         recepcionPics,
     ]);
@@ -1158,6 +1176,8 @@ export function SurtidoMrpPage() {
                     );
 
 
+
+
                     const datos =
                         await obtenerArnesesPlan(
                             fecha,
@@ -1167,19 +1187,44 @@ export function SurtidoMrpPage() {
 
                         );
 
-                    setArneses(
+                    console.log(
+                        "ARNES:",
+                        datos
+                    );
+                    console.log(
+                        "ARNES RECARGADOS",
                         datos
                     );
 
-                    if (
-                        datos.length === 1
-                    ) {
-                        setIdArnes(
-                            String(
-                                datos[0].idArnes
-                            )
-                        );
-                    }
+                    console.log(
+                        "ID ARNES ACTUAL",
+                        idArnes
+                    );
+
+                    setArneses(datos);
+
+                    setIdArnes(
+                        idActual => {
+                            const existe =
+                                datos.some(
+                                    arnes =>
+                                        String(arnes.idArnes) ===
+                                        idActual
+                                );
+
+                            if (existe) {
+                                return idActual;
+                            }
+
+                            if (datos.length === 1) {
+                                return String(
+                                    datos[0].idArnes
+                                );
+                            }
+
+                            return "";
+                        }
+                    );
 
                 } catch (errorCarga) {
 
@@ -1209,6 +1254,17 @@ export function SurtidoMrpPage() {
 
 
     useEffect(() => {
+
+        console.log(
+            "EFECTO PLAN",
+            {
+                fecha,
+                proyecto,
+                familia,
+                idArnes
+            }
+        );
+
         setResultadoEscaneo(null);
         setErrorEscaneo("");
         setMaterialPlanSeleccionado(null);
@@ -1497,8 +1553,18 @@ export function SurtidoMrpPage() {
                 await obtenerPlanDiario(
                     fecha,
                     proyecto,
-                    familia
+                    familia,
+                    idArnes
                 );
+
+            console.log(
+                "POST ESCANEO",
+                {
+                    idArnes,
+                    total: materialesActualizados.length,
+                    materiales: materialesActualizados
+                }
+            );
 
             await new Promise(resolve =>
                 setTimeout(resolve, 1500)
@@ -1720,7 +1786,8 @@ export function SurtidoMrpPage() {
                     await obtenerPlanDiario(
                         fecha,
                         proyecto,
-                        familia
+                        familia,
+                        idArnes
                     );
 
                 setMaterialesPlanDiario(
@@ -1939,14 +2006,17 @@ export function SurtidoMrpPage() {
                     await obtenerPlanDiario(
                         fecha,
                         proyecto,
-                        familia
+                        familia,
+                        idArnes
                     );
 
-
-                setMaterialesPlanDiario(
-                    materialesActualizados.map(
-                        material => ({ ...material })
-                    )
+                console.log(
+                    "POST ESCANEO",
+                    {
+                        idArnes,
+                        total: materialesActualizados.length,
+                        materiales: materialesActualizados
+                    }
                 );
 
 
@@ -1955,6 +2025,12 @@ export function SurtidoMrpPage() {
                         material => ({ ...material })
                     )
                 );
+
+                console.log(
+                    "TABLA ACTUALIZADA",
+                    materialesActualizados.length
+                );
+
                 const materialActualizado =
                     materialesActualizados.find(
                         (material) =>
@@ -2006,16 +2082,8 @@ export function SurtidoMrpPage() {
                                 siguienteMaterial
                             );
 
-                            // fuerza refresco del modal
-                            setModalEscaneoAbierto(false);
-
-                            setTimeout(() => {
-
-                                setModalEscaneoAbierto(true);
-
-                            }, 50);
-
-                        } else {
+                        }
+                        else {
 
                             setMaterialPlanSeleccionado(null);
 
@@ -2192,6 +2260,12 @@ export function SurtidoMrpPage() {
                             onCambiarArnes={(
                                 nuevoArnes
                             ) => {
+
+                                console.log(
+                                    "CAMBIO ARNES",
+                                    nuevoArnes
+                                );
+
                                 setIdArnes(
                                     nuevoArnes
                                 );

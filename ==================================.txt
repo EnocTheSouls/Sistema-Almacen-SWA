@@ -1,0 +1,63 @@
+/* ==========================================
+   RESET DEMO 18/11/2026
+   Materiales:
+   09929406 (id_material 708)
+   09929771 (id_material 709)
+   09929775 (id_material 713)
+   ========================================== */
+
+/* 1. RESPALDO */
+
+CREATE TABLE IF NOT EXISTS respaldo_consumos_demo_20261118 AS
+SELECT *
+FROM plan_diario_consumos
+WHERE fecha_surtido = '2026-11-18';
+
+CREATE TABLE IF NOT EXISTS respaldo_movimientos_demo_20261118 AS
+SELECT *
+FROM inventario_linea_movimientos
+WHERE id_inventario_linea IN (77,78,79);
+
+CREATE TABLE IF NOT EXISTS respaldo_inventario_demo_20261118 AS
+SELECT *
+FROM inventario_linea
+WHERE id_inventario_linea IN (77,78,79);
+
+
+/* 2. ELIMINAR MOVIMIENTOS */
+
+DELETE
+FROM inventario_linea_movimientos
+WHERE id_inventario_linea IN (77,78,79);
+
+
+/* 3. ELIMINAR SOBRANTES EN LINEA */
+
+DELETE
+FROM inventario_linea
+WHERE id_inventario_linea IN (77,78,79);
+
+
+/* 4. ELIMINAR CONSUMOS DEL DIA */
+
+DELETE
+FROM plan_diario_consumos
+WHERE fecha_surtido = '2026-11-18';
+
+
+/* 5. VALIDACION */
+
+SELECT
+    COUNT(*) AS consumos_restantes
+FROM plan_diario_consumos
+WHERE fecha_surtido = '2026-11-18';
+
+SELECT
+    COUNT(*) AS sobrantes_restantes
+FROM inventario_linea
+WHERE id_material IN (708,709,713);
+
+SELECT
+    COUNT(*) AS movimientos_restantes
+FROM inventario_linea_movimientos
+WHERE id_inventario_linea IN (77,78,79);

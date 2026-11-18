@@ -105,10 +105,9 @@ public static class SurtidoMrpEndpoints
 
 
     // Devuelve los días cubiertos
-    // por el PICS semanal activo.
     private static async Task<IResult>
-        ObtenerFechasAsync(
-            MySqlConnectionFactory connectionFactory)
+    ObtenerFechasAsync(
+        MySqlConnectionFactory connectionFactory)
     {
         await using var connection =
             connectionFactory.CreateConnection();
@@ -119,13 +118,13 @@ public static class SurtidoMrpEndpoints
             connection.CreateCommand();
 
         command.CommandText = """
-            SELECT DISTINCT
-                DATE(fecha_eta) AS fecha_eta
-            FROM vista_surtido_mrp_diario
-            WHERE fecha_eta IS NOT NULL
-            ORDER BY
-                fecha_eta;
-            """;
+        SELECT DISTINCT
+            DATE(fecha_eta) AS fecha_eta
+        FROM vista_surtido_mrp_diario
+        WHERE fecha_eta IS NOT NULL
+        ORDER BY
+            fecha_eta;
+        """;
 
         var fechas =
             new List<string>();
@@ -148,6 +147,7 @@ public static class SurtidoMrpEndpoints
 
         return Results.Ok(fechas);
     }
+
     private static async Task<IResult>
         ObtenerProyectosAsync(
             DateTime? fecha,
@@ -244,9 +244,7 @@ public static class SurtidoMrpEndpoints
             connection.CreateCommand();
 
         command.CommandText = """
-
-            SELECT DISTINCT
-                    familia
+            SELECT DISTINCT familia
                 FROM
                 (
                     SELECT
@@ -271,13 +269,34 @@ public static class SurtidoMrpEndpoints
                     UNION
 
                     SELECT
-                        nombre AS familia
-                    FROM familias
-                    WHERE id_familia = 116
+                        f.nombre AS familia
+                    FROM plan_semanal_arnes psa
+                    INNER JOIN arneses a
+                        ON a.id_arnes = psa.id_arnes
+                    INNER JOIN familias f
+                        ON f.id_familia = a.id_familia
+                    INNER JOIN proyectos p
+                        ON p.id_proyecto = f.id_proyecto
+                    WHERE psa.activo = 1
+                    AND a.mostrar_mrp = 1
+                    AND a.mostrar_plan_diario = 1
+                    AND @fecha BETWEEN
+                            psa.fecha_inicio
+                            AND psa.fecha_final
+                    AND (
+                        @proyecto = ''
+                        OR CASE
+                            WHEN UPPER(TRIM(p.nombre)) IN (
+                                'RIV',
+                                'RIV2',
+                                'RIVIAN'
+                            )
+                            THEN 'RIVIAN'
+                            ELSE UPPER(TRIM(p.nombre))
+                        END = UPPER(TRIM(@proyecto))
+                    )
                 ) familias
                 ORDER BY familia;
-
-                            
             """;
 
         command.Parameters.Add(
@@ -300,13 +319,26 @@ public static class SurtidoMrpEndpoints
 
         while (await reader.ReadAsync())
         {
-          
-            familias.Add(
+
+
+            var nombreFamilia =
                 reader.GetString(
                     "familia"
-                )
+                );
+
+            Console.WriteLine(
+        $"FAMILIA API: {nombreFamilia}"
+    );
+
+            familias.Add(
+                nombreFamilia
             );
+
         }
+
+        Console.WriteLine(
+            $"TOTAL FAMILIAS API: {familias.Count}"
+        );
 
         return Results.Ok(familias);
     }
@@ -333,6 +365,12 @@ public static class SurtidoMrpEndpoints
 
         var familiaNormalizada =
             familia?.Trim() ?? "";
+
+
+        Console.WriteLine(
+            $"BUSCANDO => Fecha:{fecha:yyyy-MM-dd} Proyecto:{proyectoNormalizado} Familia:{familiaNormalizada}"
+        );
+
 
         await using var connection =
             connectionFactory.CreateConnection();
@@ -423,11 +461,21 @@ public static class SurtidoMrpEndpoints
         var materiales =
             new List<object>();
 
+        Console.WriteLine(
+            "EJECUTANDO CONSULTA MATERIALES"
+        );
+
         await using var reader =
             await command.ExecuteReaderAsync();
 
         while (await reader.ReadAsync())
         {
+
+            Console.WriteLine(
+                $"MATERIAL => IdFamilia:{ObtenerEnteroOpcional(reader, "id_familia")} " +
+                $"FamiliaVista:{reader.GetString("familia")} " +
+                $"Material:{reader.GetString("numero_material")}"
+            );
             materiales.Add(
                 new
                 {
@@ -546,6 +594,10 @@ public static class SurtidoMrpEndpoints
                 }
             );
         }
+
+        Console.WriteLine(
+    $"TOTAL MATERIALES: {materiales.Count}"
+);
 
         return Results.Ok(materiales);
     }

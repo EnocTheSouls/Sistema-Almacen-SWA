@@ -277,6 +277,11 @@ export function ModalEscaneoPlanDiario({
                     setSeriales(datos);
 
                     console.log(
+                        "SERIALES ACTUALIZADOS",
+                        datos
+                    );
+
+                    console.log(
                         "SERIALES SURTIDOS",
                         {
                             idBomDetalle:
@@ -318,6 +323,7 @@ export function ModalEscaneoPlanDiario({
         abierto,
         material?.idBomDetalle,
         fechaSurtido,
+        resultado
     ]);
 
     useEffect(() => {
@@ -552,153 +558,156 @@ export function ModalEscaneoPlanDiario({
                         }
                     />
                 </div>
-                {material.consumido > 0 && (
-                    <section style={serialesSeccionStyle}>
-                        <div style={serialesEncabezadoStyle}>
-                            <h3 style={serialesTituloStyle}>
-                                Kits surtidos
-                            </h3>
+                {(
+                    (resultado?.consumido ??
+                        material.consumido) > 0
+                ) && (
+                        <section style={serialesSeccionStyle}>
+                            <div style={serialesEncabezadoStyle}>
+                                <h3 style={serialesTituloStyle}>
+                                    Kits surtidos
+                                </h3>
+
+                                {!cargandoSeriales &&
+                                    seriales.length > 0 && (
+                                        <span style={serialesContadorStyle}>
+                                            {seriales.length}
+                                        </span>
+                                    )}
+                            </div>
+
+                            {cargandoSeriales && (
+                                <div style={mensajeSerialesStyle}>
+                                    Cargando seriales...
+                                </div>
+                            )}
+
+                            {!cargandoSeriales &&
+                                errorSeriales && (
+                                    <div
+                                        style={errorSerialesStyle}
+                                        role="alert"
+                                    >
+                                        {errorSeriales}
+                                    </div>
+                                )}
+
+                            {!cargandoSeriales &&
+                                !errorSeriales &&
+                                seriales.length === 0 && (
+                                    <div style={mensajeSerialesStyle}>
+                                        No hay seriales registrados
+                                        para esta fecha.
+                                    </div>
+                                )}
+
+                            {!cargandoSeriales &&
+                                !errorSeriales &&
+                                seriales.length > 0 && (
+                                    <div style={listaSerialesStyle}>
+                                        {seriales.map(
+                                            (
+                                                item,
+                                                indice
+                                            ) => (
+                                                <div
+                                                    key={
+                                                        `${item.serialKit}-${indice}`
+                                                    }
+                                                    style={filaSerialStyle}
+                                                >
+                                                    <div style={serialInfoStyle}>
+                                                        <strong style={serialCodigoStyle}>
+                                                            {item.serialKit}
+                                                        </strong>
+
+                                                        <span style={serialFechaStyle}>
+                                                            {new Date(
+                                                                item.fechaSurtido
+                                                            ).toLocaleDateString(
+                                                                "es-MX"
+                                                            )}
+                                                        </span>
+                                                    </div>
+
+                                                    <div style={detalleCantidadesStyle}>
+                                                        <div style={cantidadDetalleStyle}>
+                                                            <span style={cantidadEtiquetaStyle}>
+                                                                Std. Pack
+                                                            </span>
+
+                                                            <strong>
+                                                                {item.cantidadEntregada
+                                                                    .toLocaleString(
+                                                                        "es-MX"
+                                                                    )}
+                                                            </strong>
+                                                        </div>
+
+                                                        <div style={cantidadDetalleStyle}>
+                                                            <span style={cantidadEtiquetaStyle}>
+                                                                Aplicado
+                                                            </span>
+
+                                                            <strong style={aplicadoValorStyle}>
+                                                                {item.cantidadConsumida
+                                                                    .toLocaleString(
+                                                                        "es-MX"
+                                                                    )}
+                                                            </strong>
+                                                        </div>
+
+                                                        <div style={cantidadDetalleStyle}>
+                                                            <span style={cantidadEtiquetaStyle}>
+                                                                Excedente
+                                                            </span>
+
+                                                            <strong
+                                                                style={
+                                                                    item.cantidadExcedenteLinea > 0
+                                                                        ? excedenteValorStyle
+                                                                        : cantidadCeroStyle
+                                                                }
+                                                            >
+                                                                {item.cantidadExcedenteLinea
+                                                                    .toLocaleString(
+                                                                        "es-MX"
+                                                                    )}
+                                                            </strong>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )
+                                        )}
+                                    </div>
+                                )}
 
                             {!cargandoSeriales &&
                                 seriales.length > 0 && (
-                                    <span style={serialesContadorStyle}>
-                                        {seriales.length}
-                                    </span>
+                                    <div style={totalSerialesStyle}>
+                                        <span>
+                                            Total aplicado
+                                        </span>
+
+                                        <strong>
+                                            {seriales
+                                                .reduce(
+                                                    (
+                                                        total,
+                                                        item
+                                                    ) =>
+                                                        total +
+                                                        item.cantidadConsumida,
+                                                    0
+                                                )
+                                                .toLocaleString(
+                                                    "es-MX"
+                                                )}
+                                        </strong>
+                                    </div>
                                 )}
-                        </div>
-
-                        {cargandoSeriales && (
-                            <div style={mensajeSerialesStyle}>
-                                Cargando seriales...
-                            </div>
-                        )}
-
-                        {!cargandoSeriales &&
-                            errorSeriales && (
-                                <div
-                                    style={errorSerialesStyle}
-                                    role="alert"
-                                >
-                                    {errorSeriales}
-                                </div>
-                            )}
-
-                        {!cargandoSeriales &&
-                            !errorSeriales &&
-                            seriales.length === 0 && (
-                                <div style={mensajeSerialesStyle}>
-                                    No hay seriales registrados
-                                    para esta fecha.
-                                </div>
-                            )}
-
-                        {!cargandoSeriales &&
-                            !errorSeriales &&
-                            seriales.length > 0 && (
-                                <div style={listaSerialesStyle}>
-                                    {seriales.map(
-                                        (
-                                            item,
-                                            indice
-                                        ) => (
-                                            <div
-                                                key={
-                                                    `${item.serialKit}-${indice}`
-                                                }
-                                                style={filaSerialStyle}
-                                            >
-                                                <div style={serialInfoStyle}>
-                                                    <strong style={serialCodigoStyle}>
-                                                        {item.serialKit}
-                                                    </strong>
-
-                                                    <span style={serialFechaStyle}>
-                                                        {new Date(
-                                                            item.fechaSurtido
-                                                        ).toLocaleDateString(
-                                                            "es-MX"
-                                                        )}
-                                                    </span>
-                                                </div>
-
-                                                <div style={detalleCantidadesStyle}>
-                                                    <div style={cantidadDetalleStyle}>
-                                                        <span style={cantidadEtiquetaStyle}>
-                                                            Std. Pack
-                                                        </span>
-
-                                                        <strong>
-                                                            {item.cantidadEntregada
-                                                                .toLocaleString(
-                                                                    "es-MX"
-                                                                )}
-                                                        </strong>
-                                                    </div>
-
-                                                    <div style={cantidadDetalleStyle}>
-                                                        <span style={cantidadEtiquetaStyle}>
-                                                            Aplicado
-                                                        </span>
-
-                                                        <strong style={aplicadoValorStyle}>
-                                                            {item.cantidadConsumida
-                                                                .toLocaleString(
-                                                                    "es-MX"
-                                                                )}
-                                                        </strong>
-                                                    </div>
-
-                                                    <div style={cantidadDetalleStyle}>
-                                                        <span style={cantidadEtiquetaStyle}>
-                                                            Excedente
-                                                        </span>
-
-                                                        <strong
-                                                            style={
-                                                                item.cantidadExcedenteLinea > 0
-                                                                    ? excedenteValorStyle
-                                                                    : cantidadCeroStyle
-                                                            }
-                                                        >
-                                                            {item.cantidadExcedenteLinea
-                                                                .toLocaleString(
-                                                                    "es-MX"
-                                                                )}
-                                                        </strong>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )
-                                    )}
-                                </div>
-                            )}
-
-                        {!cargandoSeriales &&
-                            seriales.length > 0 && (
-                                <div style={totalSerialesStyle}>
-                                    <span>
-                                        Total aplicado
-                                    </span>
-
-                                    <strong>
-                                        {seriales
-                                            .reduce(
-                                                (
-                                                    total,
-                                                    item
-                                                ) =>
-                                                    total +
-                                                    item.cantidadConsumida,
-                                                0
-                                            )
-                                            .toLocaleString(
-                                                "es-MX"
-                                            )}
-                                    </strong>
-                                </div>
-                            )}
-                    </section>
-                )}
+                        </section>
+                    )}
 
 
 

@@ -335,26 +335,3 @@ VALUES
 ('Entregada', 'Material entregado a producción', 'Verde', TRUE),
 ('Cancelada', 'Solicitud cancelada', 'Gris', TRUE);
 
-
-
-
-USE almacen_db;
-
-SELECT
-    TABLE_NAME AS tabla,
-    COLUMN_NAME AS columna,
-    COLUMN_TYPE AS tipo,
-    IS_NULLABLE AS acepta_null,
-    COLUMN_KEY AS clave,
-    COLUMN_DEFAULT AS valor_default,
-    EXTRA AS extra
-FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = 'almacen_db'
-  AND TABLE_NAME IN (
-      'materiales',
-      'inventario',
-      'movimiento_inventario'
-  )
-ORDER BY
-    TABLE_NAME,
-    ORDINAL_POSITION;
