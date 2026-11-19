@@ -361,6 +361,9 @@ export function TablaPlanDiario({
                                     );
 
 
+                             
+
+
 
                                 const puedeAutorizar =
                                     puedeAutorizarPosposiciones &&
@@ -552,8 +555,7 @@ export function TablaPlanDiario({
                                                     <button
                                                         type="button"
                                                         onClick={() => {
-                                                            alert("CLICK");
-                                                            ("CLICK BOTOconsole.logN");
+                                                           
                                                             onAutorizar(material);
                                                         }}
                                                         style={{

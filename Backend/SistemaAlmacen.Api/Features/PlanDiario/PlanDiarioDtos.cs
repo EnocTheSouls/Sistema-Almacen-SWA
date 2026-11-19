@@ -12,6 +12,7 @@ public sealed class EscaneoPlanDiarioDto
 
     public DateTime FechaSurtido { get; set; }
 
+    public DateTime FechaProduccion { get; set; }
     public int IdUsuario { get; set; }
 
     public string? TipoEntrega { get; set; }
@@ -19,6 +20,8 @@ public sealed class EscaneoPlanDiarioDto
     public decimal? CantidadRollos { get; set; }
 
     public bool ModoPrueba { get; set; }
+
+
 }
 public sealed class ResultadoEscaneoDto
 {
@@ -427,6 +430,12 @@ public sealed class RegistrarIncidenciaPlanDiarioDto
         set;
     }
 
+    public DateTime FechaProduccion
+    {
+        get;
+        set;
+    }
+
     public int IdUsuario
     {
         get;
@@ -533,6 +542,11 @@ public sealed class RegistrarSerialAlternativoDto
         set;
     }
 
+    public DateTime FechaProduccion { 
+        get;
+        set;
+    }
+
     public string SerialReferencia
     {
         get;
@@ -577,6 +591,7 @@ public sealed class SurtirTapeDto
         get;
         set;
     }
+    
 
     public string Proyecto
     {

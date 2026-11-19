@@ -19,7 +19,7 @@ public static class SurtidoMrpEndpoints
                 "Surtido MRP"
             )
             .RequireAuthorization();
-
+            
         grupo.MapGet(
             "/fechas",
             ObtenerFechasAsync
@@ -1573,6 +1573,11 @@ public static class SurtidoMrpEndpoints
         var familiaNormalizada =
             request.Familia?.Trim() ?? "";
 
+        var turno =
+            request.Turno <= 0
+                ? 1
+                : request.Turno;
+
         if (request.Fecha == default)
         {
             return Results.BadRequest(
@@ -1659,10 +1664,12 @@ public static class SurtidoMrpEndpoints
                 FROM surtidomrpsesion
 
                 WHERE Fecha = @fecha
-                  AND UPPER(TRIM(Proyecto)) =
-                      UPPER(TRIM(@proyecto))
-                  AND UPPER(TRIM(Familia)) =
-                      UPPER(TRIM(@familia))
+                    AND UPPER(TRIM(Proyecto)) =
+                        UPPER(TRIM(@proyecto))
+                    AND UPPER(TRIM(Familia)) =
+                        UPPER(TRIM(@familia))
+                    AND Turno = @turno
+
 
                 LIMIT 1
                 FOR UPDATE;
@@ -1685,6 +1692,12 @@ public static class SurtidoMrpEndpoints
                     MySqlDbType.VarChar
                 ).Value =
                     familiaNormalizada;
+
+                commandSesion.Parameters.Add(
+                    "@turno",
+                    MySqlDbType.Int32
+                ).Value =
+                    turno;
 
                 await using var reader =
                     await commandSesion
@@ -1764,6 +1777,8 @@ public static class SurtidoMrpEndpoints
                         estado =
                             estadoSesionExistente,
 
+                        turno,
+
                         totalMateriales =
                             totalItems,
 
@@ -1785,27 +1800,30 @@ public static class SurtidoMrpEndpoints
                     transaction;
 
                 commandInsertarSesion.CommandText = """
-                INSERT INTO surtidomrpsesion
-                (
-                    Fecha,
-                    Proyecto,
-                    Familia,
-                    IdUsuarioInicio,
-                    Estado,
-                    FechaInicio,
-                    FechaFin
-                )
-                VALUES
-                (
-                    @fecha,
-                    @proyecto,
-                    @familia,
-                    @idUsuario,
-                    'EN_PROCESO',
-                    NOW(),
-                    NULL
-                );
-                """;
+                    INSERT INTO surtidomrpsesion
+                    (
+                        Fecha,
+                        Proyecto,
+                        Familia,
+                        Turno,
+                        IdUsuarioInicio,
+                        Estado,
+                        FechaInicio,
+                        FechaFin
+                    )
+                    VALUES
+                    (
+                        @fecha,
+                        @proyecto,
+                        @familia,
+                        @turno,
+                        @idUsuario,
+                        'EN_PROCESO',
+                        NOW(),
+                        NULL
+                    );
+                    """;
+
 
                 commandInsertarSesion.Parameters.Add(
                     "@fecha",
@@ -1830,6 +1848,12 @@ public static class SurtidoMrpEndpoints
                     MySqlDbType.Int32
                 ).Value =
                     idUsuario;
+
+                commandInsertarSesion.Parameters.Add(
+                    "@turno",
+                    MySqlDbType.Int32
+                ).Value =
+                    turno;
 
                 await commandInsertarSesion
                     .ExecuteNonQueryAsync();
@@ -1885,12 +1909,14 @@ public static class SurtidoMrpEndpoints
                         familiaNormalizada,
 
                     estado =
-                        "EN_PROCESO",
+                    "EN_PROCESO",
+
+                    turno,
 
                     totalMateriales,
 
                     nuevaSesion =
-                        true
+                    true
                 }
             );
         }
@@ -1903,7 +1929,7 @@ public static class SurtidoMrpEndpoints
                 new
                 {
                     mensaje =
-                        "Ya existe una sesión para la fecha, proyecto y familia seleccionados."
+                        $"Ya existe una sesión para la fecha, proyecto, familia y turno {turno}."
                 }
             );
         }
@@ -2525,9 +2551,9 @@ public sealed record
     IniciarSecuenciaMrpRequest(
         DateTime Fecha,
         string Proyecto,
-        string Familia
+        string Familia,
+        int Turno
     );
-
 public sealed record EscanearKitMrpRequest(
     long IdRequerimiento,
     string SerialKit

@@ -406,27 +406,29 @@ export function ModalEscaneoPlanDiario({
             if (resultado) {
                 setSerial("");
             }
-
-
-            const exitoso =
+            await (
                 material.esTape
-                    ? await onSurtirTape(
+                    ? onSurtirTape(
                         valorLimpio
                     )
-                    : await onEscanear(
+                    : onEscanear(
                         valorLimpio
-                    );
+                    )
+            );
 
-            if (exitoso) {
-                setSerial("");
 
-                inicioCapturaRef.current =
-                    null;
 
-                ultimaCapturaRef.current =
-                    null;
-            }
         } finally {
+
+            setSerial("");
+
+            inicioCapturaRef.current =
+                null;
+
+            ultimaCapturaRef.current =
+                null;
+
+
             enviandoRef.current = false;
 
             window.setTimeout(() => {

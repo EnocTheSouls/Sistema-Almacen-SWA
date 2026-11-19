@@ -50,7 +50,11 @@ public sealed class PlanDiarioRepository
             proyectoConsulta = "RIV";
         }
 
-        var materiales = new List<MaterialPlanDiarioDto>();
+        var materiales = new
+        List<MaterialPlanDiarioDto>();
+
+        var fechaProduccion =
+            fechaSurtido.Date;
 
 
         /*  if (!idArnes.HasValue)
@@ -346,8 +350,8 @@ public sealed class PlanDiarioRepository
                     WHERE pdi.id_bom_detalle =
                             bd.id_detalle
 
-                    AND pdi.fecha_surtido =
-                            @fechaSurtido
+                    AND pdi.fecha_produccion =
+                        @fechaProduccion
                         
                     AND pdi.tipo_incidencia IN (
                     'SIN_KIT_PICS',
@@ -456,8 +460,8 @@ public sealed class PlanDiarioRepository
 
                     FROM plan_diario_consumos
 
-                    WHERE fecha_surtido =
-                        @fechaSurtido
+                    WHERE fecha_produccion =
+                        @fechaProduccion
 
                     GROUP BY
                         id_bom_detalle
@@ -486,8 +490,10 @@ public sealed class PlanDiarioRepository
             ON posposicion_actual.id_bom_detalle =
             bd.id_detalle
 
-            AND posposicion_actual.fecha_surtido =
+            AND (
+                posposicion_actual.fecha_surtido =
                 @fechaSurtido
+            )
 
             AND posposicion_actual.estado IN (
                 'PENDIENTE_AUTORIZACION',
@@ -602,9 +608,15 @@ public sealed class PlanDiarioRepository
             familia.Trim()
         );
 
+
         command.Parameters.AddWithValue(
-            "@fechaSurtido",
-            fechaSurtido.Date
+                "@fechaSurtido",
+                fechaSurtido.Date
+            );
+
+        command.Parameters.AddWithValue(
+            "@fechaProduccion",
+            fechaProduccion
         );
 
 
@@ -907,6 +919,14 @@ public sealed class PlanDiarioRepository
                 .Trim()
                 .ToUpperInvariant();
 
+        if (request.FechaProduccion == DateTime.MinValue)
+        {
+            request.FechaProduccion =
+                request.FechaSurtido.Date;
+        }
+
+        var fechaProduccion =
+            request.FechaProduccion.Date;
         if (string.IsNullOrWhiteSpace(
             serialLimpio))
         {
@@ -1020,8 +1040,8 @@ public sealed class PlanDiarioRepository
                         FROM plan_diario_consumos AS pdc
                         WHERE pdc.id_bom_detalle =
                             bd.id_detalle
-                        AND pdc.fecha_surtido =
-                            @fechaSurtido
+                        AND pdc.fecha_produccion =
+                        @fechaProduccion
                     ),
                     0
                 ) AS consumido,
@@ -1188,6 +1208,10 @@ public sealed class PlanDiarioRepository
             request.FechaSurtido.Date
         );
 
+        command.Parameters.AddWithValue(
+            "@fechaProduccion",
+            fechaProduccion
+        );
 
         await using var reader =
             await command.ExecuteReaderAsync();
@@ -1599,6 +1623,24 @@ public sealed class PlanDiarioRepository
                 .Trim()
                 .ToUpperInvariant();
 
+        Console.WriteLine(
+            $"REGISTRARCONSUMO - FECHA PRODUCCION = [{request.FechaProduccion}]"
+        );
+
+        Console.WriteLine(
+            $"REGISTRARCONSUMO - FECHA SURTIDO = [{request.FechaSurtido}]"
+        );
+
+        if (request.FechaProduccion == DateTime.MinValue)
+        {
+            request.FechaProduccion =
+                request.FechaSurtido.Date;
+        }
+
+        var fechaProduccion =
+            request.FechaProduccion.Date;
+
+
         if (string.IsNullOrWhiteSpace(
             serialLimpio))
         {
@@ -1771,8 +1813,8 @@ public sealed class PlanDiarioRepository
 
                         FROM plan_diario_consumos
 
-                        WHERE fecha_surtido =
-                            @fechaSurtido
+                        WHERE fecha_produccion =
+                            @fechaProduccion
 
                         GROUP BY
                             id_bom_detalle
@@ -1801,8 +1843,9 @@ public sealed class PlanDiarioRepository
                         ON incidencia.id_bom_detalle =
                         bd.id_detalle
 
-                    AND incidencia.fecha_surtido =
-                        @fechaSurtido
+                    AND incidencia.fecha_produccion =
+                        @fechaProduccion
+
 
                     AND incidencia.tipo_incidencia IN (
                         'SIN_KIT_PICS',
@@ -1865,8 +1908,8 @@ public sealed class PlanDiarioRepository
                             FROM plan_diario_posposiciones
                                 AS posposicion
 
-                            WHERE posposicion.fecha_surtido =
-                                @fechaSurtido
+                            WHERE posposicion.fecha_produccion =
+                                @fechaProduccion
 
                             AND posposicion.id_bom_detalle =
                                 bd.id_detalle
@@ -1911,6 +1954,11 @@ public sealed class PlanDiarioRepository
                 );
 
                 ordenCommand.Parameters.AddWithValue(
+                    "@fechaProduccion",
+                    fechaProduccion
+                );
+
+                ordenCommand.Parameters.AddWithValue(
                     "@proyecto",
                     proyectoLimpio
                 );
@@ -1926,7 +1974,7 @@ public sealed class PlanDiarioRepository
                 );
 
                 var idBomDetalleActual =
-    await ordenCommand.ExecuteScalarAsync();
+                await ordenCommand.ExecuteScalarAsync();
 
                 if (
                         idBomDetalleActual is null ||
@@ -1954,7 +2002,7 @@ public sealed class PlanDiarioRepository
                     );
                 }
 
-                
+
             }
 
             long idMaterialKit;
@@ -2411,8 +2459,8 @@ public sealed class PlanDiarioRepository
                 WHERE id_bom_detalle =
                       @idBomDetalle
 
-                  AND fecha_surtido =
-                      @fechaSurtido;
+                 AND fecha_produccion =
+                    @fechaProduccion
                 """;
 
                 consumidoCommand.Parameters.AddWithValue(
@@ -2423,6 +2471,11 @@ public sealed class PlanDiarioRepository
                 consumidoCommand.Parameters.AddWithValue(
                     "@fechaSurtido",
                     request.FechaSurtido.Date
+                );
+
+                consumidoCommand.Parameters.AddWithValue(
+                    "@fechaProduccion",
+                    fechaProduccion
                 );
 
                 var resultado =
@@ -2895,6 +2948,7 @@ public sealed class PlanDiarioRepository
                     consumoLineaCommand.CommandText = """
         INSERT INTO plan_diario_consumos (
             fecha_surtido,
+            fecha_produccion,
             id_proyecto,
             id_familia,
             id_material,
@@ -2912,6 +2966,7 @@ public sealed class PlanDiarioRepository
         )
         VALUES (
             @fechaSurtido,
+            @fechaProduccion,
             @idProyecto,
             @idFamilia,
             @idMaterial,
@@ -2934,6 +2989,14 @@ public sealed class PlanDiarioRepository
                             "@fechaSurtido",
                             request.FechaSurtido.Date
                         );
+
+
+                    consumoLineaCommand.Parameters
+                        .AddWithValue(
+                            "@fechaProduccion",
+                            fechaProduccion
+                        );
+
 
                     consumoLineaCommand.Parameters
                         .AddWithValue(
@@ -3101,6 +3164,10 @@ public sealed class PlanDiarioRepository
 
             if (pendientePlan <= 0)
             {
+
+                Console.WriteLine(
+                    "***** COMMIT *****"
+                );
                 await transaction.CommitAsync();
 
                 return new ResultadoEscaneoDto
@@ -3259,6 +3326,7 @@ public sealed class PlanDiarioRepository
                 insertarCommand.CommandText = """
                INSERT INTO plan_diario_consumos (
                 fecha_surtido,
+                fecha_produccion,
                 id_proyecto,
                 id_familia,
                 id_material,
@@ -3276,6 +3344,7 @@ public sealed class PlanDiarioRepository
             )
             VALUES (
                 @fechaSurtido,
+                @fechaProduccion,
                 @idProyecto,
                 @idFamilia,
                 @idMaterial,
@@ -3296,6 +3365,11 @@ public sealed class PlanDiarioRepository
                 insertarCommand.Parameters.AddWithValue(
                     "@fechaSurtido",
                     request.FechaSurtido.Date
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@fechaProduccion",
+                    fechaProduccion
                 );
 
                 insertarCommand.Parameters.AddWithValue(
@@ -3365,8 +3439,17 @@ public sealed class PlanDiarioRepository
                     request.IdUsuario
                 );
 
+                Console.WriteLine(
+                    "***** INSERTANDO CONSUMO *****"
+                );
+
                 await insertarCommand
                     .ExecuteNonQueryAsync();
+
+
+                Console.WriteLine(
+                    "***** CONSUMO INSERTADO *****"
+                );
 
                 idConsumo =
                     insertarCommand.LastInsertedId;
@@ -4201,9 +4284,12 @@ public sealed class PlanDiarioRepository
             SurtirTapeDto request)
     {
         var numeroParte =
-    request.NumeroParte
-        .Trim()
-        .ToUpper();
+            request.NumeroParte
+                .Trim()
+                .ToUpper();
+
+        var fechaProduccion =
+            request.FechaSurtido.Date;
 
         if (
             numeroParte.StartsWith("P") &&
@@ -4418,8 +4504,8 @@ public sealed class PlanDiarioRepository
 
                     FROM plan_diario_consumos
 
-                    WHERE fecha_surtido =
-                          @fechaSurtido
+                    WHERE fecha_produccion =
+                        @fechaProduccion
 
                     GROUP BY
                         id_bom_detalle
@@ -4448,8 +4534,8 @@ public sealed class PlanDiarioRepository
                         ON incidencia.id_bom_detalle =
                         bd.id_detalle
 
-                    AND incidencia.fecha_surtido =
-                        @fechaSurtido
+                   AND incidencia.fecha_produccion =
+                        @fechaProduccion
 
                     AND incidencia.tipo_incidencia IN (
                         'SIN_KIT_PICS',
@@ -4511,8 +4597,8 @@ public sealed class PlanDiarioRepository
                       FROM plan_diario_posposiciones
                           AS posposicion
 
-                      WHERE posposicion.fecha_surtido =
-                            @fechaSurtido
+                      WHERE posposicion.fecha_produccion =
+                            @fechaProduccion
 
                         AND posposicion.id_bom_detalle =
                             bd.id_detalle
@@ -4549,6 +4635,11 @@ public sealed class PlanDiarioRepository
                     ordenCommand.Parameters.AddWithValue(
                         "@fechaSurtido",
                         request.FechaSurtido.Date
+                    );
+
+                    ordenCommand.Parameters.AddWithValue(
+                        "@fechaProduccion",
+                        fechaProduccion
                     );
 
                     ordenCommand.Parameters.AddWithValue(
@@ -4648,8 +4739,8 @@ public sealed class PlanDiarioRepository
                             WHERE pdc.id_bom_detalle =
                                   bd.id_detalle
 
-                              AND pdc.fecha_surtido =
-                                  @fechaSurtido
+                              AND pdc.fecha_produccion =
+                                @fechaProduccion
                         ),
                         0
                     ) AS consumido,
@@ -4736,6 +4827,11 @@ public sealed class PlanDiarioRepository
                 tapeCommand.Parameters.AddWithValue(
                     "@fechaSurtido",
                     request.FechaSurtido.Date
+                );
+
+                tapeCommand.Parameters.AddWithValue(
+                    "@fechaProduccion",
+                    fechaProduccion
                 );
 
                 tapeCommand.Parameters.AddWithValue(
@@ -4937,6 +5033,7 @@ public sealed class PlanDiarioRepository
                 insertarCommand.CommandText = """
                 INSERT INTO plan_diario_consumos (
                     fecha_surtido,
+                    fecha_produccion,
                     id_proyecto,
                     id_familia,
                     id_material,
@@ -4960,6 +5057,7 @@ public sealed class PlanDiarioRepository
                 )
                 VALUES (
                     @fechaSurtido,
+                    @fechaProduccion,
                     @idProyecto,
                     @idFamilia,
                     @idMaterial,
@@ -4986,6 +5084,11 @@ public sealed class PlanDiarioRepository
                 insertarCommand.Parameters.AddWithValue(
                     "@fechaSurtido",
                     request.FechaSurtido.Date
+                );
+
+                insertarCommand.Parameters.AddWithValue(
+                    "@fechaProduccion",
+                    fechaProduccion
                 );
 
                 insertarCommand.Parameters.AddWithValue(
@@ -5130,7 +5233,7 @@ public sealed class PlanDiarioRepository
      int idBom,
      string proyecto,
      string familia,
-     DateTime fechaSurtido,
+     DateTime fechaProduccion,
      int idUsuario
  )
     {
@@ -5195,8 +5298,8 @@ public sealed class PlanDiarioRepository
 
                     FROM plan_diario_consumos
 
-                    WHERE fecha_surtido =
-                        @fechaSurtido
+                    WHERE fecha_produccion =
+                        @fechaProduccion
 
                     GROUP BY
                         id_bom_detalle
@@ -5225,8 +5328,8 @@ public sealed class PlanDiarioRepository
             """;
 
             completosCommand.Parameters.AddWithValue(
-                "@fechaSurtido",
-                fechaSurtido
+                "@fechaProduccion",
+                fechaProduccion
             );
 
 
@@ -5290,6 +5393,9 @@ public sealed class PlanDiarioRepository
             request.Proyecto
                 .Trim()
                 .ToUpperInvariant();
+
+        var fechaProduccion =
+            request.FechaProduccion.Date;
 
         if (
             proyectoConsulta == "RIVIAN" ||
@@ -5534,6 +5640,7 @@ public sealed class PlanDiarioRepository
                 incidenciaCommand.CommandText = """
                 INSERT INTO plan_diario_incidencias (
                     fecha_surtido,
+                    fecha_produccion,
                     id_proyecto,
                     id_familia,
                     id_material,
@@ -5544,6 +5651,7 @@ public sealed class PlanDiarioRepository
                 )
                 VALUES (
                     @fechaSurtido,
+                    @fechaProduccion,
                     @idProyecto,
                     @idFamilia,
                     @idMaterial,
@@ -5563,6 +5671,11 @@ public sealed class PlanDiarioRepository
                 incidenciaCommand.Parameters.AddWithValue(
                     "@fechaSurtido",
                     request.FechaSurtido.Date
+                );
+
+                incidenciaCommand.Parameters.AddWithValue(
+                    "@fechaProduccion",
+                    fechaProduccion
                 );
 
                 incidenciaCommand.Parameters.AddWithValue(
@@ -5664,6 +5777,9 @@ public sealed class PlanDiarioRepository
         request.SerialReferencia
         .Trim()
         .ToUpperInvariant();
+
+        var fechaProduccion =
+            request.FechaProduccion.Date;
 
         if (string.IsNullOrWhiteSpace(
             serialReferencia
@@ -5933,6 +6049,7 @@ public sealed class PlanDiarioRepository
                 incidenciaCommand.CommandText = """
                 INSERT INTO plan_diario_incidencias (
                     fecha_surtido,
+                    fecha_produccion,
                     id_proyecto,
                     id_familia,
                     id_material,
@@ -5946,6 +6063,7 @@ public sealed class PlanDiarioRepository
                 )
                 VALUES (
                     @fechaSurtido,
+                    @fechaProduccion,
                     @idProyecto,
                     @idFamilia,
                     @idMaterial,
@@ -5980,6 +6098,11 @@ public sealed class PlanDiarioRepository
                 incidenciaCommand.Parameters.AddWithValue(
                     "@fechaSurtido",
                     request.FechaSurtido.Date
+                );
+
+                incidenciaCommand.Parameters.AddWithValue(
+                    "@fechaProduccion",
+                    fechaProduccion
                 );
 
                 incidenciaCommand.Parameters.AddWithValue(
