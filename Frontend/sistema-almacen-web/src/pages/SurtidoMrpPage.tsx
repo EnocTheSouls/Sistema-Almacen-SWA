@@ -1790,10 +1790,21 @@ export function SurtidoMrpPage() {
                         idArnes
                     );
 
-                setMaterialesPlanDiario(
-                    [...materialesActualizados]
+                const materialesCP =
+                    materialesActualizados.filter(
+                        material =>
+                            material.genericCode?.trim().toUpperCase() === "C" ||
+                            material.genericCode?.trim().toUpperCase() === "P"
+                    );
+
+                console.log(
+                    "POST TAPE FILTRADO",
+                    materialesCP.length
                 );
 
+                setMaterialesPlanDiario(
+                    materialesCP
+                );
 
                 const materialTapeActualizado =
                     materialesActualizados.find(

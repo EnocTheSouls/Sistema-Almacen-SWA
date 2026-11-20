@@ -62,6 +62,10 @@ const formatearCantidad = (
         : valor;
 };
 
+function esVistaMovil() {
+    return window.innerWidth <= 768;
+}
+
 export function TablaPlanDiario({
     materiales,
     proyecto,
@@ -128,11 +132,7 @@ export function TablaPlanDiario({
         primerMaterialAtendible,
     ]);
 
-    useEffect(() => {
-        setPagina(1);
-    }, [
-        materiales,
-    ]);
+ 
 
     useEffect(() => {
         const intervalo =
@@ -227,6 +227,212 @@ export function TablaPlanDiario({
             >
                 {mensaje}
             </div>
+        );
+    }
+
+    if (esVistaMovil()) {
+        return (
+            <>
+                <section style={seccionStyle}>
+                    <div style={tarjetasContainerStyle}>
+                        {materialesPaginados.map(
+                            (material) => {
+                                const completado =
+                                    material.planDiario > 0 &&
+                                    material.pendiente <= 0;
+
+                                const enProceso =
+                                    material.consumido > 0 &&
+                                    material.pendiente > 0;
+                                return (
+                                    <button
+                                        key={material.idBomDetalle}
+                                        type="button"
+                                        onClick={() =>
+                                            onEscanear(material)
+                                        }
+                                        style={tarjetaMaterialStyle}
+                                    >
+                                        <div
+                                            style={{
+                                                width: "100%",
+                                                display: "flex",
+                                                justifyContent:
+                                                    "space-between",
+                                                alignItems: "center",
+                                            }}
+                                        >
+                                            <div
+                                                style={{
+                                                    flex: 1,
+                                                }}
+                                            >
+                                                <div
+                                                    style={{
+                                                        fontSize: "16px",
+                                                        fontWeight: 800,
+                                                        color: "#17335f",
+                                                    }}
+                                                >
+                                                    {material.numeroParte}
+                                                </div>
+
+                                                <div
+                                                    style={{
+                                                        fontSize: "12px",
+                                                        color: "#64748b",
+                                                        marginTop: "2px",
+                                                    }}
+                                                >
+                                                    {material.descripcion}
+                                                </div>
+                                            </div>
+
+
+                                        </div>
+
+                                        <div
+                                            style={{
+                                                marginTop: "8px",
+                                                width: "100%",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "space-between",
+                                            }}
+                                        >
+                                            <span
+                                                style={{
+                                                    padding: "2px 8px",
+                                                    borderRadius: "999px",
+                                                    fontSize: "11px",
+                                                    fontWeight: 700,
+
+                                                    background: completado
+                                                        ? "#dcfce7"
+                                                        : enProceso
+                                                            ? "#fef3c7"
+                                                            : "#e2e8f0",
+
+                                                    color: completado
+                                                        ? "#166534"
+                                                        : enProceso
+                                                            ? "#b45309"
+                                                            : "#64748b",
+                                                }}
+                                            >
+                                                {completado
+                                                    ? "COMPLETADO"
+                                                    : enProceso
+                                                        ? "EN PROCESO"
+                                                        : "PENDIENTE"}
+                                            </span>
+
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    flexDirection: "column",
+                                                    alignItems: "flex-end",
+                                                    marginRight: "35px",
+                                                    marginTop: "-50px",
+                                                }}
+                                            >
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        gap: "6px",
+                                                    }}
+                                                >
+                                                    <span
+                                                        style={{
+                                                            fontSize: "10px",
+                                                            fontWeight: 700,
+                                                            color: "#64748b",
+                                                        }}
+                                                    >
+                                                        PLAN
+                                                    </span>
+
+                                                    <span
+                                                    style={{
+                                                        fontSize: "18px",
+                                                        fontWeight: 800,
+                                                        color: "#2563eb",
+                                                    }}
+                                                >
+                                                    {formatearCantidad(
+                                                        material.planDiario,
+                                                        material
+                                                    )}
+                                                </span>
+
+                                                </div>
+
+                                                <span
+                                                    style={{
+                                                            fontSize: "10px",
+                                                            fontWeight: 700,
+                                                            color: "#64748b",
+                                                        }}
+                                                >
+                                                    RESTANTE: {material.pendiente}
+                                                </span>
+                                            </div>
+                                        </div>
+
+
+                                    </button>
+                                );
+                            }
+                        )}
+                    </div>
+                </section >
+
+                {totalPaginas > 1 && (
+                    <div style={paginacionStyle}>
+                        <button
+                            type="button"
+                            disabled={pagina === 1}
+                            style={botonPaginaStyle}
+                            onClick={() =>
+                                setPagina(
+                                    (paginaActual) =>
+                                        Math.max(
+                                            1,
+                                            paginaActual - 1
+                                        )
+                                )
+                            }
+                        >
+                            ◀
+                        </button>
+
+                        <span style={paginaActualStyle}>
+                            {pagina} / {totalPaginas}
+                        </span>
+
+                        <button
+                            type="button"
+                            disabled={
+                                pagina === totalPaginas
+                            }
+                            style={botonPaginaStyle}
+                            onClick={() =>
+                                setPagina(
+                                    (paginaActual) =>
+                                        Math.min(
+                                            totalPaginas,
+                                            paginaActual + 1
+                                        )
+                                )
+                            }
+                        >
+                            ▶
+                        </button>
+                    </div>
+                )
+                }
+            </>
         );
     }
 
@@ -361,7 +567,7 @@ export function TablaPlanDiario({
                                     );
 
 
-                             
+
 
 
 
@@ -555,7 +761,7 @@ export function TablaPlanDiario({
                                                     <button
                                                         type="button"
                                                         onClick={() => {
-                                                           
+
                                                             onAutorizar(material);
                                                         }}
                                                         style={{
@@ -714,6 +920,7 @@ export function TablaPlanDiario({
                 </div>
             )}
         </section>
+
     );
 }
 
@@ -840,4 +1047,29 @@ const mensajeStyle = {
     padding: "18px",
     textAlign: "center",
     color: "#64748b",
+} as const;
+
+
+const tarjetasContainerStyle = {
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
+    marginTop: "12px",
+} as const;
+
+
+const tarjetaMaterialStyle = {
+    width: "100%",
+    textAlign: "left",
+    padding: "10px",
+    borderRadius: "12px",
+    border: "1px solid #dbeafe",
+    background: "#ffffff",
+    boxShadow:
+        "0 1px 4px rgba(15,23,42,.05)",
+    cursor: "pointer",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: "4px",
 } as const;

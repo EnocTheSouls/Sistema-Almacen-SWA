@@ -4713,13 +4713,20 @@ public sealed class PlanDiarioRepository
             int idFamilia;
             int idMaterial;
             int idBom;
+
             string numeroParteReal;
+
             decimal planDiario;
             decimal consumido;
             decimal pendiente;
+
+            decimal cantidadRequerida;
+            decimal setsPlaneados;
+
             string tipoControl;
             string unidadPlan;
             string unidadSurtido;
+
             decimal? metrosPorRollo;
 
             // Consulta y bloquea el Tape seleccionado.
@@ -4737,6 +4744,21 @@ public sealed class PlanDiarioRepository
                     f.id_familia,
                     b.id_bom,
                     bd.id_material,
+
+                    bd.cantidad_requerida,
+
+                    COALESCE(
+                        (
+                            SELECT psa.sets_planeados
+                            FROM plan_semanal_arnes psa
+                            WHERE psa.id_arnes = a.id_arnes
+                            AND @fechaProduccion BETWEEN
+                                psa.fecha_inicio
+                                AND psa.fecha_final
+                            LIMIT 1
+                        ),
+                        0
+                    ) AS sets_planeados,
 
                     UPPER(
                         TRIM(
@@ -4903,16 +4925,21 @@ public sealed class PlanDiarioRepository
                         "numero_parte"
                     );
 
+                cantidadRequerida =
+                    reader.GetDecimal(
+                        "cantidad_requerida"
+                    );
+
+                setsPlaneados =
+                    reader.GetDecimal(
+                        "sets_planeados"
+                    );
+
                 planDiario =
-                    reader.IsDBNull(
-                        reader.GetOrdinal(
-                            "plan_diario"
-                        )
-                    )
-                        ? 0m
-                        : reader.GetDecimal(
-                            "plan_diario"
-                        );
+                    cantidadRequerida *
+                    setsPlaneados;
+
+
                 consumido =
                     reader.GetDecimal(
                         "consumido"
@@ -4961,7 +4988,7 @@ public sealed class PlanDiarioRepository
                 );
             }
 
-            pendiente = 1m;
+
 
             decimal inventarioLinea = 0m;
 
@@ -5026,23 +5053,23 @@ public sealed class PlanDiarioRepository
                             resultadoLinea
                         );
             }
-            // pendiente =
-            //     Math.Max(
-            //         planDiario
-            //         -
-            //         consumido,
-            //         0
-            //     );
+            pendiente =
+                 Math.Max(
+                    planDiario
+                    -
+                    consumido,
+                     0
+                 );
 
-            // if (pendiente <= 0)
-            // {
-            //     await transaction.RollbackAsync();
+            if (pendiente <= 0)
+            {
+                await transaction.RollbackAsync();
 
-            //     return CrearError(
-            //         "El Tape seleccionado "
-            //         + "ya está completamente surtido."
-            //     );
-            // }
+                return CrearError(
+                    "El Tape seleccionado "
+                    + "ya está completamente surtido."
+                   );
+            }
 
             var referencia =
                 $"TAPE-NP-{numeroParteReal}";

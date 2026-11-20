@@ -1694,12 +1694,6 @@ export function NuevaSolicitudModal({
                       : "No se encontró una coincidencia para el código escaneado."
                   );
                 }}
-
-
-
-
-
-
                 disabled={
                   enviando ||
                   validandoQr
