@@ -4455,240 +4455,259 @@ public sealed class PlanDiarioRepository
                 request.ModoPrueba &&
                 esAdministrador;
 
-            if (!puedeOmitirOrden)
-            {
+            // if (!puedeOmitirOrden)
+            // {
 
 
-                // Valida que sea el primer material
-                // pendiente dentro del orden.
-                await using (
-                    var ordenCommand =
-                        connection.CreateCommand()
-                )
-                {
-                    ordenCommand.Transaction =
-                        transaction;
+            //     // Valida que sea el primer material
+            //     // pendiente dentro del orden.
+            //     await using (
+            //         var ordenCommand =
+            //             connection.CreateCommand()
+            //     )
+            //     {
+            //         ordenCommand.Transaction =
+            //             transaction;
 
-                    ordenCommand.CommandText = """
-                SELECT
-                    bd.id_detalle
-                FROM bom_detalle AS bd
+            //         ordenCommand.CommandText = """
+            //     SELECT
+            //         bd.id_detalle
+            //     FROM bom_detalle AS bd
 
-                INNER JOIN materiales AS m
-                    ON m.id_material =
-                       bd.id_material
+            //     INNER JOIN materiales AS m
+            //         ON m.id_material =
+            //            bd.id_material
 
-                INNER JOIN bom AS b
-                    ON b.id_bom =
-                       bd.id_bom
+            //     INNER JOIN bom AS b
+            //         ON b.id_bom =
+            //            bd.id_bom
 
-                INNER JOIN arneses AS a
-                    ON a.id_arnes =
-                       b.id_arnes
+            //     INNER JOIN arneses AS a
+            //         ON a.id_arnes =
+            //            b.id_arnes
 
-                INNER JOIN familias AS f
-                    ON f.id_familia =
-                       a.id_familia
+            //     INNER JOIN familias AS f
+            //         ON f.id_familia =
+            //            a.id_familia
 
-                INNER JOIN proyectos AS p
-                    ON p.id_proyecto =
-                       f.id_proyecto
+            //     INNER JOIN proyectos AS p
+            //         ON p.id_proyecto =
+            //            f.id_proyecto
 
-                LEFT JOIN (
-                    SELECT
-                        id_bom_detalle,
+            //     LEFT JOIN (
+            //         SELECT
+            //             id_bom_detalle,
 
-                        SUM(
-                            cantidad_consumida
-                        ) AS consumido
+            //             SUM(
+            //                 cantidad_consumida
+            //             ) AS consumido
 
-                    FROM plan_diario_consumos
+            //         FROM plan_diario_consumos
 
-                    WHERE fecha_produccion =
-                        @fechaProduccion
+            //         WHERE fecha_produccion =
+            //             @fechaProduccion
 
-                    GROUP BY
-                        id_bom_detalle
-                ) AS consumos
-                    ON consumos.id_bom_detalle =
-                       bd.id_detalle
-                    
-                    LEFT JOIN inventario_linea
-                        AS inventario_linea_actual
+            //         GROUP BY
+            //             id_bom_detalle
+            //     ) AS consumos
+            //         ON consumos.id_bom_detalle =
+            //            bd.id_detalle
 
-                        ON inventario_linea_actual.id_proyecto =
-                        p.id_proyecto
+            //         LEFT JOIN inventario_linea
+            //             AS inventario_linea_actual
 
-                    AND inventario_linea_actual.id_familia =
-                        f.id_familia
+            //             ON inventario_linea_actual.id_proyecto =
+            //             p.id_proyecto
 
-                    AND inventario_linea_actual.id_bom =
-                        b.id_bom
+            //         AND inventario_linea_actual.id_familia =
+            //             f.id_familia
 
-                    AND inventario_linea_actual.id_material =
-                        bd.id_material
+            //         AND inventario_linea_actual.id_bom =
+            //             b.id_bom
 
-                    LEFT JOIN plan_diario_incidencias
-                        AS incidencia
+            //         AND inventario_linea_actual.id_material =
+            //             bd.id_material
 
-                        ON incidencia.id_bom_detalle =
-                        bd.id_detalle
+            //         LEFT JOIN plan_diario_incidencias
+            //             AS incidencia
 
-                   AND incidencia.fecha_produccion =
-                        @fechaProduccion
+            //             ON incidencia.id_bom_detalle =
+            //             bd.id_detalle
 
-                    AND incidencia.tipo_incidencia IN (
-                        'SIN_KIT_PICS',
-                        'SERIAL_ALTERNATIVO'
-                    )
-                WHERE UPPER(
-                          TRIM(p.nombre)
-                      ) = @proyecto
+            //        AND incidencia.fecha_produccion =
+            //             @fechaProduccion
 
-                    AND a.estado = 'ACTIVO'
-                    AND a.mostrar_plan_diario = 1
+            //         AND incidencia.tipo_incidencia IN (
+            //             'SIN_KIT_PICS',
+            //             'SERIAL_ALTERNATIVO'
+            //         )
+            //     WHERE UPPER(
+            //               TRIM(p.nombre)
+            //           ) = @proyecto
 
-                  AND (
-                      UPPER(
-                          TRIM(f.nombre)
-                      ) = @familia
+            //         AND a.estado = 'ACTIVO'
+            //         AND a.mostrar_plan_diario = 1
 
-                      OR UPPER(
-                          TRIM(f.nombre)
-                      ) LIKE CONCAT(
-                          @familia,
-                          ' %'
-                      )
-                  )
+            //       AND (
+            //           UPPER(
+            //               TRIM(f.nombre)
+            //           ) = @familia
 
-                  AND (
-                        COALESCE(
-                            bd.plan_diario,
-                            0
-                        ) > 0
+            //           OR UPPER(
+            //               TRIM(f.nombre)
+            //           ) LIKE CONCAT(
+            //               @familia,
+            //               ' %'
+            //           )
+            //       )
 
-                        OR bd.id_detalle = @idBomDetalle
-                    )
+            //       AND (
+            //             COALESCE(
+            //                 bd.plan_diario,
+            //                 0
+            //             ) > 0
 
-                  AND UPPER(
-                        TRIM(
-                            m.numero_parte_material
-                        )
-                    ) <> '44237868'
+            //             OR bd.id_detalle = @idBomDetalle
+            //         )
 
-                 AND GREATEST(
-                    COALESCE(
-                        bd.plan_diario,
-                        0
-                    )
-                    -
-                    COALESCE(
-                        consumos.consumido,
-                        0
-                    ),
-                    0
-                ) > 0
+            //       AND UPPER(
+            //             TRIM(
+            //                 m.numero_parte_material
+            //             )
+            //         ) <> '44237868'
 
-                  AND incidencia.id_incidencia
-                      IS NULL
+            //      AND GREATEST(
+            //         COALESCE(
+            //             bd.plan_diario,
+            //             0
+            //         )
+            //         -
+            //         COALESCE(
+            //             consumos.consumido,
+            //             0
+            //         ),
+            //         0
+            //     ) > 0
 
-                  AND NOT EXISTS (
-                      SELECT 1
-                      FROM plan_diario_posposiciones
-                          AS posposicion
+            //       AND incidencia.id_incidencia
+            //           IS NULL
 
-                      WHERE posposicion.fecha_produccion =
-                            @fechaProduccion
+            //       AND NOT EXISTS (
+            //           SELECT 1
+            //           FROM plan_diario_posposiciones
+            //               AS posposicion
 
-                        AND posposicion.id_bom_detalle =
-                            bd.id_detalle
+            //           WHERE posposicion.fecha_produccion =
+            //                 @fechaProduccion
 
-                        AND posposicion.estado =
-                            'AUTORIZADA'
-                  )
+            //             AND posposicion.id_bom_detalle =
+            //                 bd.id_detalle
 
-                  AND NOT (
-                      bd.numero_fila >= 9000
+            //             AND posposicion.estado =
+            //                 'AUTORIZADA'
+            //       )
 
-                      AND UPPER(
-                          TRIM(
-                              COALESCE(
-                                  bd.localizacion_bom,
-                                  ''
-                              )
-                          )
-                      ) = 'CONVEYER'
-                  )
+            //       AND NOT (
+            //           bd.numero_fila >= 9000
 
-                ORDER BY
-                    UPPER(
-                        TRIM(
-                            m.numero_parte_material
-                        )
-                    ),
-                    bd.id_detalle
+            //           AND UPPER(
+            //               TRIM(
+            //                   COALESCE(
+            //                       bd.localizacion_bom,
+            //                       ''
+            //                   )
+            //               )
+            //           ) = 'CONVEYER'
+            //       )
 
-                LIMIT 1
-                FOR UPDATE;
-                """;
+            //     ORDER BY
+            //         UPPER(
+            //             TRIM(
+            //                 m.numero_parte_material
+            //             )
+            //         ),
+            //         bd.id_detalle
 
-                    ordenCommand.Parameters.AddWithValue(
-                        "@fechaSurtido",
-                        request.FechaSurtido.Date
-                    );
+            //     LIMIT 1
+            //     FOR UPDATE;
+            //     """;
 
-                    ordenCommand.Parameters.AddWithValue(
-                        "@fechaProduccion",
-                        fechaProduccion
-                    );
+            //         ordenCommand.Parameters.AddWithValue(
+            //             "@fechaSurtido",
+            //             request.FechaSurtido.Date
+            //         );
 
-                    ordenCommand.Parameters.AddWithValue(
-                        "@proyecto",
-                        proyectoConsulta
-                    );
+            //         ordenCommand.Parameters.AddWithValue(
+            //             "@fechaProduccion",
+            //             fechaProduccion
+            //         );
 
-                    ordenCommand.Parameters.AddWithValue(
-                        "@familia",
-                        familiaConsulta
-                    );
+            //         ordenCommand.Parameters.AddWithValue(
+            //             "@proyecto",
+            //             proyectoConsulta
+            //         );
 
-                    var resultadoOrden =
-                        await ordenCommand
-                            .ExecuteScalarAsync();
+            //         ordenCommand.Parameters.AddWithValue(
+            //             "@familia",
+            //             familiaConsulta
+            //         );
 
-                    if (
-                        resultadoOrden is null ||
-                        resultadoOrden is DBNull
-                    )
-                    {
-                        await transaction.RollbackAsync();
+            //         ordenCommand.Parameters.AddWithValue(
+            //             "@idBomDetalle",
+            //             request.IdBomDetalle
+            //         );
 
-                        return CrearError(
-                            "No existen materiales pendientes "
-                            + "en el orden de surtido."
-                        );
-                    }
+            //         Console.WriteLine(
+            //             "ID BOM DETALLE => " +
+            //             request.IdBomDetalle
+            //         );
 
-                    var idActual =
-                        Convert.ToInt64(
-                            resultadoOrden
-                        );
+            //         var resultadoOrden =
+            //             await ordenCommand
+            //                 .ExecuteScalarAsync();
 
-                    if (
-     idActual !=
-     request.IdBomDetalle
- )
-                    {
-                        await transaction.RollbackAsync();
+            //         Console.WriteLine(
+            //         "ENTRE A ORDENCOMMAND"
+            //         );
 
-                        return CrearError(
-                            "No puede omitir el material actual. "
-                            + "Primero debe atender el número "
-                            + "de parte habilitado."
-                        );
-                    }
-                }
-            }
+            //         Console.WriteLine(
+            //             $"RESULTADO ORDEN => {resultadoOrden}"
+            //         );
+
+
+            //         if (
+            //             resultadoOrden is null ||
+            //             resultadoOrden is DBNull
+            //         )
+            //         {
+            //             await transaction.RollbackAsync();
+
+            //             return CrearError(
+            //                 "No existen materiales pendientes "
+            //                 + "en el orden de surtido."
+            //             );
+            //         }
+
+            //         var idActual =
+            //             Convert.ToInt64(
+            //                 resultadoOrden
+            //             );
+
+            //         if (
+            //                 idActual !=
+            //                 request.IdBomDetalle
+            //             )
+            //         {
+            //             await transaction.RollbackAsync();
+
+            //             return CrearError(
+            //                 "No puede omitir el material actual. "
+            //                 + "Primero debe atender el número "
+            //                 + "de parte habilitado."
+            //             );
+            //         }
+            //     }
+            // }
 
             int idProyecto;
             int idFamilia;
@@ -4885,10 +4904,15 @@ public sealed class PlanDiarioRepository
                     );
 
                 planDiario =
-                    reader.GetDecimal(
-                        "plan_diario"
-                    );
-
+                    reader.IsDBNull(
+                        reader.GetOrdinal(
+                            "plan_diario"
+                        )
+                    )
+                        ? 0m
+                        : reader.GetDecimal(
+                            "plan_diario"
+                        );
                 consumido =
                     reader.GetDecimal(
                         "consumido"
@@ -4936,6 +4960,8 @@ public sealed class PlanDiarioRepository
                     + "no corresponde al Tape actual."
                 );
             }
+
+            pendiente = 1m;
 
             decimal inventarioLinea = 0m;
 
@@ -5000,23 +5026,23 @@ public sealed class PlanDiarioRepository
                             resultadoLinea
                         );
             }
-            pendiente =
-                Math.Max(
-                    planDiario
-                    -
-                    consumido,
-                    0
-                );
+            // pendiente =
+            //     Math.Max(
+            //         planDiario
+            //         -
+            //         consumido,
+            //         0
+            //     );
 
-            if (pendiente <= 0)
-            {
-                await transaction.RollbackAsync();
+            // if (pendiente <= 0)
+            // {
+            //     await transaction.RollbackAsync();
 
-                return CrearError(
-                    "El Tape seleccionado "
-                    + "ya está completamente surtido."
-                );
-            }
+            //     return CrearError(
+            //         "El Tape seleccionado "
+            //         + "ya está completamente surtido."
+            //     );
+            // }
 
             var referencia =
                 $"TAPE-NP-{numeroParteReal}";
