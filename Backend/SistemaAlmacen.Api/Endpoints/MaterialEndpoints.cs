@@ -172,11 +172,26 @@ public static class MaterialEndpoints
                 var datosQr =
                     resultadoLectura.Datos!;
 
+
                 var contexto =
-                    await bomRepository
-                        .ObtenerContextoQrAsync(
-                            datosQr.IdBomDetalle
-                        );
+                 await bomRepository
+        .ObtenerContextoQrAsync(
+            datosQr.IdBomDetalle
+        );
+                if (contexto is null)
+                {
+                    Console.WriteLine(
+                        $"Fallback QR: A={datosQr.IdArnes}, M={datosQr.IdMaterial}"
+                    );
+
+                    contexto =
+                        await bomRepository
+                            .ObtenerContextoQrPorMaterialAsync(
+                                datosQr.IdArnes,
+                                datosQr.IdMaterial
+                            );
+                }
+
 
                 if (contexto is null)
                 {
@@ -192,25 +207,19 @@ public static class MaterialEndpoints
                 // Comprueba que el texto QR no haya
                 // sido alterado manualmente.
                 var coincidenDatos =
-                    contexto.IdBomDetalle ==
-                        datosQr.IdBomDetalle &&
                     contexto.IdProyecto ==
                         datosQr.IdProyecto &&
                     contexto.IdFamilia ==
                         datosQr.IdFamilia &&
                     contexto.IdArnes ==
                         datosQr.IdArnes &&
-                    contexto.IdEstacion ==
-                        datosQr.IdEstacion &&
                     contexto.IdMaterial ==
                         datosQr.IdMaterial &&
                     contexto.NumeroParteMaterial
                         .Equals(
                             datosQr.NumeroParteMaterial,
-                            StringComparison
-                                .OrdinalIgnoreCase
+                            StringComparison.OrdinalIgnoreCase
                         );
-
                 if (!coincidenDatos)
                 {
                     return Results.BadRequest(
@@ -266,7 +275,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El material no pertenece a la estación seleccionada."
+                                "La etiqueta no corresponde a una relación activa y vigente del BOM."
                         }
                     );
                 }

@@ -866,7 +866,6 @@ export function SurtidoMrpPage() {
                 arnesSeleccionado?.mostrarMrp ?? false
             );
 
-
             const materialesCP = datos.filter(
                 material =>
                     material.genericCode?.trim().toUpperCase() === "C" ||

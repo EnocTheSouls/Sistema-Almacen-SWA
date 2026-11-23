@@ -1731,7 +1731,7 @@ public sealed class BomRepository
         var filasActualizadas =
             await command.ExecuteNonQueryAsync();
 
-        
+
         return filasActualizadas;
     }
 
@@ -1902,15 +1902,80 @@ public sealed class BomRepository
         );
     }
 
+    public async Task<MaterialQrContextoDto?>
+     ObtenerContextoQrPorMaterialAsync(
+         int idArnes,
+         int idMaterial)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
 
+        await connection.OpenAsync();
 
+        await using var command =
+            connection.CreateCommand();
 
+        command.CommandText = """
+        SELECT
+            bd.id_detalle
+        FROM bom_detalle AS bd
+        INNER JOIN bom AS b
+            ON b.id_bom = bd.id_bom
+        WHERE
+            b.id_arnes = @idArnes
+            AND bd.id_material = @idMaterial
+            AND b.vigente = TRUE
+        ORDER BY
+            bd.id_detalle DESC
+        LIMIT 1;
+        """;
 
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            idArnes
+        );
 
+        command.Parameters.AddWithValue(
+            "@idMaterial",
+            idMaterial
+        );
 
+        var resultado =
+            await command.ExecuteScalarAsync();
 
+        if (
+            resultado is null ||
+            resultado is DBNull
+        )
+        {
+            return null;
+        }
 
+        var idBomDetalle =
+            Convert.ToInt64(
+                resultado
+            );
+
+        return await ObtenerContextoQrAsync(
+            idBomDetalle
+        );
+    }
 
 
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
