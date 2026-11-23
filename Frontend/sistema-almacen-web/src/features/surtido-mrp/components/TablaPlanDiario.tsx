@@ -132,7 +132,7 @@ export function TablaPlanDiario({
         primerMaterialAtendible,
     ]);
 
- 
+
 
     useEffect(() => {
         const intervalo =
@@ -230,6 +230,10 @@ export function TablaPlanDiario({
         );
     }
 
+  
+
+    
+
     if (esVistaMovil()) {
         return (
             <>
@@ -244,14 +248,54 @@ export function TablaPlanDiario({
                                 const enProceso =
                                     material.consumido > 0 &&
                                     material.pendiente > 0;
+
+                                const sinKitPics =
+                                    material.sinKitPics;
+
+                                const pospuesto =
+                                    material.pospuesto === true;
+
+                                const posposicionPendiente =
+                                    material.posposicionPendiente === true;
+
+                                const esMaterialActual =
+                                    primerMaterialAtendible
+                                        ?.idBomDetalle ===
+                                    material.idBomDetalle;
+
+                                const puedeEscanear =
+                                    !completado &&
+                                    !sinKitPics &&
+                                    !posposicionPendiente &&
+                                    (
+                                        puedeEscanearLibre ||
+                                        esMaterialActual ||
+                                        pospuesto
+                                    );
+
+                               
                                 return (
                                     <button
                                         key={material.idBomDetalle}
                                         type="button"
-                                        onClick={() =>
-                                            onEscanear(material)
-                                        }
-                                        style={tarjetaMaterialStyle}
+                                        disabled={!puedeEscanear}
+                                        onClick={() => {
+
+                                        
+
+                                            if (!puedeEscanear) {
+                                                return;
+                                            }
+
+                                            onEscanear(material);
+                                        }}
+                                        style={{
+                                            ...tarjetaMaterialStyle,
+                                            opacity: puedeEscanear ? 1 : 0.6,
+                                            cursor: puedeEscanear
+                                                ? "pointer"
+                                                : "not-allowed",
+                                        }}
                                     >
                                         <div
                                             style={{
@@ -354,26 +398,26 @@ export function TablaPlanDiario({
                                                     </span>
 
                                                     <span
-                                                    style={{
-                                                        fontSize: "18px",
-                                                        fontWeight: 800,
-                                                        color: "#2563eb",
-                                                    }}
-                                                >
-                                                    {formatearCantidad(
-                                                        material.planDiario,
-                                                        material
-                                                    )}
-                                                </span>
+                                                        style={{
+                                                            fontSize: "18px",
+                                                            fontWeight: 800,
+                                                            color: "#2563eb",
+                                                        }}
+                                                    >
+                                                        {formatearCantidad(
+                                                            material.planDiario,
+                                                            material
+                                                        )}
+                                                    </span>
 
                                                 </div>
 
                                                 <span
                                                     style={{
-                                                            fontSize: "10px",
-                                                            fontWeight: 700,
-                                                            color: "#64748b",
-                                                        }}
+                                                        fontSize: "10px",
+                                                        fontWeight: 700,
+                                                        color: "#64748b",
+                                                    }}
                                                 >
                                                     RESTANTE: {material.pendiente}
                                                 </span>

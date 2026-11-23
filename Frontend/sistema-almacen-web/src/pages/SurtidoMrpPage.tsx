@@ -762,6 +762,7 @@ export function SurtidoMrpPage() {
                 proyecto &&
                 familia
             ) {
+
                 const planActualizado =
                     await obtenerPlanDiario(
                         fechaSeleccionada,
@@ -770,10 +771,15 @@ export function SurtidoMrpPage() {
                         idArnes
                     );
 
-
+                const materialesCP =
+                    planActualizado.filter(
+                        material =>
+                            material.genericCode?.trim().toUpperCase() === "C" ||
+                            material.genericCode?.trim().toUpperCase() === "P"
+                    );
 
                 setMaterialesPlanDiario(
-                    planActualizado
+                    materialesCP
                 );
 
                 setMaterialPlanSeleccionado(
@@ -828,6 +834,12 @@ export function SurtidoMrpPage() {
             setError("");
             setErrorEscaneo("");
 
+            console.log("PARAMETROS CONSULTA", {
+                fechaConsulta,
+                proyectoConsulta,
+                familiaConsulta,
+                idArnes,
+            });
 
             const datos =
                 await obtenerPlanDiario(
@@ -1576,23 +1588,25 @@ export function SurtidoMrpPage() {
                 familia
             );
 
-
+            const materialesCP =
+                materialesActualizados.filter(
+                    material =>
+                        material.genericCode?.trim().toUpperCase() === "C" ||
+                        material.genericCode?.trim().toUpperCase() === "P"
+                );
 
             setMaterialesPlanDiario(
-                materialesActualizados
+                materialesCP
             );
 
-
-
             const siguienteMaterial =
-                materialesActualizados.find(
-                    (material) =>
+                materialesCP.find(
+                    material =>
                         material.pendiente > 0 &&
                         !material.sinKitPics &&
                         !material.pospuesto &&
                         !material.posposicionPendiente
                 ) ?? null;
-
             setModalEscaneoAbierto(
                 false
             );
@@ -1807,7 +1821,7 @@ export function SurtidoMrpPage() {
                 );
 
                 const materialTapeActualizado =
-                    materialesActualizados.find(
+                    materialesCP.find(
                         (material) =>
                             material.idBomDetalle ===
                             idTapeSeleccionado
@@ -2030,20 +2044,26 @@ export function SurtidoMrpPage() {
                     }
                 );
 
+                const materialesCP =
+                    materialesActualizados.filter(
+                        material =>
+                            material.genericCode?.trim().toUpperCase() === "C" ||
+                            material.genericCode?.trim().toUpperCase() === "P"
+                    );
 
                 setMaterialesPlanDiario(
-                    materialesActualizados.map(
+                    materialesCP.map(
                         material => ({ ...material })
                     )
                 );
 
                 console.log(
                     "TABLA ACTUALIZADA",
-                    materialesActualizados.length
+                    materialesCP.length
                 );
 
                 const materialActualizado =
-                    materialesActualizados.find(
+                    materialesCP.find(
                         (material) =>
                             material.idBomDetalle ===
                             idMaterialEscaneado
@@ -2076,7 +2096,7 @@ export function SurtidoMrpPage() {
                     window.setTimeout(() => {
 
                         const siguienteMaterial =
-                            materialesActualizados.find(
+                            materialesCP.find(
                                 material =>
                                     material.pendiente > 0 &&
                                     !material.sinKitPics &&
@@ -2378,21 +2398,19 @@ export function SurtidoMrpPage() {
                         }}
 
                         onEscanear={(material) => {
-                            setMaterialPlanSeleccionado(
-                                material
+
+                            console.log(
+                                "ABRIR MODAL",
+                                material.numeroParte
                             );
 
-                            setResultadoEscaneo(
-                                null
-                            );
+                            setMaterialPlanSeleccionado(material);
 
-                            setErrorEscaneo(
-                                ""
-                            );
+                            setResultadoEscaneo(null);
 
-                            setModalEscaneoAbierto(
-                                true
-                            );
+                            setErrorEscaneo("");
+
+                            setModalEscaneoAbierto(true);
                         }}
                     />
                     <ModalEscaneoPlanDiario

@@ -6551,36 +6551,5 @@ public sealed class PlanDiarioRepository
         await command.ExecuteNonQueryAsync();
     }
 
-    public async Task<bool>
-    TienePlanSemanalAsync(
-        int idArnes
-    )
-    {
-        await using var connection =
-            _connectionFactory.CreateConnection();
-
-        await connection.OpenAsync();
-
-        await using var command =
-            connection.CreateCommand();
-
-        command.CommandText = """
-        SELECT COUNT(*)
-        FROM plan_semanal_arnes
-        WHERE id_arnes = @idArnes;
-        """;
-
-        command.Parameters.AddWithValue(
-            "@idArnes",
-            idArnes
-        );
-
-        var total =
-            Convert.ToInt32(
-                await command.ExecuteScalarAsync()
-            );
-
-        return total > 0;
-    }
-
+  
 }

@@ -319,13 +319,25 @@ public sealed class ArnesRepository
 
         await reader.DisposeAsync();
 
-        return await CrearAsync(
+        var nuevoArnes =
+    await CrearAsync(
             idFamilia,
             numeroParteLimpio,
             "Creado automáticamente desde importación 5MF",
             nivelDisenoLimpio,
             fechaVigencia
         );
+
+        if (nuevoArnes is not null)
+        {
+            await CopiarPlanesPendientesAsync(
+                nuevoArnes.IdArnes
+            );
+        }
+
+        return nuevoArnes;
+
+
     }
 
 
@@ -931,9 +943,9 @@ ObtenerVersionesAsync(
             SELECT COUNT(*)
             FROM plan_semanal_arnes
             WHERE id_arnes = @idArnes
-            AND activo = 1;
+            AND activo = 1
+            AND fecha_final >= CURDATE();
             """;
-
         command.Parameters.AddWithValue(
             "@idArnes",
             idArnes
@@ -947,8 +959,8 @@ ObtenerVersionesAsync(
         return total > 0;
     }
 
-    public async Task CopiarUltimoPlanAsync(
-        int idArnesDestino)
+    public async Task CopiarPlanesPendientesAsync(
+    int idArnesDestino)
     {
         await using var connection =
             _connectionFactory.CreateConnection();
@@ -959,51 +971,72 @@ ObtenerVersionesAsync(
             connection.CreateCommand();
 
         command.CommandText = """
-            INSERT INTO plan_semanal_arnes
-            (
-                id_importacion_5mf,
-                id_arnes,
-                cliente_5mf,
-                fecha_inicio,
-                fecha_final,
-                fecha_corrida,
-                numero_requisicion,
-                sets_planeados,
-                activo,
-                semana_iso
-            )
-            SELECT
-                psa.id_importacion_5mf,
-                @idArnesDestino,
-                psa.cliente_5mf,
-                psa.fecha_inicio,
-                psa.fecha_final,
-                psa.fecha_corrida,
-                psa.numero_requisicion,
-                psa.sets_planeados,
-                psa.activo,
-                psa.semana_iso
-            FROM plan_semanal_arnes psa
-            INNER JOIN arneses origen
-                ON origen.id_arnes = psa.id_arnes
-            INNER JOIN arneses destino
-                ON destino.id_arnes = @idArnesDestino
-            WHERE origen.numero_parte_arnes =
-                destino.numero_parte_arnes
-            AND psa.activo = 1
-            ORDER BY
-                psa.fecha_inicio DESC,
-                psa.sets_planeados DESC
-            LIMIT 1;
-            """;
+    INSERT INTO plan_semanal_arnes
+    (
+        id_importacion_5mf,
+        id_arnes,
+        cliente_5mf,
+        fecha_inicio,
+        fecha_final,
+        fecha_corrida,
+        numero_requisicion,
+        sets_planeados,
+        activo,
+        semana_iso
+    )
+    SELECT
+        psa.id_importacion_5mf,
+        @idArnesDestino,
+        psa.cliente_5mf,
+        psa.fecha_inicio,
+        psa.fecha_final,
+        psa.fecha_corrida,
+        psa.numero_requisicion,
+        psa.sets_planeados,
+        psa.activo,
+        psa.semana_iso
+    FROM plan_semanal_arnes psa
+
+    INNER JOIN arneses origen
+        ON origen.id_arnes = psa.id_arnes
+
+    INNER JOIN arneses destino
+        ON destino.id_arnes = @idArnesDestino
+
+    WHERE origen.numero_parte_arnes =
+          destino.numero_parte_arnes
+
+    AND origen.id_arnes <>
+        destino.id_arnes
+
+    AND psa.activo = 1
+
+    AND NOT EXISTS
+    (
+        SELECT 1
+        FROM plan_semanal_arnes existente
+        WHERE existente.id_arnes =
+              @idArnesDestino
+        AND existente.fecha_inicio =
+            psa.fecha_inicio
+        AND existente.fecha_final =
+            psa.fecha_final
+    );
+    """;
 
         command.Parameters.AddWithValue(
             "@idArnesDestino",
             idArnesDestino
         );
 
-        await command.ExecuteNonQueryAsync();
+        var filasInsertadas =
+            await command.ExecuteNonQueryAsync();
+
+        Console.WriteLine(
+            $"Planes copiados para arnés {idArnesDestino}: {filasInsertadas}"
+        );
     }
+
 
 
 

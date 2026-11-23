@@ -402,33 +402,20 @@ public static class ArnesEndpoints
      );
 
           var actualizado =
-              await repository
-                  .CambiarMostrarMrpAsync(
-                      idArnes
-                  );
+    await repository
+        .CambiarMostrarMrpAsync(
+            idArnes
+        );
 
-          if (
-              actualizado &&
-              arnesAntes is not null &&
-              !arnesAntes.MostrarMrp
-          )
-          {
-              var tienePlan =
-              await repository.TienePlanSemanalAsync(
-                    idArnes
-                );
-
-              if (!tienePlan)
-              {
-                  await repository.CopiarUltimoPlanAsync(
-                      idArnes
-                  );
-              }
-          }
           if (!actualizado)
           {
               return Results.NotFound();
           }
+
+          await repository.CopiarPlanesPendientesAsync(
+                idArnes
+            );
+
 
           return Results.Ok();
       }

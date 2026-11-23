@@ -87,6 +87,13 @@ export async function obtenerPlanDiario(
     familia: string,
     idArnes?: string
 ) {
+
+    console.log("REQUEST PLAN", {
+        fecha,
+        proyecto,
+        familia,
+        idArnes,
+    });
     const respuesta =
         await apiClient.get<
             MaterialPlanDiario[]
@@ -102,6 +109,11 @@ export async function obtenerPlanDiario(
                 },
             }
         );
+
+    console.log(
+        "RESPONSE PLAN",
+        respuesta.data.length
+    );
     return respuesta.data;
 }
 
