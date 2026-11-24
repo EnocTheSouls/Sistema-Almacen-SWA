@@ -231,5 +231,26 @@ public static class PlanDiarioEndpoints
     }
 );
 
+        // Guarda un registro (snapshot) del surtido actual.
+        app.MapPost(
+            "/api/plan-diario/cerrar",
+            async (
+                CierrePlanDiarioDto request,
+                PlanDiarioRepository repository
+            ) =>
+            {
+                var resultado =
+                    await repository
+                        .RegistrarCierreAsync(
+                            request
+                        );
+
+                return resultado.Exitoso
+                    ? Results.Ok(resultado)
+                    : Results.BadRequest(resultado);
+            }
+        )
+        .RequireAuthorization();
+
     }
 }

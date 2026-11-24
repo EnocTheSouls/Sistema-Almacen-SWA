@@ -19,11 +19,19 @@ interface SegmentoPastel {
 export function GraficaAvancePlan({
     materiales,
 }: GraficaAvancePlanProps) {
+    // Solo cuentan los materiales con plan diario
+    // mayor a cero (evita un 100% falso por plan=0).
+    const materialesConPlan =
+        materiales.filter(
+            (material) =>
+                material.planDiario > 0
+        );
+
     const totalMateriales =
-        materiales.length;
+        materialesConPlan.length;
 
     const materialesCompletados =
-        materiales.filter(
+        materialesConPlan.filter(
             (material) =>
                 material.pendiente <= 0
         ).length;

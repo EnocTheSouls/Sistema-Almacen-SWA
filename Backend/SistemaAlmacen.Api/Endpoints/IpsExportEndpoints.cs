@@ -1,4 +1,4 @@
-using SistemaAlmacen.Api.Services;
+﻿using SistemaAlmacen.Api.Services;
 
 namespace SistemaAlmacen.Api.Endpoints;
 
@@ -12,7 +12,8 @@ public static class IpsExportEndpoints
         var grupo =
             app.MapGroup(
                 "/api/ips"
-            );
+            )
+            .RequireAuthorization();
 
         grupo.MapGet(
             "/exportar-listas",
@@ -51,9 +52,9 @@ public static class IpsExportEndpoints
         {
             return Results.Problem(
                 title:
-                    "No se encontró la plantilla IPS.",
+                    "No se encontrÃ³ la plantilla IPS.",
                 detail:
-                    ex.Message,
+                    "No fue posible completar la operacion.",
                 statusCode:
                     StatusCodes
                         .Status500InternalServerError
@@ -76,7 +77,7 @@ public static class IpsExportEndpoints
         title:
             "No fue posible generar las listas IPS.",
         detail:
-            ex.Message,
+                    "No fue posible completar la operacion.",
         statusCode:
             StatusCodes
                 .Status500InternalServerError

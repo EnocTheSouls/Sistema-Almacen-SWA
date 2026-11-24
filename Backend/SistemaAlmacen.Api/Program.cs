@@ -1,6 +1,8 @@
 using System.Linq;
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using MySqlConnector;
@@ -62,6 +64,37 @@ builder.Services.AddScoped<BitacoraRepository>();
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddAuthorization();
+
+// Limita el tamano maximo de las solicitudes (10 MB)
+// para mitigar cargas abusivas y DoS.
+builder.WebHost.ConfigureKestrel(
+    opciones =>
+    {
+        opciones.Limits.MaxRequestBodySize =
+            10 * 1024 * 1024;
+    }
+);
+
+// Limite de intentos de inicio de sesion por IP.
+builder.Services.AddRateLimiter(
+    opciones =>
+    {
+        opciones.AddFixedWindowLimiter(
+            "login",
+            config =>
+            {
+                config.PermitLimit = 5;
+                config.Window =
+                    TimeSpan.FromMinutes(1);
+                config.QueueLimit = 0;
+                config.AutoReplenishment = true;
+            }
+        );
+
+        opciones.RejectionStatusCode =
+            StatusCodes.Status429TooManyRequests;
+    }
+);
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(
@@ -199,6 +232,43 @@ new JwtBearerEvents
 
 var app = builder.Build();
 
+// En produccion, cualquier excepcion no controlada
+// devuelve un mensaje generico sin exponer detalles
+// internos (SQL, rutas, etc.). El detalle se registra
+// en la consola del servidor.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler(
+        errorApp =>
+        {
+            errorApp.Run(
+                async context =>
+                {
+                    context.Response.StatusCode =
+                        StatusCodes
+                            .Status500InternalServerError;
+
+                    context.Response.ContentType =
+                        "application/json";
+
+                    await context.Response
+                        .WriteAsJsonAsync(
+                            new
+                            {
+                                title =
+                                    "Ocurrio un error interno.",
+
+                                statusCode =
+                                    StatusCodes
+                                        .Status500InternalServerError
+                            }
+                        );
+                }
+            );
+        }
+    );
+}
+
 // Permite que React y SignalR
 // se conecten con la API.
 app.UseCors(
@@ -212,10 +282,15 @@ if (app.Environment.IsDevelopment())
 }
 
 
-// Redirige las solicitudes HTTP hacia HTTPS.
-//app.UseHttpsRedirection();
+// Redirige las solicitudes HTTP hacia HTTPS
+// solo en produccion (evita romper el entorno de desarrollo).
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
-// Activa la validación de identidad y permisos.
+// Activa la validacion de identidad y permisos.
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -283,7 +358,7 @@ app.MapGet(
             );
         }
     }
-);
+).RequireAuthorization();
 
 // Devuelve información del usuario autenticado.
 app.MapGet(
@@ -317,13 +392,13 @@ app.MapGet(
         ImportacionFiveMfRepository repository
     ) =>
     {
-        var errores =
-            await repository.ObtenerErroresAsync(
-                idImportacion
-            );
+    var errores =
+        await repository.ObtenerErroresAsync(
+            idImportacion
+        );
 
-        return Results.Ok(errores);
-    });
+    return Results.Ok(errores);
+}).RequireAuthorization();
 
 app.MapGet(
 "/api/bitacora",
@@ -334,7 +409,7 @@ async (
     return Results.Ok(
         await repository.ObtenerAsync()
     );
-});
+}).RequireAuthorization();
 
 /* app.MapGet(
 "/api/bitacora/5mf",

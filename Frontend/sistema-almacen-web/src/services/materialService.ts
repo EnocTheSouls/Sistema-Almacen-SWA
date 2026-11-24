@@ -162,6 +162,26 @@ export async function validarMaterialQr(
 
   return respuesta.data;
 }
+
+// Regenera los codigos QR de todos los materiales activos,
+// actualizandolos en el servidor para que reflejen la
+// informacion mas reciente del BOM y las estaciones.
+export async function regenerarCodigosQr(): Promise<{
+  mensaje: string;
+  materialesRegenerados: number;
+}> {
+  const respuesta =
+    await apiClient.post<
+      {
+        mensaje: string;
+        materialesRegenerados: number;
+      }
+    >(
+      "/materiales/regenerar-codigos-qr"
+    );
+
+  return respuesta.data;
+}
 // Obtiene el contexto BOM de un material
 // según la estación seleccionada.
 export async function obtenerContextoMaterialEstacion(

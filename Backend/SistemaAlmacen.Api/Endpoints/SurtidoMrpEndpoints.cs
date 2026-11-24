@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using MySqlConnector;
 using SistemaAlmacen.Api.Data;
 
@@ -61,7 +61,7 @@ public static class SurtidoMrpEndpoints
                     "Surtidor"
                 )
         );
-        // Crea o recupera una sesión persistente
+        // Crea o recupera una sesiÃ³n persistente
         // para la fecha, proyecto y familia.
         grupo.MapPost(
             "/iniciar-secuencia",
@@ -77,20 +77,20 @@ public static class SurtidoMrpEndpoints
                 )
         );
         // Devuelve los kits pendientes
-        // de recepción.
+        // de recepciÃ³n.
         grupo.MapGet(
             "/kits-no-recibidos",
             ObtenerKitsNoRecibidosAsync
         );
 
         // Devuelve cada kit PICS
-        // separado por número de serie.
+        // separado por nÃºmero de serie.
         grupo.MapGet(
             "/kits-individuales",
             ObtenerKitsIndividualesAsync
         );
-        // Devuelve el próximo kit
-        // según el orden FIFO.
+        // Devuelve el prÃ³ximo kit
+        // segÃºn el orden FIFO.
         grupo.MapGet(
             "/requerimientos/{idRequerimiento:long}/siguiente-kit",
             ObtenerSiguienteKitFifoAsync
@@ -104,7 +104,7 @@ public static class SurtidoMrpEndpoints
     }
 
 
-    // Devuelve los días cubiertos
+    // Devuelve los dÃ­as cubiertos
     private static async Task<IResult>
     ObtenerFechasAsync(
         MySqlConnectionFactory connectionFactory)
@@ -863,7 +863,7 @@ public static class SurtidoMrpEndpoints
         }
 
         // Primer material cuya cantidad pendiente
-        // todavía sea mayor que cero.
+        // todavÃ­a sea mayor que cero.
         var indiceMaterialActual =
             materiales.FindIndex(
                 material =>
@@ -1090,11 +1090,11 @@ public static class SurtidoMrpEndpoints
             );
         }
 
-        // Vacío significa todos los proyectos.
+        // VacÃ­o significa todos los proyectos.
         var proyectoNormalizado =
             proyecto?.Trim() ?? "";
 
-        // Vacío significa todas las familias.
+        // VacÃ­o significa todas las familias.
         var familiaNormalizada =
             familia?.Trim() ?? "";
 
@@ -1559,7 +1559,7 @@ public static class SurtidoMrpEndpoints
 
 
 
-    // Crea o recupera una sesión de surtido
+    // Crea o recupera una sesiÃ³n de surtido
     // para el contexto seleccionado.
     private static async Task<IResult>
         IniciarSecuenciaAsync(
@@ -1647,7 +1647,7 @@ public static class SurtidoMrpEndpoints
             long? idSesionExistente = null;
             string? estadoSesionExistente = null;
 
-            // Bloquea la sesión del contexto si existe.
+            // Bloquea la sesiÃ³n del contexto si existe.
             await using (
                 var commandSesion =
                     connection.CreateCommand()
@@ -1717,7 +1717,7 @@ public static class SurtidoMrpEndpoints
                 }
             }
 
-            // Si la sesión ya existe, se recupera.
+            // Si la sesiÃ³n ya existe, se recupera.
             if (idSesionExistente.HasValue)
             {
                 var totalItems =
@@ -1727,7 +1727,7 @@ public static class SurtidoMrpEndpoints
                         idSesionExistente.Value
                     );
 
-                // Protección por si se creó una sesión
+                // ProtecciÃ³n por si se creÃ³ una sesiÃ³n
                 // sin generar sus renglones.
                 if (totalItems == 0)
                 {
@@ -1790,7 +1790,7 @@ public static class SurtidoMrpEndpoints
 
             long idSesion;
 
-            // Crea la sesión operativa.
+            // Crea la sesiÃ³n operativa.
             await using (
                 var commandInsertarSesion =
                     connection.CreateCommand()
@@ -1892,7 +1892,7 @@ public static class SurtidoMrpEndpoints
                 new
                 {
                     mensaje =
-                        "La secuencia de surtido se inició correctamente.",
+                        "La secuencia de surtido se iniciÃ³ correctamente.",
 
                     idSesion,
 
@@ -1929,7 +1929,7 @@ public static class SurtidoMrpEndpoints
                 new
                 {
                     mensaje =
-                        $"Ya existe una sesión para la fecha, proyecto, familia y turno {turno}."
+                        $"Ya existe una sesiÃ³n para la fecha, proyecto, familia y turno {turno}."
                 }
             );
         }
@@ -1942,7 +1942,7 @@ public static class SurtidoMrpEndpoints
                     "No se pudo iniciar la secuencia de surtido",
 
                 detail:
-                    ex.Message,
+                    "No fue posible completar la operacion.",
 
                 statusCode:
                     StatusCodes
@@ -1953,7 +1953,7 @@ public static class SurtidoMrpEndpoints
 
 
 
-    // Genera los renglones persistentes de la sesión.
+    // Genera los renglones persistentes de la sesiÃ³n.
     private static async Task<int>
         GenerarSecuenciaSesionAsync(
             MySqlConnection connection,
@@ -2207,7 +2207,7 @@ public static class SurtidoMrpEndpoints
                     new
                     {
                         mensaje =
-                            "No se encontró el requerimiento MRP."
+                            "No se encontrÃ³ el requerimiento MRP."
                     }
                 );
             }
@@ -2229,7 +2229,7 @@ public static class SurtidoMrpEndpoints
                 new
                 {
                     mensaje =
-                        "El requerimiento del día ya está completado."
+                        "El requerimiento del dÃ­a ya estÃ¡ completado."
                 }
             );
         }
@@ -2370,7 +2370,7 @@ public static class SurtidoMrpEndpoints
                     new
                     {
                         mensaje =
-                            "El requerimiento MRP no es válido."
+                            "El requerimiento MRP no es vÃ¡lido."
                     }
                 );
 
@@ -2419,8 +2419,8 @@ public static class SurtidoMrpEndpoints
             );
         }
 
-        // Se utilizará cuando agreguemos
-        // la transacción FIFO real.
+        // Se utilizarÃ¡ cuando agreguemos
+        // la transacciÃ³n FIFO real.
         _ = connectionFactory;
 
         IResult pendienteImplementacion =
@@ -2428,7 +2428,7 @@ public static class SurtidoMrpEndpoints
                 new
                 {
                     mensaje =
-                        "La solicitud de escaneo es válida. Falta habilitar el descuento FIFO.",
+                        "La solicitud de escaneo es vÃ¡lida. Falta habilitar el descuento FIFO.",
 
                     idRequerimiento =
                         request.IdRequerimiento,

@@ -31,6 +31,8 @@ interface MaterialesTableProps {
 
   onExportarCodigos: () => void;
 
+  onRegenerarCodigos: () => void;
+
   onPaginaChange: (
     pagina: number
   ) => void;
@@ -51,6 +53,7 @@ export function MaterialesTable({
   onEliminar,
   onCambiarEstado,
   onExportarCodigos,
+  onRegenerarCodigos,
   onPaginaChange,
 }: MaterialesTableProps) {
   return (
@@ -136,6 +139,34 @@ export function MaterialesTable({
                         }}
                       >
                         <ExportIcon />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={
+                          onRegenerarCodigos
+                        }
+                        disabled={
+                          totalMateriales === 0
+                        }
+                        title="Regenerar todos los codigos QR"
+                        aria-label="Regenerar todos los c�digos QR"
+                        style={{
+                          ...exportButtonStyle,
+                          right: "36px",
+                          background: "#ffffff",
+                          color: "#b45309",
+                          border: "1px solid #b45309",
+                          cursor:
+                            totalMateriales === 0
+                              ? "not-allowed"
+                              : "pointer",
+                          opacity:
+                            totalMateriales === 0
+                              ? 0.5
+                              : 1,
+                        }}
+                      >
+                        <RegenerarIcon />
                       </button>
                     </div>
                   </th>
@@ -386,6 +417,25 @@ function ExportIcon() {
         stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function RegenerarIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
       />
     </svg>
   );

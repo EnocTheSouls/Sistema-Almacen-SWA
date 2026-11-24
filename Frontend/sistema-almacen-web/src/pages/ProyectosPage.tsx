@@ -13,6 +13,8 @@ import axios from "axios";
 
 import { obtenerToken } from "../auth/authService";
 
+import { apiBaseUrl } from "../api/apiClient";
+
 import { Layout } from "../layouts/app-layout/AppLayout";
 
 import {
@@ -21,6 +23,7 @@ import {
 
 import {
   obtenerMateriales,
+  regenerarCodigosQr,
 } from "../services/materialService";
 
 import type {
@@ -194,8 +197,7 @@ export function ProyectosPage() {
     setFiltroFamilia,
   ] = useState(0);
 
-  const API_URL =
-    import.meta.env.VITE_API_URL;
+  const API_URL = apiBaseUrl;
 
   const [proyectos, setProyectos] =
     useState<Proyecto[]>([]);
@@ -1737,6 +1739,46 @@ export function ProyectosPage() {
       const archivo =
         await respuesta.blob();
 
+      if (archivo.size === 0) {
+        throw new Error(
+          "El archivo generado esta vacio. Intente nuevamente."
+        );
+      }
+
+      // Un XLSX real es un ZIP y comienza con la firma "PK".
+      // Si no la tiene, el servidor devolvio otro contenido
+      // (error JSON/HTML) y se muestra su detalle en vez
+      // de guardar un archivo con extension incorrecta.
+      const firma =
+        new Uint8Array(
+          await archivo.slice(0, 2).arrayBuffer()
+        );
+
+      const esXlsx =
+        firma[0] === 0x50 &&
+        firma[1] === 0x4b;
+
+      if (!esXlsx) {
+        const detalle =
+          await archivo.text();
+
+        throw new Error(
+          detalle ||
+          "El servidor no devolvio un archivo Excel valido."
+        );
+      }
+
+      const nombreDesdeServidor =
+        respuesta.headers
+          .get("Content-Disposition")
+          ?.match(/filename="?([^"]+)"?/)?.[1];
+
+      const nombreArchivo =
+        nombreDesdeServidor ??
+        `CODIGOS_BARRAS_MATERIALES_${new Date()
+          .toISOString()
+          .slice(0, 10)}.xlsx`;
+
       const url =
         window.URL.createObjectURL(
           archivo
@@ -1748,9 +1790,7 @@ export function ProyectosPage() {
       enlace.href = url;
 
       enlace.download =
-        `CODIGOS_BARRAS_MATERIALES_${new Date()
-          .toISOString()
-          .slice(0, 10)}.xlsx`;
+        nombreArchivo;
 
       document.body.appendChild(
         enlace
@@ -1760,13 +1800,49 @@ export function ProyectosPage() {
 
       enlace.remove();
 
-      window.URL.revokeObjectURL(
-        url
-      );
+      // Se difiere la liberacion del URL para no truncar
+      // la descarga (el navegador la procesa de forma asincrona).
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(
+          url
+        );
+      }, 1000);
     } catch (error) {
       console.error(
         "Error al exportar codigos QR:",
         error
+      );
+
+      setErrorCarga(
+        error instanceof Error
+          ? error.message
+          : "No fue posible exportar los codigos QR."
+      );
+    }
+  };
+
+  const regenerarCodigos = async () => {
+    try {
+      setErrorCarga("");
+      setMensajeExito("");
+
+      const resultado =
+        await regenerarCodigosQr();
+
+      setMensajeExito(
+        resultado.mensaje ||
+        "Codigos QR regenerados correctamente."
+      );
+
+      await cargarCatalogosProyectos();
+    } catch (error) {
+      console.error(
+        "Error al regenerar codigos QR:",
+        error
+      );
+
+      setErrorCarga(
+        "No fue posible regenerar los codigos QR."
       );
     }
   };
@@ -1993,6 +2069,9 @@ export function ProyectosPage() {
               onCambiarEstado={() => { }}
               onExportarCodigos={() => {
                 void exportarCodigosCsv();
+              }}
+              onRegenerarCodigos={() => {
+                void regenerarCodigos();
               }}
 
               onPaginaChange={
@@ -2238,7 +2317,7 @@ export function ProyectosPage() {
         nombreRegistro={
           estacionAEliminar?.nombre ?? ""
         }
-        descripcion="Â¿Estas seguro de que deseas eliminar la estacion"
+        descripcion="¿Estas seguro de que deseas eliminar la estacion"
         advertencia="La estacion se eliminara del catalogo."
         guardando={
           guardando

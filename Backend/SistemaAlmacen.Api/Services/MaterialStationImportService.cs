@@ -191,29 +191,67 @@ public sealed class MaterialStationImportService
                 var nivelDiseno =
                     $"{custDsg1}{custDsg2}{intDsg}";
 
+                Arnes? arnes;
+
                 if (
                     string.IsNullOrWhiteSpace(
                         nivelDiseno
                     )
                 )
                 {
-                    throw new InvalidOperationException(
-                        "No fue posible formar el diseño del arnés."
-                    );
-                }
+                    // Sin columnas de diseno se resuelve el
+                    // arnes por su numero de parte cuando
+                    // existe una unica version activa.
+                    var versiones =
+                        await _arnesRepository
+                            .ObtenerVersionesPorNumeroParteAsync(
+                                numeroArnes
+                            );
 
-                var arnes =
-                    await _arnesRepository
-                        .ObtenerPorNumeroYDisenoAsync(
-                            numeroArnes,
-                            nivelDiseno
+                    var activas =
+                        versiones
+                            .Where(v => v.Activo)
+                            .ToList();
+
+                    if (activas.Count == 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"No existe el arnes {numeroArnes}."
                         );
+                    }
 
-                if (arnes is null)
+                    if (activas.Count > 1)
+                    {
+                        var disenos =
+                            string.Join(
+                                ", ",
+                                activas.Select(
+                                    v => v.NivelDiseno
+                                )
+                            );
+
+                        throw new InvalidOperationException(
+                            $"Existen varias versiones del arnes {numeroArnes} ({disenos}). Especifique el diseno (CUSTDSG1/CUSTDSG2/INTDSG)."
+                        );
+                    }
+
+                    arnes = activas[0];
+                }
+                else
                 {
-                    throw new InvalidOperationException(
-                        $"No existe el arnés {numeroArnes} con diseño {nivelDiseno}."
-                    );
+                    arnes =
+                        await _arnesRepository
+                            .ObtenerPorNumeroYDisenoAsync(
+                                numeroArnes,
+                                nivelDiseno
+                            );
+
+                    if (arnes is null)
+                    {
+                        throw new InvalidOperationException(
+                            $"No existe el arnes {numeroArnes} con diseno {nivelDiseno}."
+                        );
+                    }
                 }
 
                 var material =
@@ -364,9 +402,6 @@ public sealed class MaterialStationImportService
             new[]
             {
                 "PRODUCTNUMBER",
-                "CUSTDSG1",
-                "CUSTDSG2",
-                "INTDSG",
                 "MATERIALNUMBER",
                 "ESTACION"
             };

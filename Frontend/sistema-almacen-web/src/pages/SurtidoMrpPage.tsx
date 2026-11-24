@@ -1,4 +1,4 @@
-ï»¿import {
+import {
     useEffect,
     useRef,
     useState,
@@ -97,6 +97,7 @@ import {
     surtirTapePlanDiario,
     resolverPosposicion,
     solicitarPosposicion,
+    cerrarPlanDiario,
 } from "../services/planDiarioService";
 
 import type {
@@ -138,7 +139,7 @@ function obtenerFechaActualLocal() {
 
 
 // Indica si la fecha seleccionada
-// es posterior al dÃ­a actual.
+// es posterior al día actual.
 function esFechaFutura(
     fechaSeleccionada: string
 ) {
@@ -147,8 +148,8 @@ function esFechaFutura(
         obtenerFechaActualLocal()
     );
 }
-// Conserva Ãºnicamente la semana laboral
-// correspondiente a la fecha mÃ¡s reciente.
+// Conserva únicamente la semana laboral
+// correspondiente a la fecha más reciente.
 function obtenerSemanaMasVigente(
     fechas: string[]
 ) {
@@ -271,7 +272,7 @@ export function SurtidoMrpPage() {
         );
 
     // Admin y Supervisor pueden autorizar
-    // o reactivar una omisiÃ³n.
+    // o reactivar una omisión.
     const puedeSolicitarPosposicion =
         rolActual === "MATERIALISTA" ||
         rolActual === "SURTIDOR";
@@ -572,7 +573,7 @@ export function SurtidoMrpPage() {
 
         if (extension !== "xlsx") {
             setErrorImportacionMrp(
-                "Selecciona un archivo Excel con extensiÃ³n .xlsx."
+                "Selecciona un archivo Excel con extensión .xlsx."
             );
 
             return;
@@ -640,7 +641,7 @@ export function SurtidoMrpPage() {
             setErrorEscaneo("");
 
             // Cierra y limpia el modal
-            // despuÃ©s de una importaciÃ³n exitosa.
+            // después de una importación exitosa.
             setMostrarImportacionMrp(false);
             setArchivoMrp(null);
         } catch (errorImportacion) {
@@ -683,7 +684,7 @@ export function SurtidoMrpPage() {
         setErrorImportacionKits("");
         setMensajeImportacionKits("");
     };
-    // EnviÂ­a el reporte PICSFR010 al backend.
+    // Envi­a el reporte PICSFR010 al backend.
     const ejecutarImportacionKits = async (
         event: FormEvent<HTMLFormElement>
     ) => {
@@ -724,7 +725,7 @@ export function SurtidoMrpPage() {
             );
 
             // Actualiza las fechas permitidas
-            // despuÃ©s de importar PICS.
+            // después de importar PICS.
             const fechasActualizadas =
                 await obtenerFechasSurtidoMrp();
 
@@ -919,6 +920,78 @@ export function SurtidoMrpPage() {
         }
     };
 
+    // Guarda automáticamente un registro (snapshot)
+    // cuando el surtido llega al 100% (transición a
+    // completo). No guarda en la carga inicial.
+    const estadoCompletoRef =
+        useRef<boolean | null>(null);
+
+    const ultimoCierreRef =
+        useRef<string>("");
+
+    useEffect(() => {
+        const conPlan =
+            materialesPlanDiario.filter(
+                (material) =>
+                    material.planDiario > 0
+            );
+
+        if (conPlan.length === 0) {
+            estadoCompletoRef.current =
+                false;
+
+            return;
+        }
+
+        const completados =
+            conPlan.filter(
+                (material) =>
+                    material.pendiente <= 0
+            ).length;
+
+        const estaCompleto =
+            completados === conPlan.length;
+
+        const previo =
+            estadoCompletoRef.current;
+
+        estadoCompletoRef.current =
+            estaCompleto;
+
+        if (previo === false && estaCompleto) {
+            const clave =
+                `${fecha}|${proyecto}|${familia}|${idArnes}`;
+
+            if (
+                ultimoCierreRef.current ===
+                clave
+            ) {
+                return;
+            }
+
+            ultimoCierreRef.current =
+                clave;
+
+            void cerrarPlanDiario({
+                idArnes: Number(idArnes),
+                fechaSurtido: fecha,
+                proyecto,
+                familia,
+                idUsuario: idUsuarioActual,
+            }).catch(() => {
+                // El guardado automático no interrumpe
+                // el flujo del usuario.
+            });
+        }
+    }, [
+        materialesPlanDiario,
+        fecha,
+        proyecto,
+        familia,
+        idArnes,
+        idUsuarioActual,
+    ]);
+
 
 
 
@@ -949,7 +1022,7 @@ export function SurtidoMrpPage() {
     ]);
 
     // Carga las fechas disponibles
-    // de la importaciÃ³n vigente.
+    // de la importación vigente.
     useEffect(() => {
         const cargarFechas =
             async () => {
@@ -1099,7 +1172,7 @@ export function SurtidoMrpPage() {
         // En las vistas normales se requiere
         // fecha y proyecto seleccionados.
         //
-        // En No recibido, proyecto vaciÂ­o
+        // En No recibido, proyecto vaci­o
         // significa Todos los proyectos.
         if (
             !fecha ||
@@ -1302,43 +1375,60 @@ export function SurtidoMrpPage() {
         idArnes
     ]);
 
-    /*  useEffect(() => {
- 
-         if (
-             !fecha ||
-             !proyecto ||
-             !familia
-         ) {
-             return;
-         }
- 
-         const intervalo =
-             window.setInterval(() => {
- 
-                 void cargarPlanDiario(
-                     fecha,
-                     proyecto,
-                     familia
-                 );
- 
-             }, 10000);
- 
-         return () => {
-             window.clearInterval(
-                 intervalo
-             );
-         };
- 
-     }, [
-         fecha,
-         proyecto,
-         familia
-     ]);
- 
-  */
-    /*  // Conserva el material seleccionado despuÃ©s
+        // Auto-refresco inteligente: recarga el plan diario
+    // periódicamente solo cuando hay materiales pendientes,
+    // para que el estado COMPLETADO (verde) se refleje
+    // automáticamente sin recargar la página manualmente.
+    useEffect(() => {
+        if (
+            !fecha ||
+            !proyecto ||
+            !familia ||
+            modalEscaneoAbierto
+        ) {
+            return;
+        }
+
+        const tienePendientes =
+            materialesPlanDiario.some(
+                (material) =>
+                    material.pendiente > 0 &&
+                    !material.sinKitPics &&
+                    !material.pospuesto &&
+                    !material.posposicionPendiente
+            );
+
+        if (!tienePendientes) {
+            return;
+        }
+
+        const intervalo =
+            window.setInterval(() => {
+                void cargarPlanDiario(
+                    fecha,
+                    proyecto,
+                    familia
+                );
+            },
+            30000
+        );
+
+        return () => {
+            window.clearInterval(
+                intervalo
+            );
+        };
+    }, [
+        fecha,
+        proyecto,
+        familia,
+        materialesPlanDiario,
+        modalEscaneoAbierto,
+    ]);
+
+    /*  // Conserva el material seleccionado después
      // de actualizar el plan. Si no existe una
-     // selecciÃ³n, toma el primer material pendiente.
+     // selección, toma el primer material pendiente.
      useEffect(() => {
          if (materialesPlanDiario.length === 0) {
              setMaterialPlanSeleccionado(null);
@@ -1479,7 +1569,7 @@ export function SurtidoMrpPage() {
                 setErrorEscaneo(
                     obtenerMensajeError(
                         errorActual,
-                        "No se pudo solicitar la omisiÃ³n."
+                        "No se pudo solicitar la omisión."
                     )
                 );
             } finally {
@@ -1505,7 +1595,7 @@ export function SurtidoMrpPage() {
         if (esFechaFutura(fecha)) {
             setErrorEscaneo(
                 "No se permite registrar incidencias "
-                + "en una fecha posterior al dÃ­a actual."
+                + "en una fecha posterior al día actual."
             );
 
             return;
@@ -1540,7 +1630,7 @@ export function SurtidoMrpPage() {
                         idUsuarioActual,
 
                     observaciones:
-                        "No se encontrÃ³ kit disponible durante el surtido.",
+                        "No se encontró kit disponible durante el surtido.",
                 });
 
             setResultadoEscaneo(
@@ -1629,7 +1719,7 @@ export function SurtidoMrpPage() {
         }
     };
 
-    // Surte un Tape confirmando Ãºnicamente
+    // Surte un Tape confirmando únicamente
     const manejarSurtidoTape =
         async (
             numeroParte: string
@@ -1672,7 +1762,7 @@ export function SurtidoMrpPage() {
             /* if (esFechaFutura(fecha)) {
                 setErrorEscaneo(
                     "No se permite surtir Tape "
-                    + "de una fecha posterior al dÃ­a actual."
+                    + "de una fecha posterior al día actual."
                 );
 
                 return false;
@@ -1690,7 +1780,7 @@ export function SurtidoMrpPage() {
                     .toUpperCase()
             ) {
                 setErrorEscaneo(
-                    "El nÃºmero de parte capturado "
+                    "El número de parte capturado "
                     + "no corresponde al Tape actual."
                 );
 
@@ -1890,7 +1980,7 @@ export function SurtidoMrpPage() {
             /* if (esFechaFutura(fecha)) {
                 setErrorEscaneo(
                     "No se permite surtir material "
-                    + "de una fecha posterior al dÃ­a actual."
+                    + "de una fecha posterior al día actual."
                 );
 
                 return false;
@@ -2074,13 +2164,13 @@ export function SurtidoMrpPage() {
                         : null
                 );
 
-                // Si todavÃ­a falta material, mantiene
+                // Si todavía falta material, mantiene
                 // abierto el modal para otro escaneo.
                 if (!planCompletado) {
                     return true;
                 }
 
-                // Si completÃ³ el plan, conserva visible
+                // Si completó el plan, conserva visible
                 // el resultado durante 1.5 segundos.
                 if (
                     temporizadorCierreModalRef.current !==
@@ -2370,7 +2460,7 @@ export function SurtidoMrpPage() {
                                         idUsuarioActual,
 
                                     comentario:
-                                        "OmisiÃ³n temporal autorizada.",
+                                        "Omisión temporal autorizada.",
                                 });
 
 
@@ -2390,7 +2480,7 @@ export function SurtidoMrpPage() {
                                 setError(
                                     obtenerMensajeError(
                                         errorActual,
-                                        "No se pudo autorizar la omisiÃ³n."
+                                        "No se pudo autorizar la omisión."
                                     )
                                 );
                             }

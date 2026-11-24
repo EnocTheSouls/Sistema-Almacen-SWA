@@ -9,6 +9,8 @@ public static class AlertaCambioDisenoEndpoints
         MapAlertaCambioDisenoEndpoints(
             this RouteGroupBuilder group)
     {
+        group.RequireAuthorization();
+
         group.MapGet(
             "/alertas-diseno",
             async (

@@ -788,3 +788,31 @@ public sealed class ActualizarFechaCorridaDto
 
     public DateTime? FechaCorrida { get; set; }
 }
+
+public sealed class CierrePlanDiarioDto
+{
+    public int IdArnes { get; set; }
+
+    public DateTime FechaSurtido { get; set; }
+
+    public string Proyecto { get; set; } = string.Empty;
+
+    public string Familia { get; set; } = string.Empty;
+
+    public int IdUsuario { get; set; }
+}
+
+public sealed class ResultadoCierrePlanDiarioDto
+{
+    public bool Exitoso { get; set; }
+
+    public string Mensaje { get; set; } = string.Empty;
+
+    public long IdCompletado { get; set; }
+
+    public int MaterialesTotales { get; set; }
+
+    public int MaterialesCompletados { get; set; }
+
+    public decimal PorcentajeCompletado { get; set; }
+}

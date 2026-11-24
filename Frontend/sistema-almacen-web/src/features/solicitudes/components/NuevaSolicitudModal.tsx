@@ -956,18 +956,6 @@ export function NuevaSolicitudModal({
       return;
     }
 
-    if (
-      requiereCantidad &&
-      contextoQrPendiente
-        ?.maximoBolsas != null &&
-      cantidad >
-      contextoQrPendiente.maximoBolsas
-    ) {
-      mostrarMensajeError(
-        `Solo quedan disponibles ${contextoQrPendiente.maximoBolsas} bolsas para hoy.`
-      );
-      return;
-    }
     const numeroParteAgregado =
       materialPendiente.numeroParteMaterial;
 
@@ -1006,24 +994,6 @@ export function NuevaSolicitudModal({
           const nuevasBolsas =
             bolsasActuales +
             cantidad;
-
-          const maximoBolsas =
-            contextoQrPendiente
-              ?.maximoBolsas ??
-            materialExistente
-              .maximoBolsas;
-
-          if (
-            maximoBolsas != null &&
-            nuevasBolsas >
-            maximoBolsas
-          ) {
-            setError(
-              `El máximo permitido para este material es ${maximoBolsas} bolsas.`
-            );
-
-            return materialesActuales;
-          }
 
           const stdPack =
             contextoQrPendiente
@@ -1330,13 +1300,7 @@ export function NuevaSolicitudModal({
             !Number.isInteger(
               bolsas
             ) ||
-            bolsas <= 0 ||
-            (
-              material.maximoBolsas !=
-              null &&
-              bolsas >
-              material.maximoBolsas
-            )
+            bolsas <= 0
           );
         }
       );
@@ -2124,7 +2088,7 @@ export function NuevaSolicitudModal({
 
                         {contextoQrPendiente
                           ?.maximoBolsas != null &&
-                          contextoQrPendiente.maximoBolsas > 0 ? (
+                          contextoQrPendiente?.maximoBolsas > 0 ? (
                           <>
                             <select
                               id="cantidadMaterialPendiente"
@@ -2143,7 +2107,7 @@ export function NuevaSolicitudModal({
                                 {
                                   length:
                                     contextoQrPendiente
-                                      .maximoBolsas,
+                                      ?.maximoBolsas ?? 0,
                                 },
                                 (_, indice) =>
                                   indice + 1
@@ -2230,20 +2194,81 @@ export function NuevaSolicitudModal({
 
                               Disponible hoy:{" "}
                               <strong>
-                                {contextoQrPendiente
-                                  .maximoBolsas}{" "}
-                                {contextoQrPendiente
-                                  .maximoBolsas === 1
+                                {contextoQrPendiente?.maximoBolsas ?? 0}{" "}
+                                {(contextoQrPendiente?.maximoBolsas ?? 0) === 1
                                   ? "bolsa"
                                   : "bolsas"}
                               </strong>
                             </small>
                           </>
                         ) : (
-                          <div style={warningStyle}>
-                            El requerimiento diario de este
-                            material ya fue solicitado.
-                          </div>
+                          <>
+                            <input
+                              type="number"
+                              id="cantidadMaterialPendiente"
+                              value={cantidadPendiente}
+                              onChange={(event) => {
+                                setCantidadPendiente(
+                                  event.target.value
+                                );
+
+                                setError("");
+                              }}
+                              disabled={enviando}
+                              style={inputStyle}
+                              min="1"
+                            />
+
+                            <div
+                              style={{
+                                padding: "10px 12px",
+                                borderRadius: "8px",
+                                background: "#dbeafe",
+                                color: "#1e3a8a",
+                                fontSize: "13px",
+                                fontWeight: "700",
+                              }}
+                            >
+                              Selección:{" "}
+                              {cantidadPendiente}{" "}
+                              {Number(
+                                cantidadPendiente
+                              ) === 1
+                                ? "bolsa"
+                                : "bolsas"}
+
+                              {" = "}
+
+                              {Number(
+                                cantidadPendiente
+                              ) *
+                                Number(
+                                  contextoQrPendiente
+                                    ?.stdPack ??
+                                  materialPendiente
+                                    .stdPack ??
+                                  0
+                                )}{" "}
+                              piezas
+                            </div>
+
+                            <small
+                              style={{
+                                color: "#475569",
+                                lineHeight: 1.5,
+                              }}
+                            >
+                              Sin límite diario definido.{" "}
+                              <strong>
+                                Std Pack:{""}
+                                {contextoQrPendiente
+                                  ?.stdPack ??
+                                  materialPendiente
+                                    .stdPack ??
+                                  "Sin Standard Pack"}
+                              </strong>
+                            </small>
+                          </>
                         )}
                       </>
                     ) : (
@@ -2281,22 +2306,7 @@ export function NuevaSolicitudModal({
                       onClick={
                         confirmarMaterialPendiente
                       }
-                      disabled={
-                        enviando ||
-                        validandoQr ||
-                        (
-                          Number(
-                            contextoQrPendiente
-                              ?.stdPack ?? 0
-                          ) > 0 &&
-                          (
-                            contextoQrPendiente
-                              ?.maximoBolsas == null ||
-                            contextoQrPendiente
-                              .maximoBolsas <= 0
-                          )
-                        )
-                      }
+                      disabled={enviando || validandoQr}
                       style={{
                         ...primaryButtonStyle,
 
@@ -2304,40 +2314,9 @@ export function NuevaSolicitudModal({
                         minHeight: "44px",
 
                         opacity:
-                          enviando ||
-                            validandoQr ||
-                            (
-                              Number(
-                                contextoQrPendiente
-                                  ?.stdPack ?? 0
-                              ) > 0 &&
-                              (
-                                contextoQrPendiente
-                                  ?.maximoBolsas == null ||
-                                contextoQrPendiente
-                                  .maximoBolsas <= 0
-                              )
-                            )
-                            ? 0.65
-                            : 1,
+                          enviando || validandoQr ? 0.65 : 1,
 
-                        cursor:
-                          enviando ||
-                            validandoQr ||
-                            (
-                              Number(
-                                contextoQrPendiente
-                                  ?.stdPack ?? 0
-                              ) > 0 &&
-                              (
-                                contextoQrPendiente
-                                  ?.maximoBolsas == null ||
-                                contextoQrPendiente
-                                  .maximoBolsas <= 0
-                              )
-                            )
-                            ? "not-allowed"
-                            : "pointer",
+                        cursor: enviando || validandoQr ? "not-allowed" : "pointer",
                       }}
                     >
                       {validandoQr
@@ -2970,3 +2949,5 @@ const mensajeEscaneoIconoStyle = {
   fontSize: "15px",
   fontWeight: "900",
 };
+
+

@@ -6551,5 +6551,163 @@ public sealed class PlanDiarioRepository
         await command.ExecuteNonQueryAsync();
     }
 
-  
+    // Guarda un registro (snapshot) del surtido actual
+    // en la tabla plan_diario_completado.
+    public async Task<ResultadoCierrePlanDiarioDto>
+        RegistrarCierreAsync(
+            CierrePlanDiarioDto request)
+    {
+        var materiales =
+            await ObtenerMaterialesAsync(
+                request.FechaSurtido,
+                request.Proyecto,
+                request.Familia,
+                request.IdArnes
+            );
+
+        // Solo cuentan los materiales con plan
+        // diario mayor a cero.
+        var conPlan =
+            materiales
+                .Where(m => m.PlanDiario > 0)
+                .ToList();
+
+        var totales =
+            conPlan.Count;
+
+        var completados =
+            conPlan
+                .Count(m => m.Pendiente <= 0);
+
+        var porcentaje =
+            totales > 0
+                ? Math.Round(
+                    (decimal)completados /
+                    totales *
+                    100m,
+                    2
+                )
+                : 0m;
+
+        var idPlanSemanal =
+            materiales
+                .FirstOrDefault()?
+                .IdPlanSemanal ?? 0;
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+            INSERT INTO plan_diario_completado
+            (
+                id_plan_semanal,
+                id_arnes,
+                fecha_surtido,
+                fecha_produccion,
+                proyecto,
+                familia,
+                materiales_totales,
+                materiales_completados,
+                porcentaje_completado,
+                fecha_completado,
+                id_usuario
+            )
+            VALUES
+            (
+                @idPlanSemanal,
+                @idArnes,
+                @fechaSurtido,
+                @fechaProduccion,
+                @proyecto,
+                @familia,
+                @materialesTotales,
+                @materialesCompletados,
+                @porcentajeCompletado,
+                @fechaCompletado,
+                @idUsuario
+            );
+        """;
+
+        command.Parameters.AddWithValue(
+            "@idPlanSemanal",
+            idPlanSemanal
+        );
+
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            request.IdArnes
+        );
+
+        command.Parameters.AddWithValue(
+            "@fechaSurtido",
+            request.FechaSurtido.Date
+        );
+
+        command.Parameters.AddWithValue(
+            "@fechaProduccion",
+            request.FechaSurtido.Date
+        );
+
+        command.Parameters.AddWithValue(
+            "@proyecto",
+            request.Proyecto.Trim()
+        );
+
+        command.Parameters.AddWithValue(
+            "@familia",
+            request.Familia.Trim()
+        );
+
+        command.Parameters.AddWithValue(
+            "@materialesTotales",
+            totales
+        );
+
+        command.Parameters.AddWithValue(
+            "@materialesCompletados",
+            completados
+        );
+
+        command.Parameters.AddWithValue(
+            "@porcentajeCompletado",
+            porcentaje
+        );
+
+        command.Parameters.AddWithValue(
+            "@fechaCompletado",
+            DateTime.Now
+        );
+
+        command.Parameters.AddWithValue(
+            "@idUsuario",
+            request.IdUsuario
+        );
+
+        await command.ExecuteNonQueryAsync();
+
+        var idCompletado =
+            command.LastInsertedId;
+
+        return new ResultadoCierrePlanDiarioDto
+        {
+            Exitoso = true,
+            Mensaje =
+                "Registro de surtido guardado.",
+
+            IdCompletado = idCompletado,
+
+            MaterialesTotales = totales,
+
+            MaterialesCompletados = completados,
+
+            PorcentajeCompletado = porcentaje
+        };
+    }
+
+   
 }

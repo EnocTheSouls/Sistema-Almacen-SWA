@@ -721,6 +721,7 @@ ObtenerVersionesPorNumeroParteAsync(
         command.CommandText = """
     SELECT
         a.id_arnes,
+        a.id_familia,
         a.numero_parte_arnes,
         a.nivel_diseno,
         a.estado,
@@ -756,6 +757,11 @@ ObtenerVersionesPorNumeroParteAsync(
                     IdArnes =
                         reader.GetInt32(
                             "id_arnes"
+                        ),
+
+                    IdFamilia =
+                        reader.GetInt32(
+                            "id_familia"
                         ),
 
                     NumeroParteArnes =

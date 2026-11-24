@@ -35,18 +35,17 @@ public sealed class MaterialBarcodeExportService
             await _bomRepository
                 .ObtenerRelacionesCodigosBarrasAsync();
 
-        var relacionesConEstacion =
-      relaciones
-          .Where(
-              relacion =>
-                  relacion.IdEstacion.HasValue
-          )
-          .ToList();
+        // Se exportan todos los materiales del BOM vigente,
+        // tengan o no estacion asignada. La estacion se muestra
+        // cuando existe y queda vacia cuando no esta asignada.
+        var relacionesExportables =
+            relaciones
+                .ToList();
 
-        if (relacionesConEstacion.Count == 0)
+        if (relacionesExportables.Count == 0)
         {
             throw new InvalidOperationException(
-                "No existen materiales relacionados con una estación para generar etiquetas QR."
+                "No existen materiales en el BOM vigente para generar etiquetas QR."
             );
         }
 
@@ -55,12 +54,12 @@ public sealed class MaterialBarcodeExportService
 
         CrearHojaDatosQr(
             workbook,
-            relacionesConEstacion
+            relacionesExportables
         );
 
         CrearHojaEtiquetasQr(
             workbook,
-            relacionesConEstacion
+            relacionesExportables
         );
 
 

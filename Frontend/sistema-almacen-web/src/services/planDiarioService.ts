@@ -339,3 +339,35 @@ export async function obtenerArnesesPlan(
 
     return respuesta.data;
 }
+
+export type CierrePlanDiarioRequest = {
+    idArnes: number;
+    fechaSurtido: string;
+    proyecto: string;
+    familia: string;
+    idUsuario: number;
+};
+
+export type ResultadoCierrePlanDiario = {
+    exitoso: boolean;
+    mensaje: string;
+    idCompletado: number;
+    materialesTotales: number;
+    materialesCompletados: number;
+    porcentajeCompletado: number;
+};
+
+// Guarda un registro (snapshot) del surtido actual.
+export async function cerrarPlanDiario(
+    solicitud: CierrePlanDiarioRequest
+) {
+    const respuesta =
+        await apiClient.post<
+            ResultadoCierrePlanDiario
+        >(
+            "/plan-diario/cerrar",
+            solicitud
+        );
+
+    return respuesta.data;
+}

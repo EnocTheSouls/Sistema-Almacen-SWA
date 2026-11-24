@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.RateLimiting;
 using SistemaAlmacen.Api.Data;
 using SistemaAlmacen.Api.Dtos;
 using SistemaAlmacen.Api.Models;
@@ -110,6 +112,7 @@ public static class AuthEndpoints
             return Results.Ok(respuesta);
         })
         .WithName("IniciarSesion")
+        .RequireRateLimiting("login")
         .AllowAnonymous();
 
         // Cambia la contraseña del usuario autenticado.
@@ -259,7 +262,7 @@ public static class AuthEndpoints
     };
 
     var nuevaPassword =
-        usuarioLogin.NombreUsuario.ToUpper() + "123";
+        GenerarPasswordTemporal();
 
     var nuevoHash =
         passwordService.CrearHash(
@@ -295,5 +298,31 @@ public static class AuthEndpoints
             "ADMIN"
         )
 );
+    }
+
+    // Genera una contrasena temporal aleatoria y segura
+    // para restablecer el acceso de un usuario.
+    private static string GenerarPasswordTemporal()
+    {
+        const string caracteres =
+            "ABCDEFGHJKLMNPQRSTUVWXYZ" +
+            "abcdefghijkmnopqrstuvwxyz" +
+            "23456789";
+
+        var bytes =
+            RandomNumberGenerator.GetBytes(14);
+
+        var resultado =
+            new char[bytes.Length];
+
+        for (var i = 0; i < bytes.Length; i++)
+        {
+            resultado[i] =
+                caracteres[
+                    bytes[i] % caracteres.Length
+                ];
+        }
+
+        return new string(resultado);
     }
 }

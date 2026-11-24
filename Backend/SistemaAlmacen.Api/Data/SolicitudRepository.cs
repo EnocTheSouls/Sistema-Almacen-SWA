@@ -1,4 +1,4 @@
-using MySqlConnector;
+﻿using MySqlConnector;
 using SistemaAlmacen.Api.Dtos;
 using SistemaAlmacen.Api.Models;
 
@@ -15,7 +15,7 @@ public sealed class SolicitudRepository
         _connectionFactory = connectionFactory;
     }
 
-    // Obtiene todas las solicitudes, comenzando por la más reciente.
+    // Obtiene todas las solicitudes, comenzando por la mÃ¡s reciente.
     public async Task<List<Solicitud>> ObtenerTodasAsync()
     {
         var solicitudes = new List<Solicitud>();
@@ -59,7 +59,7 @@ public sealed class SolicitudRepository
         return solicitudes;
     }
 
-    // Obtiene únicamente las solicitudes pendientes.
+    // Obtiene Ãºnicamente las solicitudes pendientes.
     public async Task<List<Solicitud>>
         ObtenerPendientesAsync()
     {
@@ -107,7 +107,7 @@ public sealed class SolicitudRepository
     }
 
 
-    // Obtiene las solicitudes que tienen un estado específico.
+    // Obtiene las solicitudes que tienen un estado especÃ­fico.
     public async Task<List<Solicitud>> ObtenerPorEstadoAsync(
         int idEstado)
     {
@@ -158,7 +158,7 @@ public sealed class SolicitudRepository
         return solicitudes;
     }
 
-    // Obtiene las solicitudes creadas por un usuario específico.
+    // Obtiene las solicitudes creadas por un usuario especÃ­fico.
     public async Task<List<Solicitud>> ObtenerPorUsuarioAsync(
         int idUsuario)
     {
@@ -232,7 +232,7 @@ public sealed class SolicitudRepository
         await using var command =
             connection.CreateCommand();
 
-        // Construye las condiciones según los filtros recibidos.
+        // Construye las condiciones segÃºn los filtros recibidos.
         var condiciones = new List<string>();
 
         if (idEstado.HasValue)
@@ -306,7 +306,7 @@ public sealed class SolicitudRepository
 
         if (fechaHasta.HasValue)
         {
-            // Utiliza el día siguiente para incluir todo el día final.
+            // Utiliza el dÃ­a siguiente para incluir todo el dÃ­a final.
             condiciones.Add(
                 "s.fecha_solicitud < @fechaHastaExclusiva"
             );
@@ -409,7 +409,7 @@ public sealed class SolicitudRepository
         return solicitud;
     }
 
-    // Crea el encabezado y los detalles en una transacción.
+    // Crea el encabezado y los detalles en una transacciÃ³n.
     public async Task<Solicitud?> CrearAsync(
         int idProyecto,
         int idFamilia,
@@ -467,7 +467,7 @@ public sealed class SolicitudRepository
             string nombreFamiliaHistorico;
             string nombreEstacionHistorico;
 
-            // Obtiene los nombres históricos y valida la jerarquía completa.
+            // Obtiene los nombres histÃ³ricos y valida la jerarquÃ­a completa.
             await using (var estructuraCommand =
                 connection.CreateCommand())
             {
@@ -511,7 +511,7 @@ public sealed class SolicitudRepository
                 if (!await estructuraReader.ReadAsync())
                 {
                     throw new InvalidOperationException(
-                        "El proyecto, la familia y la estación seleccionados no forman una estructura válida."
+                        "El proyecto, la familia y la estaciÃ³n seleccionados no forman una estructura vÃ¡lida."
                     );
                 }
 
@@ -537,7 +537,7 @@ public sealed class SolicitudRepository
                 if (detalle.IdMaterial <= 0)
                 {
                     throw new InvalidOperationException(
-                        "La solicitud contiene un material inválido."
+                        "La solicitud contiene un material invÃ¡lido."
                     );
                 }
 
@@ -549,7 +549,7 @@ public sealed class SolicitudRepository
     )
     {
         throw new InvalidOperationException(
-            "La cantidad de bolsas debe ser un número entero mayor que cero."
+            "La cantidad de bolsas debe ser un nÃºmero entero mayor que cero."
         );
     }
 
@@ -559,7 +559,7 @@ public sealed class SolicitudRepository
     )
     {
         throw new InvalidOperationException(
-            "El material no tiene un Standard Pack válido."
+            "El material no tiene un Standard Pack vÃ¡lido."
         );
     }
 
@@ -586,7 +586,7 @@ public sealed class SolicitudRepository
     )
     {
         throw new InvalidOperationException(
-            "La cantidad calculada en piezas debe ser un número entero mayor que cero."
+            "La cantidad calculada en piezas debe ser un nÃºmero entero mayor que cero."
         );
     }
 }
@@ -630,7 +630,7 @@ else
                     )
                     {
                         throw new InvalidOperationException(
-                            "Todos los materiales escaneados deben incluir detalle BOM, arnés y estación."
+                            "Todos los materiales escaneados deben incluir detalle BOM, arnÃ©s y estaciÃ³n."
                         );
                     }
 
@@ -716,7 +716,7 @@ else
                     if (relacionesValidas != 1)
                     {
                         throw new InvalidOperationException(
-                            $"El material {detalle.IdMaterial} no corresponde al proyecto, familia, arnés, estación o detalle BOM indicado."
+                            $"El material {detalle.IdMaterial} no corresponde al proyecto, familia, arnÃ©s, estaciÃ³n o detalle BOM indicado."
                         );
                     }
                 }
@@ -741,7 +741,7 @@ else
                     )
                     {
                         throw new InvalidOperationException(
-                            "El contexto del material está incompleto."
+                            "El contexto del material estÃ¡ incompleto."
                         );
                     }
                 }
@@ -982,7 +982,7 @@ else
                 if (detallesConSurtido > 0)
                 {
                     throw new InvalidOperationException(
-                        "No se puede cancelar la solicitud porque uno o más materiales ya tienen cantidad surtida."
+                        "No se puede cancelar la solicitud porque uno o mÃ¡s materiales ya tienen cantidad surtida."
                     );
                 }
             }
@@ -1184,7 +1184,8 @@ else
         SurtirDetalleAsync(
             long idSolicitud,
             long idDetalle,
-            decimal cantidad)
+            decimal cantidad,
+            int idUsuario = 0)
     {
         await using var connection =
             _connectionFactory.CreateConnection();
@@ -1339,7 +1340,7 @@ else
                     Codigo =
                         "CANTIDAD_INVALIDA",
                     Mensaje =
-                        "La cantidad surtida debe ser un número entero mayor que cero."
+                        "La cantidad surtida debe ser un nÃºmero entero mayor que cero."
                 };
             }
 
@@ -1410,6 +1411,99 @@ else
                     );
 
                 await actualizarDetalleCommand
+                    .ExecuteNonQueryAsync();
+            }
+
+            // Registra el surtido para saber que linea pidio
+            // material faltante y cuanto se surtio.
+            await using (
+                var registroCommand =
+                    connection.CreateCommand()
+            )
+            {
+                registroCommand.Transaction =
+                    transaction;
+
+                registroCommand.CommandText = """
+                INSERT INTO solicitud_surtido_registro
+                (
+                    id_solicitud,
+                    id_detalle,
+                    id_proyecto,
+                    id_familia,
+                    id_estacion,
+                    id_material,
+                    numero_parte_material,
+                    descripcion_material,
+                    nombre_proyecto,
+                    nombre_familia,
+                    nombre_estacion,
+                    cantidad_solicitada,
+                    cantidad_surtida,
+                    cantidad_bolsas,
+                    id_usuario,
+                    fecha_surtido
+                )
+                SELECT
+                    s.id_solicitud,
+                    sd.id_detalle,
+                    s.id_proyecto,
+                    s.id_familia,
+                    COALESCE(
+                        sd.id_estacion,
+                        s.id_estacion
+                    ),
+                    sd.id_material,
+                    m.numero_parte_material,
+                    m.descripcion,
+                    s.nombre_proyecto_historico,
+                    s.nombre_familia_historico,
+                    s.nombre_estacion_historico,
+                    sd.cantidad_solicitada,
+                    @cantidad,
+                    sd.cantidad_bolsas,
+                    @idUsuario,
+                    @fechaSurtido
+                FROM solicitudes s
+                INNER JOIN solicitud_detalle sd
+                    ON sd.id_solicitud = s.id_solicitud
+                    AND sd.id_detalle = @idDetalle
+                LEFT JOIN materiales m
+                    ON m.id_material = sd.id_material
+                WHERE s.id_solicitud = @idSolicitud;
+                """;
+
+                registroCommand.Parameters
+                    .AddWithValue(
+                        "@cantidad",
+                        cantidad
+                    );
+
+                registroCommand.Parameters
+                    .AddWithValue(
+                        "@idUsuario",
+                        idUsuario
+                    );
+
+                registroCommand.Parameters
+                    .AddWithValue(
+                        "@fechaSurtido",
+                        DateTime.Now
+                    );
+
+                registroCommand.Parameters
+                    .AddWithValue(
+                        "@idDetalle",
+                        idDetalle
+                    );
+
+                registroCommand.Parameters
+                    .AddWithValue(
+                        "@idSolicitud",
+                        idSolicitud
+                    );
+
+                await registroCommand
                     .ExecuteNonQueryAsync();
             }
 
@@ -1551,7 +1645,7 @@ else
                 Codigo =
                     "SURTIDO_CORRECTO",
                 Mensaje =
-                    "La cantidad surtida se registró correctamente.",
+                    "La cantidad surtida se registrÃ³ correctamente.",
                 Solicitud =
                     solicitudActualizada
             };
@@ -1666,7 +1760,7 @@ else
                 return (
                     false,
                     "ULTIMO_MATERIAL",
-                    "No puedes eliminar el último material. Cancela la solicitud completa.",
+                    "No puedes eliminar el Ãºltimo material. Cancela la solicitud completa.",
                     null
                 );
             }
@@ -1831,7 +1925,7 @@ else
             COALESCE(
                 e.nombre,
                 s.nombre_estacion_historico,
-                'Estación eliminada'
+                'EstaciÃ³n eliminada'
             ) AS nombre_estacion,
 
             s.usuario_solicitud,
@@ -1867,7 +1961,7 @@ else
                 reader.GetInt64("id_solicitud"),
 
             IdEstado =
-                reader.GetInt32("id_estado"),
+                Convert.ToInt32(reader["id_estado"]),
 
             NombreEstado =
                 reader.GetString("nombre_estado"),
@@ -1885,7 +1979,7 @@ else
                 reader.GetOrdinal("id_proyecto")
             )
             ? null
-                : reader.GetInt32("id_proyecto"),
+                : Convert.ToInt32(reader["id_proyecto"]),
 
             NombreProyecto =
                  reader.GetString("nombre_proyecto"),
@@ -1894,7 +1988,7 @@ else
                  reader.GetOrdinal("id_familia")
             )
             ? null
-                : reader.GetInt32("id_familia"),
+                : Convert.ToInt32(reader["id_familia"]),
 
             NombreFamilia =
              reader.GetString("nombre_familia"),
@@ -1903,14 +1997,14 @@ else
              reader.GetOrdinal("id_estacion")
             )
             ? null
-            : reader.GetInt32("id_estacion"),
+            : Convert.ToInt32(reader["id_estacion"]),
 
             NombreEstacion =
     reader.GetString("nombre_estacion"),
 
 
             IdUsuarioSolicitud =
-                reader.GetInt32("usuario_solicitud"),
+                Convert.ToInt32(reader["usuario_solicitud"]),
 
             NombreUsuarioSolicitud =
                 reader.GetString(
@@ -2076,6 +2170,162 @@ else
                     "cantidad_surtida"
                 )
         };
+    }
+
+    // Lista los registros de surtido (material faltante)
+    // con filtros opcionales por estacion y rango de fechas.
+    public async Task<List<RegistroSurtidoSolicitudDto>>
+        ObtenerRegistrosSurtidoAsync(
+            int? idEstacion,
+            DateTime? desde,
+            DateTime? hasta)
+    {
+        var registros =
+            new List<RegistroSurtidoSolicitudDto>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT
+                id_registro,
+                id_solicitud,
+                id_detalle,
+                id_proyecto,
+                id_familia,
+                id_estacion,
+                id_material,
+                numero_parte_material,
+                descripcion_material,
+                nombre_proyecto,
+                nombre_familia,
+                nombre_estacion,
+                cantidad_solicitada,
+                cantidad_surtida,
+                cantidad_bolsas,
+                id_usuario,
+                fecha_surtido
+            FROM solicitud_surtido_registro
+            WHERE (@idEstacion IS NULL
+                OR id_estacion = @idEstacion)
+              AND (@desde IS NULL
+                OR fecha_surtido >= @desde)
+              AND (@hasta IS NULL
+                OR fecha_surtido <= @hasta)
+            ORDER BY fecha_surtido DESC;
+        """;
+
+        command.Parameters.AddWithValue(
+            "@idEstacion",
+            idEstacion.HasValue
+                ? idEstacion.Value
+                : DBNull.Value
+        );
+
+        command.Parameters.AddWithValue(
+            "@desde",
+            desde.HasValue
+                ? desde.Value
+                : DBNull.Value
+        );
+
+        command.Parameters.AddWithValue(
+            "@hasta",
+            hasta.HasValue
+                ? hasta.Value
+                : DBNull.Value
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            registros.Add(
+                new RegistroSurtidoSolicitudDto
+                {
+                    IdRegistro =
+                        reader.GetInt64("id_registro"),
+
+                    IdSolicitud =
+                        reader.GetInt64("id_solicitud"),
+
+                    IdDetalle =
+                        reader.GetInt64("id_detalle"),
+
+                    IdProyecto =
+                        Convert.IsDBNull(reader["id_proyecto"])
+                            ? null
+                            : Convert.ToInt32(reader["id_proyecto"]),
+
+                    IdFamilia =
+                        Convert.IsDBNull(reader["id_familia"])
+                            ? null
+                            : Convert.ToInt32(reader["id_familia"]),
+
+                    IdEstacion =
+                        Convert.IsDBNull(reader["id_estacion"])
+                            ? null
+                            : Convert.ToInt32(reader["id_estacion"]),
+
+                    IdMaterial =
+                        Convert.IsDBNull(reader["id_material"])
+                            ? null
+                            : Convert.ToInt32(reader["id_material"]),
+
+                    NumeroParteMaterial =
+                        Convert.IsDBNull(reader["numero_parte_material"])
+                            ? null
+                            : reader.GetString("numero_parte_material"),
+
+                    DescripcionMaterial =
+                        Convert.IsDBNull(reader["descripcion_material"])
+                            ? null
+                            : reader.GetString("descripcion_material"),
+
+                    NombreProyecto =
+                        Convert.IsDBNull(reader["nombre_proyecto"])
+                            ? null
+                            : reader.GetString("nombre_proyecto"),
+
+                    NombreFamilia =
+                        Convert.IsDBNull(reader["nombre_familia"])
+                            ? null
+                            : reader.GetString("nombre_familia"),
+
+                    NombreEstacion =
+                        Convert.IsDBNull(reader["nombre_estacion"])
+                            ? null
+                            : reader.GetString("nombre_estacion"),
+
+                    CantidadSolicitada =
+                        reader.GetDecimal("cantidad_solicitada"),
+
+                    CantidadSurtida =
+                        reader.GetDecimal("cantidad_surtida"),
+
+                    CantidadBolsas =
+                        Convert.IsDBNull(reader["cantidad_bolsas"])
+                            ? null
+                            : Convert.ToInt32(reader["cantidad_bolsas"]),
+
+                    IdUsuario =
+                        Convert.IsDBNull(reader["id_usuario"])
+                            ? null
+                            : Convert.ToInt32(reader["id_usuario"]),
+
+                    FechaSurtido =
+                        reader.GetDateTime("fecha_surtido")
+                }
+            );
+        }
+
+        return registros;
     }
 
 }

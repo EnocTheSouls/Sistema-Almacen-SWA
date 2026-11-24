@@ -1,8 +1,8 @@
-using SistemaAlmacen.Api.Services;
+﻿using SistemaAlmacen.Api.Services;
 
 namespace SistemaAlmacen.Api.Endpoints;
 
-// Expone la importación de estaciones
+// Expone la importaciÃ³n de estaciones
 // asignadas a los materiales del BOM.
 public static class MaterialStationImportEndpoints
 {
@@ -13,7 +13,8 @@ public static class MaterialStationImportEndpoints
         var grupo =
             app.MapGroup(
                 "/api/materiales"
-            );
+            )
+            .RequireAuthorization();
 
         grupo.MapPost(
             "/importar-estaciones",
@@ -62,7 +63,7 @@ public static class MaterialStationImportEndpoints
                     new
                     {
                         mensaje =
-                            "El archivo debe tener extensión .xlsx."
+                            "El archivo debe tener extensiÃ³n .xlsx."
                     }
                 );
             }
@@ -81,7 +82,7 @@ public static class MaterialStationImportEndpoints
                 new
                 {
                     mensaje =
-                        "La asignación de estaciones terminó correctamente.",
+                        "La asignaciÃ³n de estaciones terminÃ³ correctamente.",
 
                     resultado
                 }
@@ -114,7 +115,7 @@ public static class MaterialStationImportEndpoints
                     "No fue posible importar las estaciones de materiales.",
 
                 detail:
-                    ex.Message,
+                    "No fue posible completar la operacion.",
 
                 statusCode:
                     StatusCodes

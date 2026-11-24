@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Security.Claims;
 using ClosedXML.Excel;
 using SistemaAlmacen.Api.Data;
@@ -61,7 +61,7 @@ public static class MrpEndpoints
                     );
                 }
 
-                // Limita el tamaño del archivo a 20 MB.
+                // Limita el tamaÃ±o del archivo a 20 MB.
                 const long tamanoMaximo =
                     20 * 1024 * 1024;
 
@@ -74,7 +74,7 @@ public static class MrpEndpoints
                         new
                         {
                             mensaje =
-                                "El archivo supera el límite de 20 MB."
+                                "El archivo supera el lÃ­mite de 20 MB."
                         }
                     );
                 }
@@ -138,7 +138,7 @@ public static class MrpEndpoints
                             new
                             {
                                 mensaje =
-                                    "La hoja MRPFI230 está vacía."
+                                    "La hoja MRPFI230 estÃ¡ vacÃ­a."
                             }
                         );
                     }
@@ -149,7 +149,7 @@ public static class MrpEndpoints
                         );
 
                     // Solo estas columnas son indispensables.
-                    // Las demás columnas del Excel se ignoran
+                    // Las demÃ¡s columnas del Excel se ignoran
                     // o se leen como opcionales.
                     var columnasObligatorias =
                         new[]
@@ -270,7 +270,7 @@ public static class MrpEndpoints
                         )
                         {
                             errores.Add(
-                                $"Fila {numeroFila}: Material Number está vacío."
+                                $"Fila {numeroFila}: Material Number estÃ¡ vacÃ­o."
                             );
 
                             continue;
@@ -286,7 +286,7 @@ public static class MrpEndpoints
                         )
                         {
                             errores.Add(
-                                $"Fila {numeroFila}: Due Date (ETA) no es válida."
+                                $"Fila {numeroFila}: Due Date (ETA) no es vÃ¡lida."
                             );
 
                             continue;
@@ -305,7 +305,7 @@ public static class MrpEndpoints
                         )
                         {
                             errores.Add(
-                                $"Fila {numeroFila}: Reqd. Qty. no es válida."
+                                $"Fila {numeroFila}: Reqd. Qty. no es vÃ¡lida."
                             );
 
                             continue;
@@ -329,7 +329,7 @@ public static class MrpEndpoints
                         }
                         // Algunos materiales llegan desde MRP con
                         // Pack Size = 1 por un error de datos maestros.
-                        // Mientras Planeación corrige el STD Pack,
+                        // Mientras PlaneaciÃ³n corrige el STD Pack,
                         // se considera una sola bolsa.
                         var bolsasNecesarias =
                             cantidadRequerida <= 0
@@ -495,7 +495,7 @@ public static class MrpEndpoints
                             advertenciaPeriodo =
                                 $"El archivo no contiene registros para el viernes " +
                                 $"{viernesEsperado:dd/MM/yyyy}. " +
-                                $"La última fecha detectada fue " +
+                                $"La Ãºltima fecha detectada fue " +
                                 $"{fechaMaxima.Value:dd/MM/yyyy}.";
                         }
                     }
@@ -510,7 +510,7 @@ public static class MrpEndpoints
                             new
                             {
                                 mensaje =
-                                    "El archivo no contiene registros válidos para importar.",
+                                    "El archivo no contiene registros vÃ¡lidos para importar.",
 
                                 totalErrores =
                                     errores.Count,
@@ -537,7 +537,7 @@ public static class MrpEndpoints
                     return Results.Ok(
                         new
                         {
-                            mensaje = "El archivo semanal MRP se importó correctamente.",
+                            mensaje = "El archivo semanal MRP se importÃ³ correctamente.",
 
                             advertencia = advertenciaPeriodo,
 
@@ -588,10 +588,10 @@ public static class MrpEndpoints
                 {
                     return Results.Problem(
                         title:
-                            "No se completó la importación MRP",
+                            "No se completÃ³ la importaciÃ³n MRP",
 
                         detail:
-                            ex.Message,
+                    "No fue posible completar la operacion.",
 
                         statusCode:
                             StatusCodes
@@ -699,7 +699,7 @@ public static class MrpEndpoints
         );
     }
 
-    // Asocia cada encabezado con su número de columna.
+    // Asocia cada encabezado con su nÃºmero de columna.
     private static Dictionary<string, int>
         ObtenerColumnas(
             IXLRow filaEncabezados)
@@ -945,7 +945,7 @@ public static class MrpEndpoints
             return string.Empty;
         }
 
-        // Elimina saltos de línea y espacios duplicados.
+        // Elimina saltos de lÃ­nea y espacios duplicados.
         return string.Join(
             " ",
             texto

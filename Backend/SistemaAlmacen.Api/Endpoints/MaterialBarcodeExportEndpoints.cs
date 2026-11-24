@@ -1,9 +1,9 @@
-using SistemaAlmacen.Api.Services;
+﻿using SistemaAlmacen.Api.Services;
 
 namespace SistemaAlmacen.Api.Endpoints;
 
 // Expone la descarga del Excel
-// con los códigos QR.
+// con los cÃ³digos QR.
 public static class MaterialBarcodeExportEndpoints
 {
     public static IEndpointRouteBuilder
@@ -13,7 +13,8 @@ public static class MaterialBarcodeExportEndpoints
         var grupo =
             app.MapGroup(
                 "/api/materiales"
-            );
+            )
+            .RequireAuthorization();
 
         grupo.MapGet(
             "/exportar-codigos-qr",
@@ -63,7 +64,7 @@ public static class MaterialBarcodeExportEndpoints
         catch (Exception ex)
         {
             Console.Error.WriteLine(
-                "Error al exportar códigos QR:"
+                "Error al exportar cÃ³digos QR:"
             );
 
             Console.Error.WriteLine(
@@ -72,9 +73,9 @@ public static class MaterialBarcodeExportEndpoints
 
             return Results.Problem(
                 title:
-                    "No fue posible exportar los códigos QR.",
+                    "No fue posible exportar los cÃ³digos QR.",
                 detail:
-                    ex.Message,
+                    "No fue posible completar la operacion.",
                 statusCode:
                     StatusCodes
                         .Status500InternalServerError

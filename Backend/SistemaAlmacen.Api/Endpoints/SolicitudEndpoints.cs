@@ -976,7 +976,8 @@ public static class SolicitudEndpoints
             .SurtirDetalleAsync(
                 idSolicitud,
                 dto.IdDetalle,
-                dto.Cantidad
+                dto.Cantidad,
+                dto.IdUsuario
             );
             // Devuelve 404 cuando no existe la solicitud.
             if (resultado.Codigo ==
@@ -1169,6 +1170,29 @@ public static class SolicitudEndpoints
                 "Supervisor",
                 "Materialista"
             ));
+
+        // Lista los registros de surtido (material faltante).
+        grupo.MapGet(
+            "/surtido-registros",
+            async (
+                int? idEstacion,
+                DateTime? desde,
+                DateTime? hasta,
+                SolicitudRepository solicitudRepository
+            ) =>
+            {
+                var registros =
+                    await solicitudRepository
+                        .ObtenerRegistrosSurtidoAsync(
+                            idEstacion,
+                            desde,
+                            hasta
+                        );
+
+                return Results.Ok(registros);
+            }
+        )
+        .RequireAuthorization();
 
     }
 }
