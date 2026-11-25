@@ -14,13 +14,44 @@ public static class AlertaCambioDisenoEndpoints
         group.MapGet(
             "/alertas-diseno",
             async (
+                int page,
+                int pageSize,
                 AlertaCambioDisenoRepository repository) =>
             {
-                var resultado =
-                    await repository
-                        .ObtenerAlertasAsync();
+                if (page < 1)
+                {
+                    page = 1;
+                }
 
-                return Results.Ok(resultado);
+                if (pageSize < 1 || pageSize > 100)
+                {
+                    pageSize = 15;
+                }
+
+                var (alertas, totalCount) =
+                    await repository
+                        .ObtenerAlertasAsync(
+                            page,
+                            pageSize
+                        );
+
+                return Results.Ok(
+                    new
+                    {
+                        items = alertas,
+                        totalCount,
+                        page,
+                        pageSize,
+                        totalPages =
+                            Math.Max(
+                                1,
+                                (int)Math.Ceiling(
+                                    (double)totalCount /
+                                    pageSize
+                                )
+                            )
+                    }
+                );
             })
             .WithName(
                 "ObtenerAlertasDiseno")

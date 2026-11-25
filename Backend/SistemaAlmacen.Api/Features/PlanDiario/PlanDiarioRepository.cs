@@ -1977,9 +1977,9 @@ public sealed class PlanDiarioRepository
                 await ordenCommand.ExecuteScalarAsync();
 
                 if (
-                        idBomDetalleActual is null ||
-                        idBomDetalleActual is DBNull
-                    )
+                    idBomDetalleActual is null ||
+                    idBomDetalleActual is DBNull
+                )
                 {
                     Console.WriteLine(
                         "MODO DEMO - VALIDACION DE ORDEN OMITIDA"
@@ -1992,16 +1992,11 @@ public sealed class PlanDiarioRepository
                     !puedeOmitirOrden
                 )
                 {
-                    await transaction.RollbackAsync();
-
-                    return CrearError(
-                        "No puede omitir este material. "
-                        + "Primero debe atender el número "
-                        + "de parte actual o solicitar "
-                        + "su posposición."
-                    );
+                    // Se permite escanear cualquier material con
+                    // pendiente > 0, no solo el primero del orden.
+                    // La estacion se asigna luego via la relacion
+                    // de materiales (importar relacion).
                 }
-
 
             }
 

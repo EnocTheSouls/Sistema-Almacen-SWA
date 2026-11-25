@@ -392,6 +392,12 @@ public sealed class BomListExportService
             "DT" =>
                 "DT",
 
+            "WL" =>
+                "WL",
+
+            "KM" =>
+                "KM",
+
             _ =>
                 null
         };

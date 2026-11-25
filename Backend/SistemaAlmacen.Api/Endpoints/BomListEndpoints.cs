@@ -191,6 +191,12 @@ public static class BomListEndpoints
             "DT" =>
                 "DT",
 
+            "WL" =>
+                "WL",
+
+            "KM" =>
+                "KM",
+
             _ =>
                 null
         };

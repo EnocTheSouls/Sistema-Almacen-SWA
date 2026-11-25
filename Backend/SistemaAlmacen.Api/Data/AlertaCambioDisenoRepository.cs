@@ -23,8 +23,10 @@ public sealed class AlertaCambioDisenoRepository
     }
 
 
-    public async Task<List<AlertaCambioDiseno>>
-    ObtenerAlertasAsync()
+    public async Task<(List<AlertaCambioDiseno> Alertas, int TotalCount)>
+    ObtenerAlertasAsync(
+        int page,
+        int pageSize)
     {
         var alertas =
             new List<AlertaCambioDiseno>();
@@ -34,7 +36,7 @@ public sealed class AlertaCambioDisenoRepository
 
         if (importaciones.Count < 2)
         {
-            return alertas;
+            return (alertas, 0);
         }
 
         var comparativo =
@@ -44,65 +46,78 @@ public sealed class AlertaCambioDisenoRepository
                     importaciones[0]
                 );
 
-        foreach (
-            var cambio in comparativo
+        // Solo cambios de diseño reales (diseño distinto).
+        // Se descarta cualquier fila donde el diseño anterior
+        // y el nuevo sean iguales (no es un cambio).
+        var cambiosReales =
+            comparativo
                 .Where(x =>
                     x.TipoCambio ==
-                    "DISEÑO_MODIFICADO")
+                    "DISEÑO_MODIFICADO" &&
+                    !string.Equals(
+                        x.DisenoAnterior?.Trim(),
+                        x.DisenoNuevo?.Trim(),
+                        StringComparison.OrdinalIgnoreCase
+                    ))
                 .OrderBy(x =>
                     x.DiasRestantes)
-        )
-        {
-            if (
-                cambio.DiasRestantes < 0
-            )
-            {
-                continue;
-            }
+                .ToList();
 
-            var nivel =
-                cambio.DiasRestantes <= 14
-                    ? "Critica"
-                    : cambio.DiasRestantes <= 30
-                        ? "Alta"
-                        : "Media";
+        var totalCount =
+            cambiosReales.Count;
 
-            alertas.Add(
-                new AlertaCambioDiseno
-                {
-                    Proyecto =
-                        cambio.Proyecto,
+        var alertasPaginadas =
+            cambiosReales
+                .Skip(
+                    (page - 1) * pageSize
+                )
+                .Take(pageSize)
+                .Select(
+                    cambio =>
+                    {
+                        var nivel =
+                            cambio.DiasRestantes <= 14
+                                ? "Critica"
+                                : cambio.DiasRestantes <= 30
+                                    ? "Alta"
+                                    : "Media";
 
-                    Familia =
-                        cambio.Familia,
+                        return new AlertaCambioDiseno
+                        {
+                            Proyecto =
+                                cambio.Proyecto,
 
-                    ArnesActual =
-                        cambio.NumeroParteAnterior,
+                            Familia =
+                                cambio.Familia,
 
-                    DisenoActual =
-                        cambio.DisenoAnterior,
+                            ArnesActual =
+                                cambio.NumeroParteAnterior,
 
-                    ArnesSiguiente =
-                        cambio.NumeroParteNuevo,
+                            DisenoActual =
+                                cambio.DisenoAnterior,
 
-                    DisenoSiguiente =
-                        cambio.DisenoNuevo,
+                            ArnesSiguiente =
+                                cambio.NumeroParteNuevo,
 
-                    FechaCambio =
-                        DateOnly.FromDateTime(
-                            cambio.FechaInicio
-                        ),
+                            DisenoSiguiente =
+                                cambio.DisenoNuevo,
 
-                    DiasRestantes =
-                        cambio.DiasRestantes,
+                            FechaCambio =
+                                DateOnly.FromDateTime(
+                                    cambio.FechaInicio
+                                ),
 
-                    NivelAlerta =
-                        nivel
-                }
-            );
-        }
+                            DiasRestantes =
+                                cambio.DiasRestantes,
 
-        return alertas;
+                            NivelAlerta =
+                                nivel
+                        };
+                    }
+                )
+                .ToList();
+
+        return (alertasPaginadas, totalCount);
     }
 
     private async Task<List<long>>
