@@ -2208,8 +2208,18 @@ export function NuevaSolicitudModal({
                               id="cantidadMaterialPendiente"
                               value={cantidadPendiente}
                               onChange={(event) => {
+                                // Solo enteros (sin decimales).
+                                const valor =
+                                  event.target.value;
+
                                 setCantidadPendiente(
-                                  event.target.value
+                                  valor === ""
+                                    ? ""
+                                    : String(
+                                        Math.trunc(
+                                          Number(valor)
+                                        )
+                                      )
                                 );
 
                                 setError("");
@@ -2217,6 +2227,8 @@ export function NuevaSolicitudModal({
                               disabled={enviando}
                               style={inputStyle}
                               min="1"
+                              step="1"
+                              inputMode="numeric"
                             />
 
                             <div

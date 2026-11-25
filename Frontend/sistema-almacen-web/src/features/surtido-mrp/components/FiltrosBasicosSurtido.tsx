@@ -1,4 +1,9 @@
 import {
+    useEffect,
+    useState,
+} from "react";
+
+import {
     formGroupStyle,
     inputStyle,
     labelStyle,
@@ -87,12 +92,71 @@ export function FiltrosBasicosSurtido({
         fechasOrdenadas.length - 1
         ];
 
+    // Detecta modo movil para compactar el filtro
+    // y reducir el tamano de la letra.
+    const [modoMovil, setModoMovil] =
+        useState(
+            () =>
+                typeof window !== "undefined" &&
+                window.matchMedia(
+                    "(max-width: 767px)"
+                ).matches
+        );
+
+    useEffect(() => {
+        const media =
+            window.matchMedia(
+                "(max-width: 767px)"
+            );
+
+        const manejador = (
+            evento: MediaQueryListEvent
+        ) => {
+            setModoMovil(evento.matches);
+        };
+
+        media.addEventListener(
+            "change",
+            manejador
+        );
+
+        return () => {
+            media.removeEventListener(
+                "change",
+                manejador
+            );
+        };
+    }, []);
+
+    const estiloGrupo = modoMovil
+        ? {
+            ...formGroupStyle,
+            marginBottom: "6px",
+        }
+        : formGroupStyle;
+
+    const estiloLabel = modoMovil
+        ? {
+            ...labelStyle,
+            fontSize: "10px",
+            marginBottom: "2px",
+        }
+        : labelStyle;
+
+    const estiloInput = modoMovil
+        ? {
+            ...inputStyle,
+            fontSize: "12px",
+            padding: "6px 8px",
+        }
+        : inputStyle;
+
     return (
         <>
-            <div style={formGroupStyle}>
+            <div style={estiloGrupo}>
                 <label
                     htmlFor="fechaSurtido"
-                    style={labelStyle}
+                    style={estiloLabel}
                 >
                     Fecha de surtido
                 </label>
@@ -126,7 +190,7 @@ export function FiltrosBasicosSurtido({
                         );
                     }}
                     style={{
-                        ...inputStyle,
+                        ...estiloInput,
 
                         colorScheme:
                             "light",
@@ -139,10 +203,10 @@ export function FiltrosBasicosSurtido({
                     }}
                 />
             </div>
-            <div style={formGroupStyle}>
+            <div style={estiloGrupo}>
                 <label
                     htmlFor="busquedaSurtido"
-                    style={labelStyle}
+                    style={estiloLabel}
                 >
                     Buscar material
                 </label>
@@ -158,13 +222,13 @@ export function FiltrosBasicosSurtido({
                         );
                     }}
                     placeholder="Número o descripción"
-                    style={inputStyle}
+                    style={estiloInput}
                 />
             </div>
-            <div style={formGroupStyle}>
+            <div style={estiloGrupo}>
                 <label
                     htmlFor="proyectoSurtido"
-                    style={labelStyle}
+                    style={estiloLabel}
                 >
                     Proyecto
                 </label>
@@ -181,7 +245,7 @@ export function FiltrosBasicosSurtido({
                             event.target.value
                         );
                     }}
-                    style={inputStyle}
+                    style={estiloInput}
                 >
                     <option value="">
                         {cargandoProyectos
@@ -202,10 +266,10 @@ export function FiltrosBasicosSurtido({
                 </select>
             </div>
 
-            <div style={formGroupStyle}>
+            <div style={estiloGrupo}>
                 <label
                     htmlFor="familiaSurtido"
-                    style={labelStyle}
+                    style={estiloLabel}
                 >
                     Familia
                 </label>
@@ -222,7 +286,7 @@ export function FiltrosBasicosSurtido({
                             event.target.value
                         );
                     }}
-                    style={inputStyle}
+                    style={estiloInput}
                 >
                     <option value="">
                         {cargandoFamilias
@@ -244,10 +308,10 @@ export function FiltrosBasicosSurtido({
                     )}
                 </select>
             </div>
-            <div style={formGroupStyle}>
+            <div style={estiloGrupo}>
                 <label
                     htmlFor="arnesSurtido"
-                    style={labelStyle}
+                    style={estiloLabel}
                 >
                     Arnés
                 </label>
@@ -264,7 +328,7 @@ export function FiltrosBasicosSurtido({
                             event.target.value
                         );
                     }}
-                    style={inputStyle}
+                    style={estiloInput}
                 >
                     <option value="">
                         {cargandoArneses

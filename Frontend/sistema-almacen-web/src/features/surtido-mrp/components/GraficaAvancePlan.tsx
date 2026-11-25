@@ -228,7 +228,7 @@ const contenedorStyle = {
     display: "flex",
     flexDirection: "row" as const,
     alignItems: "center",
-    justifyContent: "flex-end",
+    justifyContent: "CENTER",
 
     gap: "10px",
     padding: "2px 6px",

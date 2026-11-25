@@ -140,11 +140,10 @@ export const selectionLabelStyle = {
     marginBottom: "5px",
 
     color: "#64748b",
-    fontSize: "11px",
+    fontSize: "14px",
     fontWeight: "800",
-
     letterSpacing: "0.04em",
-    textTransform: "uppercase" as const,
+
 };
 
 export const resultsHeaderStyle = {

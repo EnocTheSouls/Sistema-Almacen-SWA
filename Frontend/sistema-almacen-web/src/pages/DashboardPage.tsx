@@ -165,6 +165,11 @@ export function DashboardPage() {
   ] = useState<AlertaCambioDiseno[]>([]);
 
   const [
+    totalAlertasDiseno,
+    setTotalAlertasDiseno,
+  ] = useState(0);
+
+  const [
     mostrarAlertasDiseno,
     setMostrarAlertasDiseno,
   ] = useState(false);
@@ -232,6 +237,8 @@ export function DashboardPage() {
   const configuracion =
     configuracionInicial;
 
+  const ALERTAS_POR_PAGINA = 15;
+
   // Carga los KPI y las solicitudes sin acumular Requisiciones.
   const cargarDatos = useCallback(
     async (
@@ -273,7 +280,10 @@ export function DashboardPage() {
         ] = await Promise.all([
           obtenerDashboard(),
           obtenerSolicitudes(),
-          obtenerAlertasDiseno(),
+          obtenerAlertasDiseno(
+            paginaAlertas,
+            ALERTAS_POR_PAGINA
+          ),
         ]);
 
         setDashboard(
@@ -285,7 +295,11 @@ export function DashboardPage() {
         );
 
         setAlertasDiseno(
-          alertasData
+          alertasData.items
+        );
+
+        setTotalAlertasDiseno(
+          alertasData.totalCount
         );
 
         console.log(
@@ -295,7 +309,7 @@ export function DashboardPage() {
 
         console.log(
           "TOTAL ALERTAS",
-          alertasData.length
+          alertasData.totalCount
         );
 
 
@@ -609,24 +623,13 @@ export function DashboardPage() {
   const alertasResumen =
     alertasOrdenadas.slice(0, 3);
 
-
-  const ALERTAS_POR_PAGINA = 15;
-
   const totalPaginasAlertas =
     Math.max(
       1,
       Math.ceil(
-        alertasDiseno.length /
+        totalAlertasDiseno /
         ALERTAS_POR_PAGINA
       )
-    );
-
-  const alertasPaginadas =
-    alertasOrdenadas.slice(
-      (paginaAlertas - 1) *
-      ALERTAS_POR_PAGINA,
-      paginaAlertas *
-      ALERTAS_POR_PAGINA
     );
 
   const abrirDetalle = (
@@ -906,7 +909,7 @@ export function DashboardPage() {
             mostrarAlertasDiseno
           }
           alertas={
-            alertasPaginadas
+            alertasDiseno
           }
           pagina={
             paginaAlertas
