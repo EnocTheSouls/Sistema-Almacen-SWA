@@ -1,3 +1,5 @@
+using Serilog;
+using Serilog.Context;
 using System.Linq;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -16,6 +18,14 @@ using SistemaAlmacen.Api.Features.PlanDiario;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configura el logging estructurado con Serilog (consola + enrich).
+builder.Host.UseSerilog((context, services, configuration) =>
+    configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext()
+        .WriteTo.Console());
 
 // Configura la documentación OpenAPI.
 builder.Services.AddOpenApi();
@@ -60,18 +70,57 @@ builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"))
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<BitacoraRepository>();
 
+// Cache en memoria para catalogos (Paso 9: rendimiento).
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<CatalogCache>();
+
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
+
+// Versionado de API: por defecto v1 (no rompe rutas actuales).
+builder.Services.AddApiVersioning(opciones =>
+{
+    opciones.AssumeDefaultVersionWhenUnspecified = true;
+    opciones.DefaultApiVersion = new Microsoft.AspNetCore.Mvc.ApiVersion(1, 0);
+    opciones.ReportApiVersions = true;
+});
+
 builder.Services.AddSignalR();
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(opciones =>
+{
+    // Politica: solo administradores.
+    opciones.AddPolicy(
+        "Admin",
+        policy => policy.RequireRole("ADMINISTRADOR"));
+
+    // Politica: roles operativos (surtido, produccion, materiales, supervisor).
+    opciones.AddPolicy(
+        "Operativo",
+        policy => policy.RequireRole(
+            "ADMINISTRADOR",
+            "SUPERVISOR",
+            "MATERIALISTA",
+            "PRODUCCION",
+            "SURTIDOR"));
+
+    // Politica: cualquier rol autenticado (incluye CONSULTA).
+    opciones.AddPolicy(
+        "Lectura",
+        policy => policy.RequireAuthenticatedUser());
+});
+
+// Health checks para monitoreo (orquestadores, uptime, alertas).
+builder.Services.AddHealthChecks().AddCheck(
+    "api",
+    () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy("API OK"));
 
 // Limita el tamano maximo de las solicitudes (10 MB)
-// para mitigar cargas abusivas y DoS.
 builder.WebHost.ConfigureKestrel(
     opciones =>
     {
         opciones.Limits.MaxRequestBodySize =
-            10 * 1024 * 1024;
+            15 * 1024 * 1024;
     }
 );
 
@@ -232,6 +281,24 @@ new JwtBearerEvents
 
 var app = builder.Build();
 
+// Registra un ID de correlacion por request y lo propaga al log.
+app.Use(async (context, next) =>
+{
+    var correlationId =
+        context.Request.Headers["X-Correlation-Id"].FirstOrDefault()
+        ?? Guid.NewGuid().ToString("N");
+
+    context.Response.Headers["X-Correlation-Id"] = correlationId;
+
+    using (LogContext.PushProperty("CorrelationId", correlationId))
+    {
+        await next();
+    }
+});
+
+// Log de cada request (metodo, ruta, codigo y latencia).
+app.UseSerilogRequestLogging();
+
 // En produccion, cualquier excepcion no controlada
 // devuelve un mensaje generico sin exponer detalles
 // internos (SQL, rutas, etc.). El detalle se registra
@@ -301,6 +368,9 @@ app.MapGet("/", () => Results.Ok(new
     estado = "API funcionando"
 }));
 
+// Endpoint de salud para monitoreo.
+app.MapHealthChecks("/health");
+
 // Verifica temporalmente la conexión con MySQL.
 app.MapGet(
     "/api/database/test",
@@ -358,7 +428,7 @@ app.MapGet(
             );
         }
     }
-).RequireAuthorization();
+).RequireAuthorization("Admin");
 
 // Devuelve información del usuario autenticado.
 app.MapGet(

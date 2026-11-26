@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/SistemaAlmacen.Api.Tests/SistemaAlmacen.Api.Tests.csproj" />
+  </Folder>
+  <Project Path="SistemaAlmacen.Api/SistemaAlmacen.Api.csproj" />
+</Solution>
