@@ -2,6 +2,9 @@ using SistemaAlmacen.Api.Data;
 
 namespace SistemaAlmacen.Api.Features.PlanDiario;
 
+// Gestiona el "pospuesto" del plan diario: un material se bloquea
+// para ese dia y un supervisor lo autoriza/rechaza/reactiva.
+// El desbloqueo es por fecha_surtido.
 public sealed class PlanDiarioPosposicionRepository
 {
     private readonly MySqlConnectionFactory
@@ -36,6 +39,8 @@ public sealed class PlanDiarioPosposicionRepository
         _connectionFactory = connectionFactory;
     }
 
+    // Registra la solicitud de posposicion (queda PENDIENTE_AUTORIZACION)
+    // y guarda el historial. El desbloqueo solo aplica a fecha_surtido.
     public async Task<ResultadoPosposicionDto>
         SolicitarAsync(
             SolicitarPosposicionDto request)
@@ -308,6 +313,7 @@ public sealed class PlanDiarioPosposicionRepository
                     INSERT INTO
                     plan_diario_posposiciones (
                         fecha_surtido,
+                        fecha_produccion,
                         id_proyecto,
                         id_familia,
                         id_material,
@@ -319,6 +325,7 @@ public sealed class PlanDiarioPosposicionRepository
                         id_usuario_solicita
                     )
                     VALUES (
+                        @fechaSurtido,
                         @fechaSurtido,
                         @idProyecto,
                         @idFamilia,
@@ -427,6 +434,8 @@ public sealed class PlanDiarioPosposicionRepository
         }
     }
 
+    // El supervisor autoriza o rechaza la posposicion
+    // (AUTORIZADA / RECHAZADA) y se guarda el historial.
     public async Task<ResultadoPosposicionDto>
         ResolverAsync(
             ResolverPosposicionDto request)
@@ -695,6 +704,7 @@ public sealed class PlanDiarioPosposicionRepository
         }
     }
 
+    // Reabre una posposicion rechazada: vuelve a PENDIENTE_AUTORIZACION.
     public async Task<ResultadoPosposicionDto>
         ReactivarAsync(
             ReactivarPosposicionDto request)
@@ -910,9 +920,10 @@ public sealed class PlanDiarioPosposicionRepository
         }
     }
 
-    public async Task<
-        List<PosposicionPendienteDto>
-    > ObtenerPendientesAsync()
+    // Lista las posposiciones PENDIENTE_AUTORIZACION o AUTORIZADA
+    // para que el supervisor las revise (sin filtrar por fecha).
+    public async Task<List<PosposicionPendienteDto>>
+        ObtenerPendientesAsync()
     {
         var resultados =
             new List<PosposicionPendienteDto>();

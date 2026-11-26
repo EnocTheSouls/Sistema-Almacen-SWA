@@ -6,6 +6,8 @@ using SistemaAlmacen.Api.Models;
 
 namespace SistemaAlmacen.Api.Data;
 
+// Comparaciones 5MF y transiciones de diseno (anterior vs nuevo),
+// asociando siempre por proyecto. Solo cambios de diseno reales.
 public sealed class CambioDisenoRepository
 {
 
@@ -1221,8 +1223,328 @@ ObtenerDetalleCambioAsync(
 
 
     public async Task CrearPlanSemanalSiNoExisteAsync(
-    string numeroParte)
+        string numeroParte)
     {
         await Task.CompletedTask;
+    }
+
+    // Compara el 5MF del periodo anterior contra el nuevo,
+    // pero asociando SIEMPRE por proyecto: para cada proyecto
+    // se toman sus dos importaciones mas recientes (nuevo vs
+    // anterior) y se comparan entre si. Nunca se compara un
+    // proyecto contra otro (p.ej. Rivian vs Stellantis).
+    // Solo devuelve cambios de diseno reales.
+    public async Task<List<ComparativoArnes5MfDto>>
+        ObtenerComparativoUltimoPeriodoAsync()
+    {
+        var resultado =
+            new List<ComparativoArnes5MfDto>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        // Importaciones completadas que tienen datos de plan,
+        // de la mas reciente a la mas antigua.
+        var importsOrdenados =
+            new List<long>();
+
+        await using (var command =
+            connection.CreateCommand())
+        {
+            command.CommandText = """
+        SELECT DISTINCT
+            psa.id_importacion_5mf
+        FROM plan_semanal_arnes psa
+        INNER JOIN importaciones_5mf i
+            ON i.id_importacion_5mf =
+               psa.id_importacion_5mf
+        WHERE i.estado LIKE 'Completado%'
+        ORDER BY
+            psa.id_importacion_5mf DESC;
+        """;
+
+            await using var reader =
+                await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                importsOrdenados.Add(
+                    reader.GetInt64(
+                        "id_importacion_5mf"
+                    )
+                );
+            }
+        }
+
+        if (importsOrdenados.Count < 2)
+        {
+            return resultado;
+        }
+
+        // Proyectos que contiene cada importacion y la firma
+        // de diseno (arnes|nivel) por proyecto, para detectar
+        // importaciones repetidas sin cambios.
+        var proyectosPorImport =
+            new Dictionary<long, HashSet<int>>();
+
+        var firmasPorImportProyecto =
+            new Dictionary<long, Dictionary<int, HashSet<string>>>();
+
+        await using (var command =
+            connection.CreateCommand())
+        {
+            command.CommandText = """
+        SELECT
+            psa.id_importacion_5mf,
+            p.id_proyecto,
+            a.numero_parte_arnes,
+            a.nivel_diseno
+        FROM plan_semanal_arnes psa
+        INNER JOIN importaciones_5mf i
+            ON i.id_importacion_5mf =
+               psa.id_importacion_5mf
+        INNER JOIN arneses a
+            ON a.id_arnes = psa.id_arnes
+        INNER JOIN familias f
+            ON f.id_familia = a.id_familia
+        INNER JOIN proyectos p
+            ON p.id_proyecto = f.id_proyecto
+        WHERE i.estado LIKE 'Completado%';
+        """;
+
+            await using var reader =
+                await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                var idImport =
+                    reader.GetInt64(
+                        "id_importacion_5mf"
+                    );
+
+                var idProyecto =
+                    reader.GetInt32(
+                        "id_proyecto"
+                    );
+
+                var numeroParte =
+                    reader.GetString(
+                        "numero_parte_arnes"
+                    );
+
+                var nivelDiseno =
+                    reader.GetString(
+                        "nivel_diseno"
+                    );
+
+                if (!proyectosPorImport
+                    .TryGetValue(
+                        idImport,
+                        out var set))
+                {
+                    set = new HashSet<int>();
+
+                    proyectosPorImport[
+                        idImport
+                    ] = set;
+                }
+
+                set.Add(idProyecto);
+
+                if (!firmasPorImportProyecto
+                    .TryGetValue(
+                        idImport,
+                        out var porProyecto))
+                {
+                    porProyecto =
+                        new Dictionary<int, HashSet<string>>();
+
+                    firmasPorImportProyecto[
+                        idImport
+                    ] = porProyecto;
+                }
+
+                if (!porProyecto
+                    .TryGetValue(
+                        idProyecto,
+                        out var elementos))
+                {
+                    elementos =
+                        new HashSet<string>();
+
+                    porProyecto[
+                        idProyecto
+                    ] = elementos;
+                }
+
+                elementos.Add(
+                    $"{numeroParte}|{nivelDiseno}"
+                );
+            }
+        }
+
+        // Firma estable (ordenada) por importacion y proyecto.
+        var firmas =
+            new Dictionary<long, Dictionary<int, string>>();
+
+        foreach (var kvpImport in firmasPorImportProyecto)
+        {
+            var porProyecto =
+                new Dictionary<int, string>();
+
+            foreach (var kvpProyecto in kvpImport.Value)
+            {
+                porProyecto[
+                    kvpProyecto.Key
+                ] = string.Join(
+                    ";",
+                    kvpProyecto.Value
+                        .OrderBy(x => x)
+                );
+            }
+
+            firmas[kvpImport.Key] = porProyecto;
+        }
+
+        // Para cada proyecto, empareja su importacion mas
+        // reciente (nuevo) con la anterior (previo).
+        var importsPorProyecto =
+            new Dictionary<int, List<long>>();
+
+        foreach (var idImport in importsOrdenados)
+        {
+            if (!proyectosPorImport.TryGetValue(
+                idImport,
+                out var proyectos))
+            {
+                continue;
+            }
+
+            foreach (var idProyecto in proyectos)
+            {
+                if (!importsPorProyecto
+                    .TryGetValue(
+                        idProyecto,
+                        out var lista))
+                {
+                    lista = new List<long>();
+
+                    importsPorProyecto[
+                        idProyecto
+                    ] = lista;
+                }
+
+                // Omite importaciones repetidas (misma firma de
+                // diseno que la mas reciente ya tomada) para que
+                // un re-import del mismo archivo no oculte un
+                // cambio real anterior.
+                if (lista.Count > 0)
+                {
+                    var idUltimo =
+                        lista[^1];
+
+                    var firmaActual =
+                        ObtenerFirma(
+                            firmas,
+                            idImport,
+                            idProyecto
+                        );
+
+                    var firmaUltima =
+                        ObtenerFirma(
+                            firmas,
+                            idUltimo,
+                            idProyecto
+                        );
+
+                    if (firmaActual == firmaUltima)
+                    {
+                        continue;
+                    }
+                }
+
+                lista.Add(idImport);
+            }
+        }
+
+        var paresProcesados =
+            new HashSet<string>();
+
+        foreach (var kvp in importsPorProyecto)
+        {
+            var lista = kvp.Value;
+
+            if (lista.Count < 2)
+            {
+                continue;
+            }
+
+            var actual = lista[0];
+
+            var anterior = lista[1];
+
+            var clave =
+                $"{anterior}|{actual}";
+
+            if (!paresProcesados.Add(clave))
+            {
+                continue;
+            }
+
+            var comparativo =
+                await ObtenerComparativoArnesesAsync(
+                    anterior,
+                    actual
+                );
+
+            foreach (var cambio in comparativo)
+            {
+                if (cambio.TipoCambio !=
+                    "DISEÑO_MODIFICADO")
+                {
+                    continue;
+                }
+
+                if (string.Equals(
+                    cambio.DisenoAnterior?.Trim(),
+                    cambio.DisenoNuevo?.Trim(),
+                    StringComparison
+                        .OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                // Descarta cambios cuya fecha ya paso: solo
+                // interesan los vigentes o futuros.
+                if (cambio.DiasRestantes < 0)
+                {
+                    continue;
+                }
+
+                resultado.Add(cambio);
+            }
+        }
+
+        return resultado;
+    }
+
+    private static string ObtenerFirma(
+        Dictionary<long, Dictionary<int, string>> firmas,
+        long idImport,
+        int idProyecto)
+    {
+        if (firmas.TryGetValue(
+            idImport,
+            out var porProyecto) &&
+            porProyecto.TryGetValue(
+                idProyecto,
+                out var firma))
+        {
+            return firma;
+        }
+
+        return string.Empty;
     }
 }

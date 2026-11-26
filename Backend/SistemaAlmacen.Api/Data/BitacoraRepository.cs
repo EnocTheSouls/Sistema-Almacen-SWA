@@ -2,6 +2,7 @@ namespace SistemaAlmacen.Api.Data;
 
 using SistemaAlmacen.Api.Dtos;
 
+// Registra y consulta la bitacora de acciones del sistema.
 public sealed class BitacoraRepository
 {
     private readonly MySqlConnectionFactory

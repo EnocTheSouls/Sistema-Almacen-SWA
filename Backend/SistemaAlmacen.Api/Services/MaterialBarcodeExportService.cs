@@ -10,6 +10,8 @@ namespace SistemaAlmacen.Api.Services;
 
 // Genera un Excel con los códigos QR
 // de todos los materiales del catálogo.
+// Genera el Excel de etiquetas QR: un unico QR por material
+// (numero de parte), sin agrupar por diseno. Estacion opcional.
 public sealed class MaterialBarcodeExportService
 {
     private readonly BomRepository
@@ -141,16 +143,26 @@ public sealed class MaterialBarcodeExportService
 
         worksheet.Row(1).Height = 28;
 
-        // Solo exporta relaciones con estación asignada.
+        // Un solo QR por material (numero de parte), sin
+        // separar ni agrupar por diseno. Se toma la fila que
+        // tenga estacion asignada (si existe), para no perder
+        // la estacion cuando el material aparece en varios
+        // disenos. La estacion es opcional.
         var filasExportables =
             relaciones
                 .GroupBy(
                     relacion =>
-                        relacion.IdBomDetalle
+                        relacion.NumeroParteMaterial
                 )
                 .Select(
                     grupo =>
-                        grupo.First()
+                        grupo.FirstOrDefault(
+                            x =>
+                                !string.IsNullOrWhiteSpace(
+                                    x.Estacion
+                                )
+                        )
+                        ?? grupo.First()
                 )
                 .OrderBy(
                     relacion =>
@@ -253,7 +265,7 @@ public sealed class MaterialBarcodeExportService
             worksheet
                 .AddPicture(
                     imagenStream,
-                    $"QR_{relacion.IdBomDetalle}"
+                    $"QR_{relacion.NumeroParteMaterial}"
                 )
                 .MoveTo(
                     worksheet.Cell(
@@ -348,10 +360,22 @@ public sealed class MaterialBarcodeExportService
                 "ETIQUETAS_QR"
             );
 
+        // Un solo QR por material (numero de parte), sin
+        // agrupar por diseno. Se prioriza la fila con estacion
+        // asignada para no perderla.
         var filasExportables =
             relaciones
-                .GroupBy(x => x.IdBomDetalle)
-                .Select(x => x.First())
+                .GroupBy(x => x.NumeroParteMaterial)
+                .Select(
+                    grupo =>
+                        grupo.FirstOrDefault(
+                            y =>
+                                !string.IsNullOrWhiteSpace(
+                                    y.Estacion
+                                )
+                        )
+                        ?? grupo.First()
+                )
                 .OrderBy(x => x.Estacion)
                 .ThenBy(x => x.NumeroParteMaterial)
                 .ToList();
@@ -409,7 +433,7 @@ public sealed class MaterialBarcodeExportService
             worksheet
                 .AddPicture(
                     stream,
-                    $"ETIQ_{relacion.IdBomDetalle}"
+                    $"ETIQ_{relacion.NumeroParteMaterial}"
                 )
                 .MoveTo(
                     worksheet.Cell(

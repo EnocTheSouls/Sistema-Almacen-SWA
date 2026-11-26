@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Security.Claims;
 using SistemaAlmacen.Api.Data;
 using SistemaAlmacen.Api.Models;
@@ -196,33 +197,15 @@ public static class FiveMfImportEndpoints
         grupo.MapGet(
     "/cambios",
     async (
-        ImportacionFiveMfRepository repository,
         CambioDisenoService cambioService
     ) =>
     {
-        var importaciones =
-            await repository
-                .ObtenerUltimasImportacionesAsync();
-
-        if (importaciones.Count < 2)
-        {
-            return Results.Ok(
-                new List<ComparativoArnes5MfDto>()
-            );
-        }
-
-        var actual =
-            importaciones[0];
-
-        var anterior =
-            importaciones[1];
-
+        // Comparacion por proyecto: el 5MF del periodo
+        // anterior contra el nuevo, asociando siempre el
+        // mismo proyecto (nunca Rivian vs Stellantis).
         var cambios =
             await cambioService
-                .ObtenerComparativoArnesesAsync(
-                    anterior,
-                    actual
-                );
+                .ObtenerComparativoUltimoPeriodoAsync();
 
         return Results.Ok(
             cambios

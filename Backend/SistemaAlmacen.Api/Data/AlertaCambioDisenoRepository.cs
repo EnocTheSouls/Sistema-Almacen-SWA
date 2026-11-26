@@ -4,6 +4,8 @@ using SistemaAlmacen.Api.Models;
 
 namespace SistemaAlmacen.Api.Data;
 
+// Genera alertas de cambio de diseno para el dashboard,
+// a partir de la comparacion 5MF por proyecto.
 public sealed class AlertaCambioDisenoRepository
 {
     private readonly MySqlConnectionFactory _connectionFactory;
@@ -31,20 +33,11 @@ public sealed class AlertaCambioDisenoRepository
         var alertas =
             new List<AlertaCambioDiseno>();
 
-        var importaciones =
-            await ObtenerUltimasImportacionesAsync();
-
-        if (importaciones.Count < 2)
-        {
-            return (alertas, 0);
-        }
-
+        // Comparacion por proyecto (anterior vs nuevo del mismo
+        // proyecto). Nunca se compara un proyecto contra otro.
         var comparativo =
             await _cambioDisenoRepository
-                .ObtenerComparativoArnesesAsync(
-                    importaciones[1],
-                    importaciones[0]
-                );
+                .ObtenerComparativoUltimoPeriodoAsync();
 
         // Solo cambios de diseño reales (diseño distinto).
         // Se descarta cualquier fila donde el diseño anterior

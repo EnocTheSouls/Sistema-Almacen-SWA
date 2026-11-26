@@ -1,3 +1,5 @@
+// Cliente HTTP del plan diario de surtido (materiales, escaneo,
+// consumos, incidencias y posposiciones).
 import {
 
     apiClient,

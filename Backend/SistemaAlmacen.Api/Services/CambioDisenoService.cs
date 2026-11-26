@@ -313,6 +313,15 @@ public sealed class CambioDisenoService
                 );
     }
 
+    public async Task<
+    List<ComparativoArnes5MfDto>
+> ObtenerComparativoUltimoPeriodoAsync()
+    {
+        return await
+            _cambioRepository
+                .ObtenerComparativoUltimoPeriodoAsync();
+    }
+
     public async Task<Cambio5MfDetalleDto?>
     ObtenerDetalleCambioAsync(
     string numeroParte)

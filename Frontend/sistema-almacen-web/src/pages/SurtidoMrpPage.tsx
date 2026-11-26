@@ -232,13 +232,37 @@ function obtenerSemanaMasVigente(
     const fechaViernes =
         convertirFecha(viernes);
 
-    return fechasValidas.filter(
+return fechasValidas.filter(
         (valor) =>
             valor >= fechaLunes &&
             valor <= fechaViernes
     );
 }
 
+// Determina si un material es "cinta" (numeroParte 400/4000 + descripcion TP).
+function esCinta(material: MaterialPlanDiario): boolean {
+    const numeroParte = material.numeroParte?.trim() ?? "";
+    const descripcion = material.descripcion?.trim().toUpperCase() ?? "";
+    const empieza400 = numeroParte.startsWith("4000") || numeroParte.startsWith("400");
+    const esTP = descripcion.startsWith("TP");
+    return empieza400 && esTP;
+}
+
+// Ordena materiales: tipo C primero, cintas al final, resto en medio.
+function ordenarMaterialesPlan(materiales: MaterialPlanDiario[]): MaterialPlanDiario[] {
+    return [...materiales].sort((a, b) => {
+        const aEsC = a.genericCode?.trim().toUpperCase() === "C";
+        const bEsC = b.genericCode?.trim().toUpperCase() === "C";
+        const aEsCinta = esCinta(a);
+        const bEsCinta = esCinta(b);
+
+        if (aEsC && !bEsC) return -1;
+        if (!aEsC && bEsC) return 1;
+        if (aEsCinta && !bEsCinta) return 1;
+        if (!aEsCinta && bEsCinta) return -1;
+        return 0;
+    });
+}
 
 
 export function SurtidoMrpPage() {
@@ -817,8 +841,10 @@ export function SurtidoMrpPage() {
                             material.genericCode?.trim().toUpperCase() === "P"
                     );
 
+                const materialesOrdenados = ordenarMaterialesPlan(materialesCP);
+
                 setMaterialesPlanDiario(
-                    materialesCP
+                    materialesOrdenados
                 );
 
                 setMaterialPlanSeleccionado(
@@ -911,9 +937,10 @@ export function SurtidoMrpPage() {
                     material.genericCode?.trim().toUpperCase() === "P"
             );
 
+            const materialesOrdenados = ordenarMaterialesPlan(materialesCP);
 
             setMaterialesPlanDiario(
-                materialesCP
+                materialesOrdenados
             );
 
             console.log(
@@ -1743,12 +1770,8 @@ export function SurtidoMrpPage() {
                 familia
             );
 
-            const materialesCP =
-                materialesActualizados.filter(
-                    material =>
-                        material.genericCode?.trim().toUpperCase() === "C" ||
-                        material.genericCode?.trim().toUpperCase() === "P"
-                );
+                const materialesCP =
+                    materialesActualizados;
 
             setMaterialesPlanDiario(
                 materialesCP
@@ -1966,13 +1989,15 @@ export function SurtidoMrpPage() {
                             material.genericCode?.trim().toUpperCase() === "P"
                     );
 
+                const materialesOrdenados = ordenarMaterialesPlan(materialesCP);
+
                 console.log(
                     "POST TAPE FILTRADO",
                     materialesCP.length
                 );
 
                 setMaterialesPlanDiario(
-                    materialesCP
+                    materialesOrdenados
                 );
 
                 const materialTapeActualizado =
@@ -2150,84 +2175,39 @@ export function SurtidoMrpPage() {
                         };
                     }
                 );
-                // Actualiza inmediatamente la fila.
-                setMaterialesPlanDiario(
-                    (materialesActuales) =>
-                        materialesActuales.map(
-                            (materialActual) => {
-                                if (
-                                    materialActual
-                                        .idBomDetalle !==
-                                    idMaterialEscaneado
-                                ) {
-                                    return materialActual;
-                                }
-
-                                return {
-                                    ...materialActual,
-
-                                    consumido:
-                                        resultado.consumido ??
-                                        materialActual.consumido,
-
-                                    pendiente:
-                                        resultado.pendiente ??
-                                        materialActual.pendiente,
-
-                                    enLinea:
-                                        resultado.enLinea ??
-                                        materialActual.enLinea,
-                                };
+                // Actualiza inmediatamente la fila y conserva
+                // la lista resultante para calcular el avance.
+                const listaActualizada =
+                    materialesPlanDiario.map(
+                        (materialActual) => {
+                            if (
+                                materialActual
+                                    .idBomDetalle !==
+                                idMaterialEscaneado
+                            ) {
+                                return materialActual;
                             }
-                        )
-                );
 
-                const materialesActualizados =
-                    await obtenerPlanDiario(
-                        fecha,
-                        proyecto,
-                        familia,
-                        idArnes
-                    );
+                            return {
+                                ...materialActual,
 
-                console.log(
-                    "POST ESCANEO",
-                    {
-                        idArnes,
-                        total: materialesActualizados.length,
-                        materiales: materialesActualizados
-                    }
-                );
+                                consumido:
+                                    resultado.consumido ??
+                                    materialActual.consumido,
 
-                const materialesCP =
-                    materialesActualizados.filter(
-                        material =>
-                            material.genericCode?.trim().toUpperCase() === "C" ||
-                            material.genericCode?.trim().toUpperCase() === "P"
+                                pendiente:
+                                    resultado.pendiente ??
+                                    materialActual.pendiente,
+
+                                enLinea:
+                                    resultado.enLinea ??
+                                    materialActual.enLinea,
+                            };
+                        }
                     );
 
                 setMaterialesPlanDiario(
-                    materialesCP.map(
-                        material => ({ ...material })
-                    )
-                );
-
-                console.log(
-                    "TABLA ACTUALIZADA",
-                    materialesCP.length
-                );
-
-                const materialActualizado =
-                    materialesCP.find(
-                        (material) =>
-                            material.idBomDetalle ===
-                            idMaterialEscaneado
-                    ) ?? null;
-
-                setMaterialPlanSeleccionado(
-                    materialActualizado
-                        ? { ...materialActualizado }
-                        : null
+                    ordenarMaterialesPlan(listaActualizada)
                 );
 
                 // Si todav�a falta material, mantiene
@@ -2251,7 +2231,7 @@ export function SurtidoMrpPage() {
                     window.setTimeout(() => {
 
                         const siguienteMaterial =
-                            materialesCP.find(
+                            listaActualizada.find(
                                 material =>
                                     material.pendiente > 0 &&
                                     !material.sinKitPics &&

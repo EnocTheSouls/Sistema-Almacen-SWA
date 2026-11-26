@@ -5,6 +5,8 @@ using SistemaAlmacen.Api.Models;
 namespace SistemaAlmacen.Api.Data;
 
 // Gestiona las solicitudes de materiales en MySQL.
+// Gestiona solicitudes de material y el registro de surtido
+// (cantidades, bolsas y trazabilidad en solicitud_surtido_registro).
 public sealed class SolicitudRepository
 {
     private readonly MySqlConnectionFactory _connectionFactory;
@@ -1503,8 +1505,18 @@ else
                         idSolicitud
                     );
 
-                await registroCommand
-                    .ExecuteNonQueryAsync();
+                try
+                {
+                    await registroCommand
+                        .ExecuteNonQueryAsync();
+                }
+                catch (MySqlException ex) when (
+                    ex.Number == 1146)
+                {
+                    // La tabla solicitud_surtido_registro aun
+                    // no existe. Se omite el registro de
+                    // trazabilidad sin afectar el surtido.
+                }
             }
 
             decimal totalSolicitado;

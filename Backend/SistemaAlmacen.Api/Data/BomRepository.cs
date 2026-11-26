@@ -5,6 +5,8 @@ using SistemaAlmacen.Api.Dtos;
 
 
 // Guarda el encabezado y los materiales de cada BOM.
+// BOM y relacion de materiales para QR/etiquetas, y el contexto
+// de escaneo (validacion de la etiqueta contra el BOM vigente).
 public sealed class BomRepository
 {
     private readonly MySqlConnectionFactory
@@ -626,7 +628,6 @@ public sealed class BomRepository
                bd.id_estacion
 
         WHERE b.vigente = TRUE
-          AND a.activo = TRUE
           AND f.activo = TRUE
           AND p.activo = TRUE
           AND m.activo = TRUE

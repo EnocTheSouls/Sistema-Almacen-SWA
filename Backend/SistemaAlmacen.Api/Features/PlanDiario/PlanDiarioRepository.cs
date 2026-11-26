@@ -3,6 +3,9 @@ using SistemaAlmacen.Api.Data;
 
 namespace SistemaAlmacen.Api.Features.PlanDiario;
 
+// Plan diario de surtido: calcula materiales/kit del dia, aplica
+// escaneos (consumos), reporta incidencias y arma la secuencia.
+// La posposicion/desbloqueo vive en PlanDiarioPosposicionRepository.
 public sealed class PlanDiarioRepository
 {
     private readonly MySqlConnectionFactory
@@ -884,7 +887,6 @@ public sealed class PlanDiarioRepository
     }
 
     // Valida el serial antes de registrar el consumo.
-    // Este método todavía no modifica información.
     public async Task<ResultadoEscaneoDto>
         ValidarSerialAsync(
             EscaneoPlanDiarioDto request)
@@ -1908,8 +1910,8 @@ public sealed class PlanDiarioRepository
                             FROM plan_diario_posposiciones
                                 AS posposicion
 
-                            WHERE posposicion.fecha_produccion =
-                                @fechaProduccion
+                            WHERE posposicion.fecha_surtido =
+                                @fechaSurtido
 
                             AND posposicion.id_bom_detalle =
                                 bd.id_detalle

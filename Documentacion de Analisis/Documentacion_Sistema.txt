@@ -1,0 +1,313 @@
+====================================================================
+DOCUMENTACION DEL SISTEMA WEB DE ALMACEN (SWA)
+Documento de referencia en texto plano (se lee en cualquier visor)
+====================================================================
+
+
+1. RESUMEN
+----------
+SWA es un sistema de gestion de almacen con tres capas:
+  - Presentacion (Frontend): SPA en React 19 + TypeScript + Vite (Frontend/sistema-almacen-web).
+  - Logica/negocio (Backend): API REST en .NET 10 (Backend/SistemaAlmacen.Api).
+  - Datos (Base de datos): MySQL (almacen_db).
+Tiempo real por SignalR (/hubs/notificaciones).
+
+
+2. ARQUITECTURA POR CAPAS (BACKEND)
+-----------------------------------
+Endpoints (HTTP) -> Services (negocio) -> Repositories (SQL) -> MySQL
+
+  - Endpoints/: rutas HTTP (Map*Endpoints) y DTOs de entrada/salida.
+  - Services/: logica de negocio (importacion 5MF, kits, QR, JWT, etc.).
+  - Data/*Repository.cs: acceso a datos (SQL directo con MySqlConnector).
+  - Models/: entidades; Dtos/: contratos de transporte.
+  - Hubs/: SignalR (notificaciones en tiempo real).
+  - Features/: modulos funcionales (p. ej. PlanDiario).
+
+
+3. MODULOS PRINCIPALES
+----------------------
+  - Autenticacion: Login + JWT (BCrypt), roles y permisos.
+  - Catalogo: proyectos, familias, arneses, estaciones, zonas, racks, ubicaciones.
+  - BOM / disenos: importacion BOM, relacion codigos de barras, cambio de diseno 5MF.
+  - 5MF: importacion Rivian/Stellantis, plan semanal, comparativo por proyecto, alertas.
+  - Solicitudes y surtido: solicitudes, detalle, surtido y trazabilidad.
+  - Plan diario (Surtido MRP): materiales del dia, escaneo/consumos, posposiciones.
+  - MRP / Kits (PICS): requerimientos MRP, kits fisicos y sus movimientos.
+  - Inventario: inventario por material/ubicacion y por linea; Kardex.
+  - QR / Etiquetas: exportacion de codigos de barras por material.
+  - Bitacora: registro de acciones.
+
+
+4. TECNOLOGIAS
+--------------
+  - Backend: .NET 10, ASP.NET Core, MySqlConnector, SignalR, JWT.
+  - Frontend: React 19, TypeScript, Vite, oxlint.
+  - BD: MySQL 8 (almacen_db), esquema versionado en SQL/ (v1, v2, v3).
+
+
+5. MODELO DE DATOS Y RELACIONES (MySQL)
+---------------------------------------
+Jerarquia de catalogo:
+  proyectos (1) -> familias (N) -> arneses (N) -> bom (N) -> bom_detalle (N) -> materiales (N)
+  estaciones pertenece a familias; bom_detalle.id_estacion la asigna por diseno.
+  material_estacion (N:M material-estacion) y saldo_material_estacion (saldo por estacion).
+
+Solicitudes y surtido:
+  solicitudes (1) -> solicitud_detalle (N) -> materiales/arneses/estaciones/bom_detalle
+  solicitudes (1) -> solicitud_surtido_registro (N)  (trazabilidad de surtido)
+  solicitudes (1) -> movimiento_inventario (N)
+  solicitudes.id_estado -> estado_solicitud.
+  solicitud_detalle: cantidad_solicitada, cantidad_surtida, cantidad_bolsas.
+  solicitud_surtido_registro: bitacora de cada surtido (requiere tabla de SQL/almacen_db_v3.sql;
+  si falta, el surtido la omite y no falla).
+
+5MF y cambio de diseno:
+  importaciones_5mf (1) -> plan_semanal_arnes (N) -> arneses
+  importaciones_5mf (1) -> staging_5mf (N)
+  cambios_diseno (1) -> cambios_diseno_material (N) -> materiales
+  cambios_diseno.id_bom_anterior / id_bom_nuevo -> bom
+  plan_semanal_arnes = lo que trae cada 5MF (arnes, sets, semana, cliente_5mf).
+  La comparacion 5MF se hace POR PROYECTO (CambioDisenoRepository.ObtenerComparativoUltimoPeriodoAsync).
+
+Plan diario:
+  plan_diario_arnes / plan_diario_pics / plan_diario_consumos / plan_diario_incidencias
+  plan_diario_posposiciones (1) -> plan_diario_posposicion_historial (N)
+  plan_diario_posposiciones -> bom_detalle / materiales / proyectos / familias
+  plan_diario_posposiciones: material pospuesto (desbloqueo por autorizacion), POR fecha_surtido
+  (se reinicia en otros dias). plan_diario_consumos = escaneos aplicados.
+
+MRP / Kits:
+  importaciones_mrp (1) -> requerimientos_mrp (N) -> materiales
+  importacion_pics (1) -> material_kit (N) -> materiales
+  material_kit (1) -> material_kit_movimiento (N)
+  requerimientos_mrp = necesidad del MRP. material_kit = kits fisicos (PICS).
+
+Inventario:
+  inventario (material + ubicacion); inventario_linea (por linea/BOM);
+  inventario_linea_movimientos -> bom_detalle / inventario_linea / material_kit.
+
+Seguridad / bitacora:
+  usuarios -> roles; bitacora registra acciones (id_usuario).
+
+Nota: *_backup_*, respaldo_*, staging_* son respaldo/staging, no flujo operativo.
+
+
+5b. DIAGRAMA DE RELACIONES (ASCII, se lee en cualquier visor)
+------------------------------------------------------------
+  Catalogo / diseno:
+    PROYECTOS --1..N--> FAMILIAS --1..N--> ARNESES --1..N--> BOM --1..N--> BOM_DETALLE --N..1--> MATERIALES
+                            |                                                  |
+                            | 1..N                                             | id_estacion
+                            v                                                  v
+                        ESTACIONES <----N..1---- BOM_DETALLE          ESTACIONES
+                            ^
+                            | N:M
+                    MATERIAL_ESTACION  (y saldo_material_estacion = saldo por estacion)
+
+  5MF / cambio de diseno:
+    IMPORTACIONES_5MF --1..N--> PLAN_SEMANAL_ARNES --N..1--> ARNESES
+    IMPORTACIONES_5MF --1..N--> STAGING_5MF
+    CAMBIOS_DISENO --1..N--> CAMBIOS_DISENO_MATERIAL --N..1--> MATERIALES
+    CAMBIOS_DISENO --(id_bom_anterior / id_bom_nuevo)--> BOM
+    (la comparacion 5MF es POR PROYECTO: ObtenerComparativoUltimoPeriodoAsync)
+
+  Solicitudes / surtido:
+    SOLICITUDES --1..N--> SOLICITUD_DETALLE --N..1--> MATERIALES / ARNESES / ESTACIONES / BOM_DETALLE
+    SOLICITUDES --1..N--> SOLICITUD_SURTIDO_REGISTRO   (trazabilidad de surtido)
+    SOLICITUDES --1..N--> MOVIMIENTO_INVENTARIO
+    SOLICITUDES --N..1--> ESTADO_SOLICITUD
+
+  Plan diario:
+    PLAN_DIARIO_POSPOSICIONES --1..N--> PLAN_DIARIO_POSPOSICION_HISTORIAL
+    PLAN_DIARIO_POSPOSICIONES --N..1--> BOM_DETALLE / MATERIALES / PROYECTOS / FAMILIAS
+
+  MRP / kits:
+    IMPORTACIONES_MRP --1..N--> REQUERIMIENTOS_MRP --N..1--> MATERIALES
+    IMPORTACION_PICS --1..N--> MATERIAL_KIT --N..1--> MATERIALES
+    MATERIAL_KIT --1..N--> MATERIAL_KIT_MOVIMIENTO
+    MATERIAL_ESTACION --1..N--> MATERIAL_KIT_MOVIMIENTO
+    REQUERIMIENTOS_MRP --1..N--> MATERIAL_KIT_MOVIMIENTO
+
+  Inventario / ubicaciones / seguridad:
+    MATERIALES --1..N--> INVENTARIO <--N..1-- UBICACIONES
+    RACKS --1..N--> UBICACIONES ; ZONAS --1..N--> RACKS
+    ZONAS --1..N--> ZONA_PROYECTO ; PROYECTOS --1..N--> ZONA_PROYECTO
+    LINEAS_PRODUCCION --1..N--> INVENTARIO_LINEA --N..1--> MATERIALES
+    INVENTARIO_LINEA --1..N--> INVENTARIO_LINEA_MOVIMIENTOS
+    USUARIOS --N..1--> ROLES ; BITACORA (id_usuario)
+
+  Importaciones BOM / tablas de apoyo:
+    IMPORTACIONES_BOM --1..N--> BOM
+    IMPORTACIONES_BOM --1..N--> IMPORTACION_BOM_DETALLE
+    IMPORTACIONES_BOM --1..N--> STAGING_BOM
+    IMPORTACIONES_5MF --1..N--> PLAN_SEMANAL_ARNES --1..N--> PLAN_SEMANAL_ARNES_DETALLE
+    PROYECTOS --1..N--> MATERIAL_ASIGNADO_PROYECTO --N..1--> MATERIALES
+    MATERIALES --1..N--> MATERIAL_CONVERSION
+    FAMILIAS --1..N--> EQUIVALENCIA_FAMILIA_5MF
+    PROYECTOS --1..N--> PLAN_DIARIO_APLICACIONES_LINEA
+    SURTIDOMRPSESION --1..N--> SURTIDOMRPSECUENCIA
+    (lista completa y exacta de FK en la seccion 5d)
+
+
+5c. DIAGRAMA DE FLUJO FIN A FIN (ASCII)
+---------------------------------------
+  [5MF Rivian/Stellantis] --> plan_semanal_arnes --+--> comparativo por proyecto --> cambios_diseno / alertas
+                                                   +--> plan diario MRP
+  [BOM / PICS] ----------> material_kit (kits) --------^
+                                                   |
+  plan diario MRP --> SURTIDO (escaneo/consumos) --+--> posposicion por dia (autorizacion)
+                                                   +--> solicitud_surtido_registro
+                                                   +--> movimiento_inventario
+
+
+5d. RELACIONES REALES DE LA BD (FK confirmadas en MySQL)
+--------------------------------------------------------
+(Padre 1 --- N Hijos; columnas de la FK entre parentesis)
+
+proyectos(id_proyecto)      -> familias, inventario_linea, material_asignado_proyecto,
+                               plan_diario_aplicaciones_linea, plan_diario_posposiciones,
+                               solicitudes, zona_proyecto
+familias(id_familia)        -> arneses, cambios_diseno, equivalencia_familia_5mf, estaciones,
+                               inventario_linea, plan_diario_aplicaciones_linea,
+                               plan_diario_posposiciones, racks, solicitudes, staging_5mf
+arneses(id_arnes)           -> bom, movimiento_inventario, plan_semanal_arnes, solicitud_detalle,
+                               staging_5mf
+bom(id_bom)                 -> bom_detalle, cambios_diseno(id_bom_anterior/id_bom_nuevo), inventario_linea
+bom_detalle(id_detalle)     -> inventario_linea_movimientos, plan_diario_aplicaciones_linea,
+                               plan_diario_posposiciones, solicitud_detalle
+materiales(id_material)     -> bom_detalle, cambios_diseno_material, inventario, inventario_linea,
+                               material_asignado_proyecto, material_conversion, material_estacion,
+                               material_kit, movimiento_inventario, plan_diario_aplicaciones_linea,
+                               plan_diario_posposiciones, requerimientos_mrp, saldo_material_estacion,
+                               solicitud_detalle
+estaciones(id_estacion)     -> bom_detalle, material_estacion, saldo_material_estacion,
+                               solicitud_detalle, solicitudes
+ubicaciones(id_ubicacion)   -> inventario, material_asignado_proyecto,
+                               movimiento_inventario(id_ubicacion_origen/id_ubicacion_destino)
+racks(id_rack)              -> ubicaciones
+zonas(id_zona)              -> racks, zona_proyecto
+roles(id_rol)               -> usuarios
+usuarios(id_usuario)        -> bitacora, bom(usuario_importacion), cambios_diseno(autorizado_por),
+                               importacion_pics, importaciones_5mf, importaciones_bom, importaciones_mrp,
+                               material_kit_movimiento, movimiento_inventario,
+                               plan_diario_posposicion_historial,
+                               plan_diario_posposiciones(id_usuario_solicita/resuelve/reactiva),
+                               solicitudes(usuario_solicitud)
+solicitudes(id_solicitud)   -> solicitud_detalle, movimiento_inventario
+estado_solicitud(id_estado) -> solicitudes
+importaciones_5mf(id_importacion_5mf) -> plan_semanal_arnes, staging_5mf
+plan_semanal_arnes(id_plan_semanal)   -> plan_semanal_arnes_detalle
+importaciones_bom(id_importacion)     -> bom, importacion_bom_detalle, staging_bom
+importaciones_mrp(id_importacion)     -> requerimientos_mrp
+importacion_pics(id_importacion_pics) -> material_kit
+material_kit(id_material_kit)         -> material_kit_movimiento, inventario_linea_movimientos
+material_estacion(id_material_estacion) -> material_kit_movimiento
+requerimientos_mrp(id_requerimiento)  -> material_kit_movimiento
+inventario_linea(id_inventario_linea) -> inventario_linea_movimientos
+lineas_produccion(id_linea)           -> inventario_linea, plan_diario_aplicaciones_linea, plan_diario_arnes
+plan_diario_posposiciones(id_posposicion) -> plan_diario_posposicion_historial
+surtidomrpsesion(IdSesion)            -> surtidomrpsecuencia
+cambios_diseno(id_cambio)             -> cambios_diseno_material
+
+Tablas que dependen de otra y no estaban en el diagrama previo:
+  material_asignado_proyecto, material_conversion, equivalencia_familia_5mf,
+  zona_proyecto, importacion_bom_detalle, staging_bom, plan_diario_aplicaciones_linea,
+  surtidomrpsesion / surtidomrpsecuencia.
+
+
+6. FLUJO CLAVE: AUTENTICACION
+-----------------------------
+LoginPage -> AuthEndpoints valida credenciales (BCrypt) y emite JWT.
+apiClient inyecta el token; UseAuthentication/Authorization validan por request.
+Rate limit de 5 intentos/min por IP en login.
+
+
+7. FLUJO CLAVE: SOLICITUDES Y SURTIDO
+-------------------------------------
+SolicitudesPage / SolicitudDetalleModal -> SolicitudEndpoints:
+  - Crear solicitud y detalle (cantidad, bolsas).
+  - POST /{id}/surtir -> SolicitudRepository.SurtirDetalleAsync: valida estado,
+    pendiente, actualiza cantidad_surtida e inserta en solicitud_surtido_registro.
+  - Al completar, movimiento_inventario deja rastro.
+
+
+8. FLUJO CLAVE: PLAN DIARIO (SURTIDO MRP)
+-----------------------------------------
+SurtidoMrpPage -> PlanDiarioEndpoints:
+  - Lista materiales del dia (ObtenerMaterialesAsync), con pospuesto/posposicionPendiente.
+  - Escaneo (escanear) registra plan_diario_consumos; al completar un material,
+    el frontend avanza al siguiente (solo en estado COMPLETADO).
+  - Posposicion (PlanDiarioPosposicionEndpoints): solicitar/autorizar/rechazar/reactivar;
+    el desbloqueo es POR DIA.
+
+
+9. FLUJO CLAVE: 5MF Y CAMBIO DE DISENO
+--------------------------------------
+Cambios5MfPage / AdministracionDisenosPage -> FiveMfImportEndpoints:
+  - Importar 5MF (Rivian/Stellantis) -> plan_semanal_arnes.
+  - /api/5mf/cambios -> comparacion POR PROYECTO (anterior vs nuevo), solo cambios reales.
+  - AlertaCambioDisenoEndpoints -> alertas para el dashboard.
+
+
+10. FLUJO CLAVE: QR / ETIQUETAS
+-------------------------------
+MaterialBarcodeExportEndpoints -> BomRepository.ObtenerRelacionesCodigosBarrasAsync +
+MaterialBarcodeExportService:
+  - Un QR por material (numero de parte), sin agrupar por diseno.
+  - Estacion opcional (se toma la fila con estacion si existe).
+
+
+11. FLUJO CLAVE: MRP / KITS
+---------------------------
+ImportarMrpModal / ImportarPicsModal -> MrpEndpoints / MaterialKitEndpoints:
+  - Importar MRP y PICS; calcular requerimientos y kits; surtir por kit/individual.
+
+
+12. COMO NAVEGAR EL CODIGO
+--------------------------
+  - Donde esta una ruta? Busca Map*Endpoints en Endpoints/ y el Map* en Program.cs.
+  - Donde esta la logica? Services/ (negocio) o Data/*Repository.cs (SQL).
+  - Que tablas usa un modulo? Revisa el repositorio correspondiente en Data/.
+  - Que muestra una pantalla? pages/ + features/<mod>/components.
+  - Como llama el frontend al backend? services/* sobre api/apiClient.ts.
+
+
+13. CONVENCIONES Y GOTCHAS
+--------------------------
+  - Esquema versionado en SQL/; aplicar con root/admin y otorgar GRANT a almacen_app.
+  - Si una tabla nueva falta y el codigo la usa -> 500 (ej. solicitud_surtido_registro).
+  - Estacion OPCIONAL (solo materiales con asignacion la muestran).
+  - QR UNICO por material.
+  - Posposicion/desbloqueo POR DIA de surtido.
+  - Comparacion 5MF POR PROYECTO (nunca Rivian vs Stellantis).
+  - Mensajes de error al usuario en espanol, sin exponer detalles internos.
+
+
+14. COBERTURA DE COMENTARIOS
+----------------------------
+BACKEND: todas las clases de Data/ (repositorios) y Services/ tienen comentario de clase.
+AGREGADOS: PlanDiarioRepository, PlanDiarioPosposicionRepository (clase + metodos clave),
+CambioDisenoRepository, SolicitudRepository, BomRepository, BitacoraRepository,
+AlertaCambioDisenoRepository, MaterialBarcodeExportService.
+FRONTEND: los services/ traen comentario por funcion; se agrego comentario superior a
+services/planDiarioService.ts. Los componentes (features/*) son auto descriptivos y estan
+cubiertos por el doc de arquitectura.
+
+
+15. COMANDO DE REFERENCIA
+-------------------------
+  Backend (compilar):
+    dotnet build Backend/SistemaAlmacen.Api/SistemaAlmacen.Api.csproj
+  Backend (ejecutar, http://localhost:5042):
+    dotnet run --project Backend/SistemaAlmacen.Api/SistemaAlmacen.Api.csproj
+  Frontend:
+    cd Frontend/sistema-almacen-web
+    npm install
+    npm run dev
+    npm run build
+    npm run lint
+  BD:
+    La cadena de conexion se toma de la variable de entorno DB_CONNECTION_STRING
+    (no esta en appsettings.json).
+====================================================================
