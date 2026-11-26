@@ -226,6 +226,7 @@ builder.Services
     )
     .AddJwtBearer(options =>
     {
+        
         options.TokenValidationParameters =
             new TokenValidationParameters
             {
