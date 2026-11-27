@@ -1,4 +1,4 @@
-using SistemaAlmacen.Api.Models;
+﻿using SistemaAlmacen.Api.Models;
 
 namespace SistemaAlmacen.Api.Data;
 
@@ -93,7 +93,7 @@ public sealed class ArnesRepository
         return arneses;
     }
 
-    // Obtiene un arnés por su identificador.
+    // Obtiene un arnÃ©s por su identificador.
     public async Task<Arnes?> ObtenerPorIdAsync(int idArnes)
     {
         await using var connection =
@@ -126,7 +126,7 @@ public sealed class ArnesRepository
             WHERE a.id_arnes = @idArnes;
             """;
 
-        // Envía el identificador mediante un parámetro seguro.
+        // EnvÃ­a el identificador mediante un parÃ¡metro seguro.
         command.Parameters.AddWithValue(
             "@idArnes",
             idArnes
@@ -135,7 +135,7 @@ public sealed class ArnesRepository
         await using var reader =
             await command.ExecuteReaderAsync();
 
-        // Devuelve null cuando el arnés no existe.
+        // Devuelve null cuando el arnÃ©s no existe.
         if (!await reader.ReadAsync())
         {
             return null;
@@ -180,7 +180,7 @@ public sealed class ArnesRepository
     }
 
 
-    // Busca un arnés por número de parte y nivel de diseño.
+    // Busca un arnÃ©s por nÃºmero de parte y nivel de diseÃ±o.
     public async Task<Arnes?> ObtenerPorNumeroYDisenoAsync(
         string numeroParteArnes,
         string nivelDiseno)
@@ -245,7 +245,7 @@ public sealed class ArnesRepository
             Convert.ToInt32(resultado)
         );
     }
-    // Busca un arnés existente o lo crea durante la importación.
+    // Busca un arnÃ©s existente o lo crea durante la importaciÃ³n.
     public async Task<Arnes?> ObtenerOCrearAsync(
     int idFamilia,
     string numeroParteArnes,
@@ -306,7 +306,7 @@ public sealed class ArnesRepository
             if (idFamiliaActual != idFamilia)
             {
                 throw new InvalidOperationException(
-                    $"El arnés {numeroParteLimpio} ya pertenece a otra familia."
+                    $"El arnÃ©s {numeroParteLimpio} ya pertenece a otra familia."
                 );
             }
 
@@ -323,7 +323,7 @@ public sealed class ArnesRepository
     await CrearAsync(
             idFamilia,
             numeroParteLimpio,
-            "Creado automáticamente desde importación 5MF",
+            "Creado automÃ¡ticamente desde importaciÃ³n 5MF",
             nivelDisenoLimpio,
             fechaVigencia
         );
@@ -342,7 +342,7 @@ public sealed class ArnesRepository
 
 
 
-    // Crea un arnés y devuelve el registro completo.
+    // Crea un arnÃ©s y devuelve el registro completo.
     public async Task<Arnes?> CrearAsync(
         int idFamilia,
         string numeroParteArnes,
@@ -391,7 +391,7 @@ public sealed class ArnesRepository
         );
         """;
 
-        // Envía los valores mediante parámetros seguros.
+        // EnvÃ­a los valores mediante parÃ¡metros seguros.
         command.Parameters.AddWithValue(
             "@idFamilia",
             idFamilia
@@ -432,7 +432,7 @@ public sealed class ArnesRepository
         // Consulta el registro para incluir familia y proyecto.
         return await ObtenerPorIdAsync(idArnes);
     }
-    // Actualiza los datos de un arnés existente.
+    // Actualiza los datos de un arnÃ©s existente.
     public async Task<bool> ActualizarAsync(
         int idArnes,
         int idFamilia,
@@ -476,7 +476,7 @@ public sealed class ArnesRepository
         WHERE id_arnes = @idArnes;
         """;
 
-        // Envía los valores mediante parámetros seguros.
+        // EnvÃ­a los valores mediante parÃ¡metros seguros.
         command.Parameters.AddWithValue(
             "@idArnes",
             idArnes
@@ -526,7 +526,7 @@ public sealed class ArnesRepository
         var filasActualizadas =
             await command.ExecuteNonQueryAsync();
 
-        // Indica si el arnés fue actualizado.
+        // Indica si el arnÃ©s fue actualizado.
         return filasActualizadas > 0;
     }
 
@@ -699,8 +699,8 @@ public sealed class ArnesRepository
             );
         }
 
-        // Si no existe o tiene varios diseños,
-        // no se puede decidir automáticamente.
+        // Si no existe o tiene varios diseÃ±os,
+        // no se puede decidir automÃ¡ticamente.
         return encontrados.Count == 1
             ? encontrados[0]
             : null;
@@ -1038,10 +1038,7 @@ ObtenerVersionesAsync(
         var filasInsertadas =
             await command.ExecuteNonQueryAsync();
 
-        Console.WriteLine(
-            $"Planes copiados para arnés {idArnesDestino}: {filasInsertadas}"
-        );
-    }
+            }
 
 
 

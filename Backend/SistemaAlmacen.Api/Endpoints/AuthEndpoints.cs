@@ -12,6 +12,12 @@ namespace SistemaAlmacen.Api.Endpoints;
 // Define las rutas para autenticar usuarios.
 public static class AuthEndpoints
 {
+    // Hash fijo para igualar el tiempo de respuesta cuando el usuario
+    // no existe (mitiga la enumeracion de usuarios por tiempo).
+    private static readonly string _hashFijo =
+        new Microsoft.AspNetCore.Identity.PasswordHasher<Usuario>()
+            .HashPassword(new Usuario(), "hash-fijo-anti-enumeracion");
+
     public static void MapAuthEndpoints(
         this WebApplication app)
     {
@@ -44,15 +50,13 @@ public static class AuthEndpoints
                 );
             if (usuarioLogin is null)
             {
-                return Results.Unauthorized();
-            }
+                // Verifica contra un hash fijo para no revelar
+                // si el usuario existe mediante el tiempo de respuesta.
+                passwordService.VerificarPassword(
+                    new Usuario(),
+                    _hashFijo,
+                    dto.Password);
 
-
-
-
-            // Evita revelar si el usuario específico existe.
-            if (usuarioLogin is null)
-            {
                 return Results.Unauthorized();
             }
 
@@ -295,7 +299,8 @@ public static class AuthEndpoints
         policy.RequireRole(
             "Administrador",
             "ADMINISTRADOR",
-            "ADMIN"
+            "ADMIN",
+            "SUPERVISOR"
         )
 );
     }

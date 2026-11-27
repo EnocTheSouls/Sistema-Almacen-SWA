@@ -70,20 +70,20 @@ public sealed class JwtService
             {
                 // Administrador: 1 hora.
                 "ADMINISTRADOR" =>
-                    TimeSpan.FromHours(12),
+                    TimeSpan.FromHours(9),
 
                 // Roles operativos: 12 horas.
                 "SUPERVISOR" =>
-                    TimeSpan.FromHours(12),
+                    TimeSpan.FromHours(9),
 
                 "MATERIALISTA" =>
-                    TimeSpan.FromHours(12),
+                    TimeSpan.FromHours(9),
 
                 "PRODUCCION" =>
-                    TimeSpan.FromHours(12),
+                    TimeSpan.FromHours(9),
 
                 "SURTIDOR" =>
-                    TimeSpan.FromHours(12),
+                    TimeSpan.FromHours(9),
 
                 // Consulta y cualquier rol no contemplado: 4 horas.
                 "CONSULTA" =>

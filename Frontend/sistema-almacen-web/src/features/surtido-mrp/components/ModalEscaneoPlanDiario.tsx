@@ -67,6 +67,19 @@ export function ModalEscaneoPlanDiario({
         setSerial,
     ] = useState("");
 
+    // En movil el foco automatico no debe abrir el teclado:
+    // se enfoca con el input en readOnly y el teclado se abre
+    // hasta que el usuario toca el input.
+    const [
+        tecladoActivo,
+        setTecladoActivo,
+    ] = useState(false);
+
+    const esMovil =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(pointer: coarse)").matches;
+
     const [
         consultandoPics,
         setConsultandoPics,
@@ -243,6 +256,53 @@ export function ModalEscaneoPlanDiario({
         material?.sinKitPics,
     ]);
 
+    // Enfoca automaticamente el input de serial al abrir el modal
+    // o al cambiar de material (surtido completado -> siguiente).
+    useEffect(() => {
+        if (
+            !abierto ||
+            procesando ||
+            consultandoPics
+        ) {
+            return;
+        }
+
+        const temporizador = window.setTimeout(
+            () => {
+                const input = inputRef.current;
+
+                if (
+                    input &&
+                    !input.disabled &&
+                    document.activeElement !== input
+                ) {
+                    input.focus();
+                    input.select();
+                }
+            },
+            60
+        );
+
+        return () => {
+            window.clearTimeout(temporizador);
+        };
+    }, [
+        abierto,
+        procesando,
+        consultandoPics,
+        material?.idBomDetalle,
+        disponibilidad?.estado,
+    ]);
+
+    // Al abrir o cambiar de material, reinicia el bloqueo del teclado
+    // para que el foco automatico no lo abra en movil.
+    useEffect(() => {
+        setTecladoActivo(false);
+    }, [
+        abierto,
+        material?.idBomDetalle,
+    ]);
+
     useEffect(() => {
         if (
             !abierto ||
@@ -276,22 +336,7 @@ export function ModalEscaneoPlanDiario({
 
                     setSeriales(datos);
 
-                    console.log(
-                        "SERIALES ACTUALIZADOS",
-                        datos
-                    );
 
-                    console.log(
-                        "SERIALES SURTIDOS",
-                        {
-                            idBomDetalle:
-                                material.idBomDetalle,
-                            fechaSurtido,
-                            cantidad:
-                                datos.length,
-                            datos,
-                        }
-                    );
                 } catch (errorActual) {
                     if (cancelado) {
                         return;
@@ -389,11 +434,6 @@ export function ModalEscaneoPlanDiario({
 
             alert(
                 "BLOQUEADO POR DISPONIBILIDAD PICS"
-            );
-
-            console.log(
-                "DISPONIBILIDAD",
-                disponibilidad
             );
 
             return;
@@ -778,6 +818,44 @@ export function ModalEscaneoPlanDiario({
                                     value={serial}
                                     autoComplete="off"
                                     disabled={procesando}
+                                    readOnly={
+                                        esMovil &&
+                                        !tecladoActivo
+                                    }
+                                    onTouchStart={() => {
+                                        if (
+                                            esMovil &&
+                                            !tecladoActivo
+                                        ) {
+                                            setTecladoActivo(
+                                                true
+                                            );
+
+                                            window.setTimeout(
+                                                () => {
+                                                    inputRef.current?.focus();
+                                                },
+                                                0
+                                            );
+                                        }
+                                    }}
+                                    onClick={() => {
+                                        if (
+                                            esMovil &&
+                                            !tecladoActivo
+                                        ) {
+                                            setTecladoActivo(
+                                                true
+                                            );
+
+                                            window.setTimeout(
+                                                () => {
+                                                    inputRef.current?.focus();
+                                                },
+                                                0
+                                            );
+                                        }
+                                    }}
                                     placeholder={
                                         material.esTape
                                             ? "Escanea o captura el número de parte"

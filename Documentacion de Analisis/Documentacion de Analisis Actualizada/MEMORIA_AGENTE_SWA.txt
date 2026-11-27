@@ -1,0 +1,114 @@
+====================================================================
+MEMORIA DEL AGENTE — PROYECTO SWA
+Leer esto al iniciar una sesion. Actualizar al terminar cambios.
+NO guardar secretos (contrasenas, tokens) aqui.
+====================================================================
+
+1. QUE ES
+---------
+Sistema Web de Almacen (SWA). 3 capas: Frontend React 19, Backend .NET 10,
+BD MySQL 8 (almacen_db). Tiempo real por SignalR.
+
+2. RUTAS CLAVE
+--------------
+Raiz: Proyectos/SWA
+Backend: Backend/SistemaAlmacen.Api
+Frontend: Frontend/sistema-almacen-web
+SQL: SQL/ (v1..v3, indices, run_migrations.ps1, backup.ps1)
+Docs: Documentacion de Analisis/ (y subcarpeta "Documentacion de Analisis Actualizada")
+Demo: Proyectos/SWA-Demo (copia con datos ficticios)
+
+3. COMANDOS
+-----------
+Backend build: dotnet build Backend/SistemaAlmacen.Api/SistemaAlmacen.Api.csproj
+Backend run: dotnet run --project Backend/SistemaAlmacen.Api/SistemaAlmacen.Api.csproj (5042)
+Backend test: dotnet test Backend/SistemaAlmacen.slnx
+Frontend: cd Frontend/sistema-almacen-web; npm install; npm run dev; npm run build; npm run lint; npm test
+BD: variable de entorno ConnectionStrings__AlmacenDB (NO DB_CONNECTION_STRING).
+Si la API esta corriendo, el .exe se bloquea: compilar con -p:BaseOutputPath=<temp>.
+
+4. DECISIONES Y RESTRICCIONES
+-----------------------------
+- No romper codigo; cambios aditivos y verificar build.
+- No borrar datos ni esquema sin pedirlo.
+- Mensajes de error al usuario en espanol, sin exponer detalles internos.
+- QR unico por material; estacion opcional; posposicion por dia; comparacion 5MF por proyecto.
+- Repositorio remoto archivado (solo lectura): desarchivar para push/CI.
+- SUPERVISOR tiene los mismos permisos que ADMINISTRADOR (requisito del usuario).
+
+5. ESTADO ACTUAL
+----------------
+- Calificacion 9.0/10.
+- Mejoras P1-P9 aplicadas (pruebas, CI, Serilog/health, roles, ProblemDetails/versionado,
+  ErrorBoundary, migraciones/respaldos, indices/cache).
+- Seguridad: cabeceras HTTP + HSTS/CSP en produccion.
+- Demo local: BD almacen_db_demo (estructura real + seed ficticio), API demo 5042, frontend 5173, usuario demo/demo123.
+- Modal escaneo: foco automatico sin teclado en movil; auto-avance al siguiente material.
+
+6. PENDIENTES
+-------------
+- P3: Dapper elegido. Piloto hecho en RolRepository; faltan 22 repos por migrar.
+- Desarchivar repo para CI/CD.
+- Ajuste foco movil sin teclado (menor).
+
+7. CHANGE LOG
+-------------
+- 2026-11-27: memoria creada; docs actualizadas; seguridad y demo local.
+- 2026-11-27: SUPERVISOR = ADMINISTRADOR (policy Admin, reset-password, modo prueba,
+  gestion de usuarios, escaneo libre).
+- 2026-11-27: despliegue local produccion: publish backend en Backend/SistemaAlmacen.Api/publish,
+  frontend build en dist, script start-swa.ps1 (lee user-secrets), guia DESPLIEGUE_LOCAL.md.
+  API 5042 y frontend 5173 activos.
+- 2026-11-27: SQL/almacen_db_v5_completo.sql consolidado y VERIFICADO desde cero
+  (57 tablas + 4 vistas + semilla; corregidos ; faltantes, columnas extra de vistas y
+  orden diario->acumulado). Respaldo en SQL/respaldos/almacen_db_20261127_114901.sql (31 MB).
+- 2026-11-27: limpieza de depuracion: eliminados 48 Console.WriteLine (PlanDiarioRepository,
+  SurtidoMrpEndpoints, MaterialEndpoints, ArnesRepository) y 4 warnings CS0168 (ex sin usar).
+  Build: 0 errores, 0 warnings.
+- 2026-11-27: README y DESPLIEGUE_LOCAL.md actualizados; encender-swa.bat (espera backend y
+  abre navegador en la IP) y apagar-swa.bat; vite --host --strictPort.
+- 2026-11-27: seed demo (SQL/demo_seed_v1.sql) aplicado a almacen_db_demo (estados, zonas,
+  racks, ubicaciones, bom, solicitudes, inventario).
+- 2026-11-27: pruebas de integracion (IntegrationTests.cs, WebApplicationFactory) contra BD
+  desechable almacen_db_v5_test; script Backend/Tests/run-integration-tests.ps1; 5/5 pasan.
+- 2026-11-27: P3 Dapper elegido; piloto en RolRepository (mismos metodos, columnas aliasadas);
+  patron documentado en P3_Dapper_Piloto.md. Faltan 22 repos.
+- 2026-11-27: listo para produccion (sin desplegar): carpeta deploy/ con
+  appsettings.Production.json (plantilla), nginx-swa.conf, swa-api.service (systemd),
+  swa.env.example, publicar.ps1 y DESPLIEGUE_SERVIDOR.md. publish Release verificado.
+- 2026-11-27: demo enriquecida (SQL/demo_seed_v2.sql) con 15 materiales, 5 arneses,
+  4 BOM, 8 solicitudes, 12 inventarios, alertas de diseno y 5MF; encender-demo.bat y
+  apagar-demo.bat en SWA-Demo (usuario demo/demo123). PENDIENTES_DESPLIEGUE_OFICIAL.txt
+  creado (~70% listo).
+- 2026-11-27: demo SWA-Demo: token separado (swa_demo_token) para forzar login y no
+  reusar token real; seed MRP v3 (importaciones_mrp, requerimientos_mrp, PICS, material_kit)
+  para Surtido. Reiniciar demo para ver cambios.- 2026-11-27: UX frontend (sin dependencias nuevas): app/components Toast (useToast.show(msg,type)),
+  Skeleton, EmptyState, Spinner, AsyncView; hooks/useDebounce; tokens --swa-* y :focus-visible en
+  index.css; main.tsx envuelve ToastProvider. MaterialesPage y SurtidoMrpPage muestran toasts de
+  importacion (MRP success/error). npm run build OK (0 errores); lint solo warnings preexistentes.
+- 2026-11-27: Responsive movil reforzado en index.css (@media max-width:768px): main con
+  overflow-x auto + -webkit-overflow-scrolling (tablas anchas ya no se recortan por body
+  overflow-x hidden), img max-width 100%, tap-highlight suave; index.html lang="es".
+  AppHeader y Layout ya tenian drawer/overlay y modo movil. npm run build OK.
+- 2026-11-27: Tablas anchas envueltas en div.swa-table-scroll (overflow-x auto + touch) en
+  AdministracionDisenosPage, Cambios5MfPage y MaterialListPage (UserListPage ya tenia contenedor).
+  Utilidad .swa-table-scroll en index.css. npm run build OK (0 errores).
+- 2026-11-27: Verificacion PICS/plan diario: escaneo real usa /api/plan-diario/escanear
+  (el /surtido-mrp/escanear-kit es stub 501 sin uso); valida serial en material_kit (PICS),
+  persiste plan_diario_consumos + material_kit_movimiento y actualiza material_kit con commit.
+  Import PICS es upsert por serial_caja, no sobrescribe kits con movimientos y no desactiva
+  importaciones previas -> subida diaria acumula y conserva estados.
+- 2026-11-27: Fix calendario movil: FiltrosBasicosSurtido muestra chips Lun-Vie (solo fechas
+  del plan) en <=767px en vez de input date nativo (que dejaba tocar fines de semana).
+  Limpiados console.log de depuracion en ModalEscaneoPlanDiario y planDiarioService.
+  npm run build OK.
+- 2026-11-27: Cierre mejoras frontend. Verificado npm run build (0 errores) y npm run lint
+  (exit 0, solo warnings preexistentes en ProtectedRoute). Infra UX (Toast/Skeleton/EmptyState/
+  Spinner/AsyncView/useDebounce) disponible; pendientes opcionales no aplicados por alcance/riesgo:
+  dark mode, validacion inline y replicar en SWA-Demo.
+- 2026-11-27: QA + correcciones. Eliminados 15 console.log de depuracion (SurtidoMrpPage 10,
+  DashboardPage 2, ModalEscaneoPlanDiario 2, NuevaSolicitudModal 1) con script balanceado.
+  ProtectedRoute refactorizado: JSX fuera de try/catch (quedan 0 warnings de error-boundaries).
+  Verificado: dotnet build 0/0, dotnet test 5/5, npm run build OK, lint exit 0 (solo warnings
+  preexistentes en ProyectosPage/NuevaSolicitudModal), smoke /health 200 y /api/solicitudes 401.
+  Stub 501 /surtido-mrp/escanear-kit sin uso (no se elimino por riesgo).

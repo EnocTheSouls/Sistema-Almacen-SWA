@@ -42,6 +42,7 @@ export function MaterialListPage() {
         Nuevo Material
       </button>
 
+      <div className="swa-table-scroll">
       <table
         style={{
           width: "100%",
@@ -71,6 +72,7 @@ export function MaterialListPage() {
           ))}
         </tbody>
       </table>
+      </div>
     </Layout>
   );
 }

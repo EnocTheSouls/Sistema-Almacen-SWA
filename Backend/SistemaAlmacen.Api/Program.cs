@@ -90,9 +90,13 @@ builder.Services.AddSignalR();
 builder.Services.AddAuthorization(opciones =>
 {
     // Politica: solo administradores.
+    // Politica: administradores y supervisores (mismos permisos).
     opciones.AddPolicy(
         "Admin",
-        policy => policy.RequireRole("ADMINISTRADOR"));
+        policy => policy.RequireRole(
+            "ADMINISTRADOR",
+            "ADMIN",
+            "SUPERVISOR"));
 
     // Politica: roles operativos (surtido, produccion, materiales, supervisor).
     opciones.AddPolicy(
@@ -115,7 +119,7 @@ builder.Services.AddHealthChecks().AddCheck(
     "api",
     () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy("API OK"));
 
-// Limita el tamano maximo de las solicitudes (10 MB)
+// Limita el tamano maximo de las solicitudes (15 MB)
 builder.WebHost.ConfigureKestrel(
     opciones =>
     {
@@ -300,6 +304,29 @@ app.Use(async (context, next) =>
 // Log de cada request (metodo, ruta, codigo y latencia).
 app.UseSerilogRequestLogging();
 
+// Cabeceras de seguridad (no afectan el entorno de desarrollo).
+app.Use(async (context, next) =>
+{
+    var cabeceras = context.Response.Headers;
+
+    cabeceras["X-Content-Type-Options"] = "nosniff";
+    cabeceras["X-Frame-Options"] = "DENY";
+    cabeceras["Referrer-Policy"] = "no-referrer";
+    cabeceras["Permissions-Policy"] =
+        "geolocation=(), camera=(), microphone=()";
+
+    if (!app.Environment.IsDevelopment())
+    {
+        cabeceras["Strict-Transport-Security"] =
+            "max-age=31536000; includeSubDomains";
+
+        cabeceras["Content-Security-Policy"] =
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'";
+    }
+
+    await next();
+});
+
 // En produccion, cualquier excepcion no controlada
 // devuelve un mensaje generico sin exponer detalles
 // internos (SQL, rutas, etc.). El detalle se registra
@@ -372,7 +399,8 @@ app.MapGet("/", () => Results.Ok(new
 // Endpoint de salud para monitoreo.
 app.MapHealthChecks("/health");
 
-// Verifica temporalmente la conexión con MySQL.
+// Verifica temporalmente la conexión con MySQL (solo en desarrollo).
+if (app.Environment.IsDevelopment())
 app.MapGet(
     "/api/database/test",
     async (MySqlConnectionFactory connectionFactory) =>
@@ -540,3 +568,6 @@ app.MapPlanDiarioPosposicionEndpoints();
 
 app.MapHub<NotificacionHub>("/hubs/notificaciones");
 app.Run();
+
+// Permite usar WebApplicationFactory<Program> en las pruebas de integracion.
+public partial class Program { }

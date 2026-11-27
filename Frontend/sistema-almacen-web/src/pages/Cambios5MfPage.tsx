@@ -427,6 +427,7 @@ export function Cambios5MfPage() {
                                 marginTop: "20px",
                             }}
                         >
+                            <div className="swa-table-scroll">
                             <table
                                 style={{
                                     width: "100%",
@@ -669,6 +670,7 @@ export function Cambios5MfPage() {
                                     }
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     }
                 </section>

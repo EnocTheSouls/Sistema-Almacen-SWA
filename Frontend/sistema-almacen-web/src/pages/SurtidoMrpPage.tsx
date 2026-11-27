@@ -59,6 +59,10 @@ import {
 } from "../features/surtido-mrp/components/FiltrosBasicosSurtido";
 
 import {
+    useToast,
+} from "../app/components/Toast";
+
+import {
     obtenerFiltrosGuardados,
     SURTIDO_MRP_FILTROS_KEY,
 } from "../features/surtido-mrp/utils/filtrosGuardadosSurtidoMrp";
@@ -342,13 +346,16 @@ export function SurtidoMrpPage() {
     // mediante el modo de prueba.
     const puedeEscanearLibre =
         rolActual === "ADMINISTRADOR" ||
-        rolActual === "ADMIN";
+        rolActual === "ADMIN" ||
+        rolActual === "SUPERVISOR";
 
     const puedeImportar =
         ROLES_IMPORTACION.includes(
             rolActual as
             typeof ROLES_IMPORTACION[number]
         );
+
+    const toast = useToast();
 
 
     const temporizadorCierreModalRef =
@@ -660,6 +667,11 @@ export function SurtidoMrpPage() {
                 )} rechazados.`
             );
 
+            toast.show(
+                "Archivo MRP importado correctamente.",
+                "success"
+            );
+
             const fechasActualizadas =
                 await obtenerFechasSurtidoMrp();
 
@@ -715,6 +727,11 @@ export function SurtidoMrpPage() {
                     errorImportacion,
                     "No se pudo importar el archivo MRP."
                 )
+            );
+
+            toast.show(
+                "No se pudo importar el archivo MRP.",
+                "error"
             );
         } finally {
             setImportandoMrp(false);
@@ -899,12 +916,6 @@ export function SurtidoMrpPage() {
             setError("");
             setErrorEscaneo("");
 
-            console.log("PARAMETROS CONSULTA", {
-                fechaConsulta,
-                proyectoConsulta,
-                familiaConsulta,
-                idArnes,
-            });
 
             const datos =
                 await obtenerPlanDiario(
@@ -914,13 +925,6 @@ export function SurtidoMrpPage() {
                     idArnes
                 );
 
-            console.log(
-                "PLAN RECARGADO",
-                {
-                    idArnes,
-                    total: datos.length
-                }
-            );
 
             const arnesSeleccionado =
                 arneses.find(
@@ -943,10 +947,6 @@ export function SurtidoMrpPage() {
                 materialesOrdenados
             );
 
-            console.log(
-                "MATERIALES FILTRADOS",
-                materialesCP.length
-            );
 
             setMaterialPlanSeleccionado(
                 seleccionActual => {
@@ -1364,19 +1364,7 @@ export function SurtidoMrpPage() {
 
                         );
 
-                    console.log(
-                        "ARNES:",
-                        datos
-                    );
-                    console.log(
-                        "ARNES RECARGADOS",
-                        datos
-                    );
 
-                    console.log(
-                        "ID ARNES ACTUAL",
-                        idArnes
-                    );
 
                     setArneses(datos);
 
@@ -1432,15 +1420,6 @@ export function SurtidoMrpPage() {
 
     useEffect(() => {
 
-        console.log(
-            "EFECTO PLAN",
-            {
-                fecha,
-                proyecto,
-                familia,
-                idArnes
-            }
-        );
 
         setResultadoEscaneo(null);
         setErrorEscaneo("");
@@ -1751,14 +1730,6 @@ export function SurtidoMrpPage() {
                     idArnes
                 );
 
-            console.log(
-                "POST ESCANEO",
-                {
-                    idArnes,
-                    total: materialesActualizados.length,
-                    materiales: materialesActualizados
-                }
-            );
 
             await new Promise(resolve =>
                 setTimeout(resolve, 1500)
@@ -1991,10 +1962,6 @@ export function SurtidoMrpPage() {
 
                 const materialesOrdenados = ordenarMaterialesPlan(materialesCP);
 
-                console.log(
-                    "POST TAPE FILTRADO",
-                    materialesCP.length
-                );
 
                 setMaterialesPlanDiario(
                     materialesOrdenados
@@ -2427,11 +2394,6 @@ export function SurtidoMrpPage() {
                                 nuevoArnes
                             ) => {
 
-                                console.log(
-                                    "CAMBIO ARNES",
-                                    nuevoArnes
-                                );
-
                                 setIdArnes(
                                     nuevoArnes
                                 );
@@ -2550,10 +2512,6 @@ export function SurtidoMrpPage() {
 
                         onEscanear={(material) => {
 
-                            console.log(
-                                "ABRIR MODAL",
-                                material.numeroParte
-                            );
 
                             setMaterialPlanSeleccionado(material);
 

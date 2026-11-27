@@ -340,6 +340,7 @@ export function AdministracionDisenosPage() {
 
                     </div>
 
+                    <div className="swa-table-scroll">
                     <table
                         style={{
                             width: "100%",
@@ -476,6 +477,7 @@ export function AdministracionDisenosPage() {
                             }
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </div>
             {

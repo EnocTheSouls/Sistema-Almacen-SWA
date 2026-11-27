@@ -10,6 +10,7 @@ export const ROLES = {
 export const ROLES_ADMIN = [
   ROLES.ADMIN,
   ROLES.ADMINISTRADOR,
+  ROLES.SUPERVISOR,
 ];
 
 export const ROLES_INICIO = [
@@ -23,13 +24,13 @@ export const ROLES_INICIO = [
 export const ROLES_PROYECTOS = [
   ROLES.ADMIN,
   ROLES.ADMINISTRADOR,
+  ROLES.SUPERVISOR,
 ];
 
 export const ROLES_MATERIALES = [
   ROLES.ADMIN,
   ROLES.ADMINISTRADOR,
-  
-
+  ROLES.SUPERVISOR,
 ];
 
 export const ROLES_SURTIDO_MRP = [

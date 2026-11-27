@@ -1,0 +1,58 @@
+====================================================================
+PENDIENTES PARA EL DESPLIEGUE OFICIAL (PRODUCCION) - SWA
+Estado actual: ~70% listo (codigo/config/artefactos). Falta montar en servidor.
+Fecha: 2026-11-27
+====================================================================
+
+QUE YA ESTA LISTO (hecho)
+-------------------------
+- Esquema de BD unificado: SQL/almacen_db_v5_completo.sql (57 tablas + 4 vistas + semilla).
+- Respaldo de la BD real: SQL/respaldos/.
+- Backend compila y publica: deploy/publicar.ps1 -> carpeta publish.
+- Config de produccion: deploy/appsettings.Production.json, deploy/swa.env.example.
+- Proxy HTTPS: deploy/nginx-swa.conf.
+- Servicio systemd: deploy/swa-api.service.
+- Guia: deploy/DESPLIEGUE_SERVIDOR.md.
+- Seguridad (JWT, rate limit, cabeceras), pruebas (5/5) y health check /health.
+
+QUE FALTA (lo hace el usuario en el servidor) - 30%
+----------------------------------------------------
+[ ] 1. Servidor con .NET 10, MySQL 8 y Nginx (o Windows/IIS).
+[ ] 2. Dominio (ej. swa.empresa.com) + certificado HTTPS (Let's Encrypt).
+[ ] 3. Crear BD en el servidor:  mysql -uroot -p < SQL/almacen_db_v5_completo.sql
+[ ] 4. Crear usuario de app con permisos minimos:
+        CREATE USER 'almacen_app'@'localhost' IDENTIFIED BY 'CLAVE_FUERTE';
+        GRANT SELECT, INSERT, UPDATE, DELETE ON almacen_db.* TO 'almacen_app'@'localhost';
+        FLUSH PRIVILEGES;
+[ ] 5. Secretos reales en /etc/swa/swa.env (con base en deploy/swa.env.example).
+[ ] 6. Cambiar el dominio en CORS (Program.cs usa https://swa.empresa.com).
+[ ] 7. Copiar backend (publish) a /opt/swa/backend y frontend (dist) a /opt/swa/frontend/dist.
+[ ] 8. Instalar servicio: cp deploy/swa-api.service /etc/systemd/system/ ;
+        systemctl daemon-reload ; systemctl enable --now swa-api.
+[ ] 9. Nginx: cp deploy/nginx-swa.conf a sites-available, symlink en sites-enabled,
+        nginx -t y systemctl reload nginx.
+[ ] 10. Firewall: abrir 80/443, cerrar 5042/5173 al exterior.
+[ ] 11. Respaldos automaticos (cron con mysqldump) y monitoreo.
+[ ] 12. Desarchivar el repo (EnocTheSouls/Sistema-Almacen-SWA) para CI/CD.
+
+BLOQUEANTES REALES (sin esto no arranca oficial)
+------------------------------------------------
+- No hay servidor ni dominio/HTTPS definidos.
+- No hay secretos de produccion cargados.
+- El repo esta archivado (solo lectura).
+
+COMO ARRANCAR EL DESPLIEGUE (cuando tengamos todo)
+--------------------------------------------------
+1. Servidor listo + dominio + HTTPS.
+2. BD creada + usuario almacen_app.
+3. /etc/swa/swa.env con secretos.
+4. Publicar backend (deploy/publicar.ps1) y copiar publish.
+5. Compilar frontend (npm run build) y copiar dist.
+6. Habilitar nginx y systemd.
+7. Verificar: curl https://DOMINIO/health -> Healthy ; login desde el frontend.
+8. Logs: journalctl -u swa-api -f.
+
+NOTA
+----
+El asistente no despliega en la nube (sin Docker ni cuentas/credenciales).
+Esta config deja todo listo para que el usuario haga el despliegue.

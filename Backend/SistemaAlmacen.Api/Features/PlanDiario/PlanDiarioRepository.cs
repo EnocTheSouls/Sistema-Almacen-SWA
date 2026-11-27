@@ -1,4 +1,4 @@
-using MySqlConnector;
+﻿using MySqlConnector;
 using SistemaAlmacen.Api.Data;
 
 namespace SistemaAlmacen.Api.Features.PlanDiario;
@@ -72,10 +72,7 @@ public sealed class PlanDiarioRepository
 
         var idArnesConPlan = idArnes ?? 0;
 
-        Console.WriteLine(
-            $"PLAN DIARIO => Arnes:{idArnesConPlan} Fecha:{fechaSurtido:yyyy-MM-dd} Proyecto:{proyectoConsulta} Familia:{familia}"
-        );
-
+        
 
 
         await using var validar5MfCommand =
@@ -141,10 +138,7 @@ public sealed class PlanDiarioRepository
                     .ExecuteScalarAsync()
             );
 
-        Console.WriteLine(
-            $"EXISTE 5MF: {existe5Mf}"
-        );
-
+        
 
 
         if (existe5Mf == 0)
@@ -635,20 +629,12 @@ public sealed class PlanDiarioRepository
 
             var contador = 0;
 
-            Console.WriteLine(
-                "CONSULTA PLAN DIARIO EJECUTADA"
-            );
-
+            
             while (await reader.ReadAsync())
             {
                 contador++;
 
-                Console.WriteLine(
-                    $"ARNES:{reader.GetInt32("id_arnes")} | " +
-                    $"NP:{reader.GetString("numero_arnes")} | " +
-                    $"DISEÑO:{reader.GetString("nivel_diseno")}"
-                );
-
+                
                 materiales.Add(
                     new MaterialPlanDiarioDto
                     {
@@ -869,10 +855,7 @@ public sealed class PlanDiarioRepository
                                                    );
             }
 
-            Console.WriteLine(
-    $"TOTAL MATERIALES ENCONTRADOS: {contador}"
-);
-
+            
 
 
             return materiales;
@@ -1013,7 +996,7 @@ public sealed class PlanDiarioRepository
                 Exitoso = false,
 
                 Mensaje =
-                    "SIN RECIBIR. El serial no existe o aún no ha sido recibido en PICS."
+                    "SIN RECIBIR. El serial no existe o aÃºn no ha sido recibido en PICS."
             };
         }
         await using var connection =
@@ -1225,7 +1208,7 @@ public sealed class PlanDiarioRepository
                 Exitoso = false,
 
                 Mensaje =
-                    "El arnés está inactivo u obsoleto y no puede surtirse."
+                    "El arnÃ©s estÃ¡ inactivo u obsoleto y no puede surtirse."
             };
         }
 
@@ -1393,7 +1376,7 @@ public sealed class PlanDiarioRepository
                 Exitoso = false,
 
                 Mensaje =
-                    "El plan diario de este material ya está completo.",
+                    "El plan diario de este material ya estÃ¡ completo.",
 
                 IdMaterialKit =
                     kit.IdMaterialKit,
@@ -1473,7 +1456,7 @@ public sealed class PlanDiarioRepository
                 Exitoso = false,
 
                 Mensaje =
-                    "El plan diario de este material ya está completo.",
+                    "El plan diario de este material ya estÃ¡ completo.",
 
                 IdMaterialKit =
                     kit.IdMaterialKit,
@@ -1536,8 +1519,8 @@ public sealed class PlanDiarioRepository
             };
         }
 
-        // Solo valida. Todavía no descuenta
-        // ni registra información.
+        // Solo valida. TodavÃ­a no descuenta
+        // ni registra informaciÃ³n.
         return new ResultadoEscaneoDto
         {
             Exitoso = true,
@@ -1625,14 +1608,8 @@ public sealed class PlanDiarioRepository
                 .Trim()
                 .ToUpperInvariant();
 
-        Console.WriteLine(
-            $"REGISTRARCONSUMO - FECHA PRODUCCION = [{request.FechaProduccion}]"
-        );
-
-        Console.WriteLine(
-            $"REGISTRARCONSUMO - FECHA SURTIDO = [{request.FechaSurtido}]"
-        );
-
+        
+        
         if (request.FechaProduccion == DateTime.MinValue)
         {
             request.FechaProduccion =
@@ -1698,22 +1675,10 @@ public sealed class PlanDiarioRepository
             await rolConnection.OpenAsync();
 
 
-            Console.WriteLine(
-                $"SERIAL LIMPIO: [{serialLimpio}]"
-            );
-
-            Console.WriteLine(
-                $"SERIAL ALT: [{serialAlternativo}]"
-            );
-
-            Console.WriteLine(
-                $"LONG SERIAL LIMPIO: {serialLimpio.Length}"
-            );
-
-            Console.WriteLine(
-                $"LONG SERIAL ALT: {serialAlternativo.Length}"
-            );
-
+            
+            
+            
+            
             await using var rolCommand =
                 rolConnection.CreateCommand();
 
@@ -1748,11 +1713,11 @@ public sealed class PlanDiarioRepository
                         rolResultado
                     ) ?? string.Empty;
 
-            if (rol != "ADMINISTRADOR")
+            if (rol != "ADMINISTRADOR" && rol != "SUPERVISOR")
             {
                 return CrearError(
-                    "El modo de prueba está disponible "
-                    + "únicamente para Administrador."
+                    "El modo de prueba estÃ¡ disponible "
+                    + "Ãºnicamente para Administrador o Supervisor."
                 );
             }
 
@@ -1983,10 +1948,7 @@ public sealed class PlanDiarioRepository
                     idBomDetalleActual is DBNull
                 )
                 {
-                    Console.WriteLine(
-                        "MODO DEMO - VALIDACION DE ORDEN OMITIDA"
-                    );
-                }
+                                    }
                 else if (
                     Convert.ToInt64(
                         idBomDetalleActual
@@ -2144,7 +2106,7 @@ public sealed class PlanDiarioRepository
                     }
 
                     return CrearError(
-                        "Serial no encontrado en PICS o pendiente de recepción."
+                        "Serial no encontrado en PICS o pendiente de recepciÃ³n."
                     );
                 }
 
@@ -2195,7 +2157,7 @@ public sealed class PlanDiarioRepository
             decimal planDiario;
 
 
-            // Busca y bloquea el renglón seleccionado
+            // Busca y bloquea el renglÃ³n seleccionado
             // del plan diario.
             await using (
                 var planCommand =
@@ -2340,31 +2302,16 @@ public sealed class PlanDiarioRepository
                     request.FechaSurtido.Date
                 );
 
-                Console.WriteLine(
-                    "============== PLANCOMMAND SQL =============="
-                );
-
-                Console.WriteLine(
-                    planCommand.CommandText
-                );
-
-                Console.WriteLine(
-                    "============================================"
-                );
-
+                
+                
+                
 
                 await using var reader =
                     await planCommand
                         .ExecuteReaderAsync();
 
 
-                Console.WriteLine(
-                    $"PLANCOMMAND -> " +
-                    $"BomDetalle:{request.IdBomDetalle} " +
-                    $"Proyecto:{proyectoLimpio} " +
-                    $"Familia:{familiaLimpia}"
-                );
-
+                
                 if (!await reader.ReadAsync())
                 {
                     await reader.DisposeAsync();
@@ -2432,7 +2379,7 @@ public sealed class PlanDiarioRepository
 
             decimal consumidoPlan;
 
-            // Calcula cuánto se consumió hoy
+            // Calcula cuÃ¡nto se consumiÃ³ hoy
             // contra el detalle seleccionado.
             await using (
                 var consumidoCommand =
@@ -2554,58 +2501,29 @@ public sealed class PlanDiarioRepository
                     0
                 );
 
-            Console.WriteLine(
-                $"PLAN={planDiario}"
-            );
-
-            Console.WriteLine(
-                $"CONSUMIDO={consumidoPlan}"
-            );
-
-            Console.WriteLine(
-                $"PENDIENTE={pendienteAntesDeLinea}"
-            );
-
-            Console.WriteLine(
-                $"BOM={request.IdBomDetalle}"
-            );
-
-            Console.WriteLine("======== PENDIENTE PLAN ========");
-
-            Console.WriteLine(
-                $"BOM: {request.IdBomDetalle}"
-            );
-
-            Console.WriteLine(
-                $"PLAN: {planDiario}"
-            );
-
-            Console.WriteLine(
-                $"CONSUMIDO: {consumidoPlan}"
-            );
-
-            Console.WriteLine(
-                $"INVENTARIO LINEA: {inventarioLinea}"
-            );
-
-            Console.WriteLine(
-                $"PENDIENTE: {pendienteAntesDeLinea}"
-            );
-
-            Console.WriteLine("===============================");
-
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
             if (pendienteAntesDeLinea <= 0)
             {
                 await transaction.RollbackAsync();
 
                 return CrearError(
-                    "El plan diario de este material ya está completo."
+                    "El plan diario de este material ya estÃ¡ completo."
                 );
             }
 
             // Por ahora se inicializan en cero.
-            // El inventario de línea se aplicará físicamente
-            // después de obtener el requerimiento MRP.
+            // El inventario de lÃ­nea se aplicarÃ¡ fÃ­sicamente
+            // despuÃ©s de obtener el requerimiento MRP.
             var cantidadAplicadaLinea =
                 0m;
 
@@ -2621,7 +2539,7 @@ public sealed class PlanDiarioRepository
             decimal pendienteMrp;
 
             // Selecciona primero el requerimiento
-            // MRP vigente con el Due Date más antiguo.
+            // MRP vigente con el Due Date mÃ¡s antiguo.
             await using (
                 var mrpCommand =
                     connection.CreateCommand()
@@ -2751,7 +2669,7 @@ public sealed class PlanDiarioRepository
             }
 
             // Aplica primero el material que ya existe
-            // físicamente en línea contra el pendiente.
+            // fÃ­sicamente en lÃ­nea contra el pendiente.
             if (
                 inventarioLinea > 0 &&
                 pendientePlan > 0 &&
@@ -2817,29 +2735,17 @@ public sealed class PlanDiarioRepository
                             idBom
                         );
 
-                    Console.WriteLine(
-                        $"PROY:{idProyecto}"
-                    );
-
-                    Console.WriteLine(
-                        $"FAM:{idFamilia}"
-                    );
-
-                    Console.WriteLine(
-                        $"BOM:{idBom}"
-                    );
-
-                    Console.WriteLine(
-                        $"MAT:{idMaterialPlan}"
-                    );
-                    await using var reader =
+                    
+                    
+                    
+                                        await using var reader =
                         await consultarLineaCommand
                             .ExecuteReaderAsync();
 
                     if (!await reader.ReadAsync())
                     {
                         throw new InvalidOperationException(
-                            "No se pudo obtener el inventario en línea."
+                            "No se pudo obtener el inventario en lÃ­nea."
                         );
                     }
 
@@ -2876,7 +2782,7 @@ public sealed class PlanDiarioRepository
                     );
 
                 // Descuenta el material aplicado
-                // del saldo físico de línea.
+                // del saldo fÃ­sico de lÃ­nea.
                 await using (
                     var actualizarLineaCommand =
                         connection.CreateCommand()
@@ -2927,12 +2833,12 @@ public sealed class PlanDiarioRepository
                     if (filasActualizadas != 1)
                     {
                         throw new InvalidOperationException(
-                            "El saldo en línea cambió durante la aplicación."
+                            "El saldo en lÃ­nea cambiÃ³ durante la aplicaciÃ³n."
                         );
                     }
                 }
 
-                // Registra la cantidad de línea aplicada
+                // Registra la cantidad de lÃ­nea aplicada
                 // como consumo real del plan diario.
                 await using (
                     var consumoLineaCommand =
@@ -3070,7 +2976,7 @@ public sealed class PlanDiarioRepository
                 }
 
                 // Guarda la trazabilidad de la salida
-                // del inventario de línea.
+                // del inventario de lÃ­nea.
                 await using (
                     var movimientoLineaCommand =
                         connection.CreateCommand()
@@ -3145,7 +3051,7 @@ public sealed class PlanDiarioRepository
                     movimientoLineaCommand.Parameters
                         .AddWithValue(
                             "@observaciones",
-                            "Excedente en línea aplicado al pendiente del plan diario."
+                            "Excedente en lÃ­nea aplicado al pendiente del plan diario."
                         );
 
                     movimientoLineaCommand.Parameters
@@ -3162,19 +3068,16 @@ public sealed class PlanDiarioRepository
             if (pendientePlan <= 0)
             {
 
-                Console.WriteLine(
-                    "***** COMMIT *****"
-                );
-                await transaction.CommitAsync();
+                                await transaction.CommitAsync();
 
                 return new ResultadoEscaneoDto
                 {
                     Exitoso = true,
 
                     Mensaje =
-                        $"Plan cubierto con material en línea. " +
+                        $"Plan cubierto con material en lÃ­nea. " +
                         $"Aplicado: {cantidadAplicadaLinea:N0} | " +
-                        $"Restante en línea: {saldoLineaDespuesAplicacion:N0}.",
+                        $"Restante en lÃ­nea: {saldoLineaDespuesAplicacion:N0}.",
 
                     IdMaterial =
                         idMaterialPlan,
@@ -3206,8 +3109,8 @@ public sealed class PlanDiarioRepository
                 };
             }
 
-            // La caja completa sale físicamente
-            // del almacén hacia la línea.
+            // La caja completa sale fÃ­sicamente
+            // del almacÃ©n hacia la lÃ­nea.
             var cantidadEntregada =
                 cantidadDisponible;
 
@@ -3227,8 +3130,8 @@ public sealed class PlanDiarioRepository
                 );
             }
 
-            // El resto de la caja queda físicamente
-            // disponible en la línea.
+            // El resto de la caja queda fÃ­sicamente
+            // disponible en la lÃ­nea.
             var cantidadExcedenteLinea =
                 Math.Max(
                     cantidadEntregada -
@@ -3237,23 +3140,11 @@ public sealed class PlanDiarioRepository
                 );
 
 
-            Console.WriteLine(
-                $"ENTREGADA={cantidadEntregada}"
-            );
-
-            Console.WriteLine(
-                $"CONSUMIR={cantidadConsumir}"
-            );
-
-            Console.WriteLine(
-                $"EXCEDENTE={cantidadExcedenteLinea}"
-            );
-
-            Console.WriteLine(
-                $"PENDIENTE PLAN={pendientePlan}"
-            );
-
-            // La caja completa ya salió del almacén.
+            
+            
+            
+            
+            // La caja completa ya saliÃ³ del almacÃ©n.
             var cantidadRestanteKit =
                 0m;
             // Actualiza el saldo del serial PICS.
@@ -3304,7 +3195,7 @@ public sealed class PlanDiarioRepository
                 if (filasActualizadas != 1)
                 {
                     throw new InvalidOperationException(
-                        "La cantidad del kit cambió durante el escaneo."
+                        "La cantidad del kit cambiÃ³ durante el escaneo."
                     );
                 }
             }
@@ -3436,23 +3327,17 @@ public sealed class PlanDiarioRepository
                     request.IdUsuario
                 );
 
-                Console.WriteLine(
-                    "***** INSERTANDO CONSUMO *****"
-                );
-
+                
                 await insertarCommand
                     .ExecuteNonQueryAsync();
 
 
-                Console.WriteLine(
-                    "***** CONSUMO INSERTADO *****"
-                );
-
+                
                 idConsumo =
                     insertarCommand.LastInsertedId;
             }
-            // Acumula el excedente físico que quedó
-            // disponible bajo responsabilidad de línea.
+            // Acumula el excedente fÃ­sico que quedÃ³
+            // disponible bajo responsabilidad de lÃ­nea.
             decimal saldoFinalLinea;
             await using (
     var saldoLineaCommand =
@@ -3515,8 +3400,8 @@ public sealed class PlanDiarioRepository
                 long idInventarioLinea;
                 decimal saldoAnteriorLinea;
 
-                // Crea el registro de inventario en línea
-                // si todavía no existe.
+                // Crea el registro de inventario en lÃ­nea
+                // si todavÃ­a no existe.
                 await using (
                     var crearInventarioCommand =
                         connection.CreateCommand()
@@ -3572,10 +3457,7 @@ public sealed class PlanDiarioRepository
                     await crearInventarioCommand
                         .ExecuteNonQueryAsync();
 
-                    Console.WriteLine(
-                        $"INSERT INVENTARIO_LINEA: {filas}"
-                    );
-                }
+                                    }
 
                 // Bloquea y consulta el saldo actual
                 // antes de acumular el excedente.
@@ -3622,17 +3504,8 @@ public sealed class PlanDiarioRepository
                         idBom
                     );
 
-                    Console.WriteLine(
-                        $"EXCEDENTE -> PROY:{idProyecto} " +
-                        $"FAM:{idFamilia} " +
-                        $"BOM:{idBom} " +
-                        $"MAT:{idMaterialPlan}"
-                    );
-
-                    Console.WriteLine(
-                        consultarInventarioCommand.CommandText
-                    );
-
+                    
+                    
 
                     await using var reader =
                     await consultarInventarioCommand
@@ -3641,7 +3514,7 @@ public sealed class PlanDiarioRepository
                     if (!await reader.ReadAsync())
                     {
                         throw new InvalidOperationException(
-                            "No se pudo obtener el inventario en línea."
+                            "No se pudo obtener el inventario en lÃ­nea."
                         );
                     }
 
@@ -3655,7 +3528,7 @@ public sealed class PlanDiarioRepository
                 saldoFinalLinea = saldoNuevoLinea;
 
                 // Actualiza el saldo acumulado
-                // disponible físicamente en línea.
+                // disponible fÃ­sicamente en lÃ­nea.
                 await using (
                     var actualizarInventarioCommand = connection.CreateCommand()
                 )
@@ -3702,7 +3575,7 @@ public sealed class PlanDiarioRepository
                     if (filasInventario != 1)
                     {
                         throw new InvalidOperationException(
-                            "El saldo en línea cambió durante el surtido."
+                            "El saldo en lÃ­nea cambiÃ³ durante el surtido."
                         );
                     }
                 }
@@ -3867,8 +3740,8 @@ public sealed class PlanDiarioRepository
             {
                 Exitoso = true,
 
-                Mensaje = $"Plan: {planDiario:N0} | " + $"Aplicado desde línea: {cantidadAplicadaLinea:N0} | " + $"Surtido desde PICS: {cantidadConsumir:N0} | " +
-                $"Plan restante: {nuevoPendiente:N0} | " + $"Restante en línea: {saldoFinalLinea:N0}.",
+                Mensaje = $"Plan: {planDiario:N0} | " + $"Aplicado desde lÃ­nea: {cantidadAplicadaLinea:N0} | " + $"Surtido desde PICS: {cantidadConsumir:N0} | " +
+                $"Plan restante: {nuevoPendiente:N0} | " + $"Restante en lÃ­nea: {saldoFinalLinea:N0}.",
 
                 IdMaterialKit = idMaterialKit,
 
@@ -3915,7 +3788,7 @@ public sealed class PlanDiarioRepository
 
     }
 
-    // Obtiene los días hábiles del MRP vigente
+    // Obtiene los dÃ­as hÃ¡biles del MRP vigente
     // y los cruza con la existencia actual de PICS.
     public async Task<
         List<FechaDisponiblePlanDiarioDto>
@@ -3989,7 +3862,7 @@ public sealed class PlanDiarioRepository
                   DATE(r.fecha_eta)
               ) BETWEEN 0 AND 4
 
-              -- Solo requerimientos que todavía
+              -- Solo requerimientos que todavÃ­a
               -- tienen cantidad pendiente.
               AND GREATEST(
                   r.cantidad_requerida
@@ -4107,7 +3980,7 @@ public sealed class PlanDiarioRepository
                     "AGOTADO",
 
                 Mensaje =
-                    "No se recibió un material válido."
+                    "No se recibiÃ³ un material vÃ¡lido."
             };
         }
 
@@ -4197,7 +4070,7 @@ public sealed class PlanDiarioRepository
                     "AGOTADO",
 
                 Mensaje =
-                    "No se encontró el material seleccionado."
+                    "No se encontrÃ³ el material seleccionado."
             };
         }
 
@@ -4253,7 +4126,7 @@ public sealed class PlanDiarioRepository
                     "POR_RECIBIR",
 
                 Mensaje =
-                    "El material está registrado en PICS, pero todavía se encuentra por recibir."
+                    "El material estÃ¡ registrado en PICS, pero todavÃ­a se encuentra por recibir."
             };
         }
 
@@ -4269,12 +4142,12 @@ public sealed class PlanDiarioRepository
                 "AGOTADO",
 
             Mensaje =
-                "Material agotado. El Plan Diario requiere este número de parte, pero no existe cantidad disponible en PICS."
+                "Material agotado. El Plan Diario requiere este nÃºmero de parte, pero no existe cantidad disponible en PICS."
         };
     }
 
     // Surte todo el pendiente de un material Tape
-    // confirmando únicamente su número de parte.
+    // confirmando Ãºnicamente su nÃºmero de parte.
     // No modifica kits ni inventario PICS.
     public async Task<ResultadoEscaneoDto>
         SurtirTapeAsync(
@@ -4329,7 +4202,7 @@ public sealed class PlanDiarioRepository
         {
             return CrearError(
                 "Debe capturar o escanear "
-                + "el número de parte Tape."
+                + "el nÃºmero de parte Tape."
             );
         }
 
@@ -4386,7 +4259,7 @@ public sealed class PlanDiarioRepository
 
         try
         {
-            // Confirma que el usuario exista, esté activo
+            // Confirma que el usuario exista, estÃ© activo
             // y obtiene su rol real desde la base de datos.
             await using (
                 var usuarioCommand =
@@ -4699,7 +4572,7 @@ public sealed class PlanDiarioRepository
 
             //             return CrearError(
             //                 "No puede omitir el material actual. "
-            //                 + "Primero debe atender el número "
+            //                 + "Primero debe atender el nÃºmero "
             //                 + "de parte habilitado."
             //             );
             //         }
@@ -4893,7 +4766,7 @@ public sealed class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El arnés está inactivo, obsoleto o el material no está configurado como Tape."
+                        "El arnÃ©s estÃ¡ inactivo, obsoleto o el material no estÃ¡ configurado como Tape."
                     );
                 }
 
@@ -4980,7 +4853,7 @@ public sealed class PlanDiarioRepository
                 await transaction.RollbackAsync();
 
                 return CrearError(
-                    "El número de parte capturado "
+                    "El nÃºmero de parte capturado "
                     + "no corresponde al Tape actual."
                 );
             }
@@ -5064,7 +4937,7 @@ public sealed class PlanDiarioRepository
 
                 return CrearError(
                     "El Tape seleccionado "
-                    + "ya está completamente surtido."
+                    + "ya estÃ¡ completamente surtido."
                    );
             }
 
@@ -5412,7 +5285,7 @@ public sealed class PlanDiarioRepository
 
 
     // Registra que el material actual no tiene
-    // ningún kit disponible en PICS.
+    // ningÃºn kit disponible en PICS.
     public async Task<ResultadoEscaneoDto>
         RegistrarSinKitPicsAsync(
             RegistrarIncidenciaPlanDiarioDto request)
@@ -5672,7 +5545,7 @@ public sealed class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El material sí tiene un kit disponible en PICS. Escanea el serial correspondiente."
+                        "El material sÃ­ tiene un kit disponible en PICS. Escanea el serial correspondiente."
                     );
                 }
             }
@@ -5772,7 +5645,7 @@ public sealed class PlanDiarioRepository
             {
                 Exitoso = true,
 
-                Mensaje = "Material marcado como agotado. La incidencia quedó registrada.",
+                Mensaje = "Material marcado como agotado. La incidencia quedÃ³ registrada.",
 
                 IdMaterial =
                     idMaterial,
@@ -5854,12 +5727,12 @@ public sealed class PlanDiarioRepository
         )
         {
             return CrearError(
-                "La cantidad manual debe ser un número entero."
+                "La cantidad manual debe ser un nÃºmero entero."
             );
         }
 
-        // El escáner puede convertir KITS... en SKITS...
-        // Solo se elimina la S para ese patrón conocido.
+        // El escÃ¡ner puede convertir KITS... en SKITS...
+        // Solo se elimina la S para ese patrÃ³n conocido.
         var serialReferenciaSinPrefijo =
             serialReferencia.StartsWith(
                 "SKITS",
@@ -6035,7 +5908,7 @@ public sealed class PlanDiarioRepository
             }
 
             // Evita registrar como alternativo
-            // un Serial Kit que sí existe.
+            // un Serial Kit que sÃ­ existe.
             await using (
                 var serialCommand =
                     connection.CreateCommand()
@@ -6081,7 +5954,7 @@ public sealed class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El código corresponde a un Serial Kit registrado. Utilice el escaneo normal."
+                        "El cÃ³digo corresponde a un Serial Kit registrado. Utilice el escaneo normal."
                     );
                 }
             }
@@ -6190,7 +6063,7 @@ public sealed class PlanDiarioRepository
                     string.IsNullOrWhiteSpace(
                         request.Observaciones
                     )
-                        ? "Caja identificada únicamente mediante serial alternativo. No se descontó inventario PICS."
+                        ? "Caja identificada Ãºnicamente mediante serial alternativo. No se descontÃ³ inventario PICS."
                         : request.Observaciones.Trim()
                 );
 
@@ -6209,7 +6082,7 @@ public sealed class PlanDiarioRepository
                 Exitoso = true,
 
                 Mensaje =
-        $"Selección manual registrada. Serial: {serialReferencia}. Cantidad reportada: {request.Cantidad:N0}. No se modificó el inventario PICS.",
+        $"SelecciÃ³n manual registrada. Serial: {serialReferencia}. Cantidad reportada: {request.Cantidad:N0}. No se modificÃ³ el inventario PICS.",
 
                 IdMaterial = idMaterial,
                 NumeroParte = numeroParte,

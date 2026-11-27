@@ -1,0 +1,76 @@
+================================================================================
+ INFORME DE AUDITORIA DE SEGURIDAD - SWA (version documentada de la empresa)
+================================================================================
+Fecha: 2026-11-27
+Tipo: auditoria white-box (revision de codigo) sobre el propio sistema.
+Objetivo: encontrar debilidades y reforzar la seguridad sin romper funcionalidad.
+
+--------------------------------------------------------------------------------
+ RESUMEN
+--------------------------------------------------------------------------------
+El sistema ya trae un buen nivel de endurecimiento base:
+  - Autenticacion JWT firmada (HMAC-SHA256) con validacion de emisor,
+    audiencia, vigencia y clave; ClockSkew = 0.
+  - Autorizacion por roles y politicas (Admin / Operativo / Lectura).
+  - Rate limiting en /login (5 intentos por minuto por IP).
+  - Cabeceras de seguridad (nosniff, X-Frame-Options DENY, Referrer-Policy,
+    Permissions-Policy, HSTS y CSP en produccion).
+  - CORS restringido por origen/puerto.
+  - Manejo de errores que no expone detalles internos en produccion.
+  - Consultas SQL parametrizadas (sin concatenacion de valores).
+  - Archivos subidos leidos a memoria; el nombre no se usa como ruta en disco.
+  - Contrasenas con PasswordHasher de ASP.NET Identity (PBKDF2).
+
+Hallazgos: 3 corregidos en esta version, 2 recomendaciones restantes.
+
+--------------------------------------------------------------------------------
+ HALLAZGOS Y ESTADO
+--------------------------------------------------------------------------------
+[CORREGIDO - Media] Enumeracion de usuarios por tiempo en POST /api/auth/login
+  Antes: si el usuario no existia, la API respondia de inmediato; si existia,
+  se ejecutaba el hash de contrasena (mas lento). Esa diferencia de tiempo
+  permitia deducir que un usuario existe.
+  Fix aplicado (AuthEndpoints.cs): se agrega un hash fijo y, cuando el usuario
+  no existe, se verifica la contrasena contra ese hash para igualar el tiempo
+  de respuesta. Ademas se elimino un bloque de codigo muerto (doble if null).
+
+[PENDIENTE - Media] Token JWT almacenado en localStorage (frontend)
+  Riesgo: si hubiera un XSS, el token de 12h podria ser robado.
+  Mitigacion actual: CSP en produccion ayuda a reducir XSS.
+  Recomendado: migrar el token a cookie HttpOnly + Secure, o reducir su vida.
+
+[CORREGIDO - Baja] Vida de los tokens JWT reducida a 9 horas
+  Antes: 12 horas para administrador y roles operativos.
+  Ahora: 9 horas (JwtService.cs). CONSULTA se mantiene en 4 horas.
+  Recomendado a futuro: refresh token con revocacion.
+
+[CORREGIDO - Baja] GET /api/database/test deshabilitado en produccion
+  Antes: exponia usuario y version de MySQL (aunque solo para Admin).
+  Ahora: solo se mapea en Development (Program.cs). En produccion no existe.
+
+[PENDIENTE - Baja] No hay bloqueo de cuenta (solo rate limit por IP)
+  Recomendado: bloqueo temporal por cuenta tras N intentos fallidos.
+
+--------------------------------------------------------------------------------
+ BUENAS PRACTICAS YA PRESENTES (mantener)
+--------------------------------------------------------------------------------
+  - No exponer detalles de excepciones al cliente en produccion.
+  - Parametrizacion de SQL (evita inyeccion).
+  - Validacion de entrada (campos obligatorios, longitud minima de 8 en password).
+  - Restablecimiento de contrasena solo para roles ADMIN/SUPERVISOR, con
+    contrasena temporal generada por RandomNumberGenerator.
+  - Usuario de base de datos de la app con permisos minimos (almacen_app).
+
+--------------------------------------------------------------------------------
+ ACCIONES REALIZADAS EN ESTA VERSION
+--------------------------------------------------------------------------------
+  1. Corregida la enumeracion de usuarios por tiempo en /api/auth/login.
+  2. Eliminado codigo muerto en AuthEndpoints.
+  3. JWT reducido de 12h a 9h (JwtService.cs).
+  4. /api/database/test solo disponible en Development (Program.cs).
+  5. Verificado: dotnet build sin errores.
+  (La logica de negocio y la base de datos NO se modifican.)
+
+================================================================================
+ FIN DEL INFORME
+================================================================================

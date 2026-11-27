@@ -59,7 +59,13 @@ import {
   MaterialFormModal,
 } from "../features/materiales/components/MaterialFormModal";
 
+import {
+  useToast,
+} from "../app/components/Toast";
+
 export function MaterialesPage() {
+
+  const toast = useToast();
 
   const [
     ,
@@ -414,6 +420,11 @@ export function MaterialesPage() {
         setMensajeExito(
           `El material "${materialActualizado.numeroParteMaterial}" se actualizo correctamente.`
         );
+
+        toast.show(
+          `Material "${materialActualizado.numeroParteMaterial}" actualizado.`,
+          "success"
+        );
       } else {
         const materialCreado =
           await crearMaterial(
@@ -434,6 +445,11 @@ export function MaterialesPage() {
         setMensajeExito(
           `El material "${materialCreado.numeroParteMaterial}" se registro correctamente.`
         );
+
+        toast.show(
+          `Material "${materialCreado.numeroParteMaterial}" registrado.`,
+          "success"
+        );
       }
 
 
@@ -450,6 +466,13 @@ export function MaterialesPage() {
       console.error(
         "Error al guardar material:",
         error
+      );
+
+      toast.show(
+        materialEnEdicion
+          ? "No se pudo modificar el material."
+          : "No se pudo registrar el material.",
+        "error"
       );
 
 
@@ -522,6 +545,11 @@ export function MaterialesPage() {
 
         setMensajeExito(
           `El material "${materialAEliminar.numeroParteMaterial}" fue eliminado.`
+        );
+
+        toast.show(
+          `Material "${materialAEliminar.numeroParteMaterial}" eliminado.`,
+          "success"
         );
 
 

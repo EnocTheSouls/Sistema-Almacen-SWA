@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Archivos grandes / temporales
+*.mp4
+Documentacion de Analisis/Documentacion de Analisis Actualizada/Videos/

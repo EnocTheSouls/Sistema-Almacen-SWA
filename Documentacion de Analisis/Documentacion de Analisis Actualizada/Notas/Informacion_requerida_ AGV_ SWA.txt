@@ -4,4 +4,4 @@ Protocolo del lector: cómo entrega la lectura (serial RS-232/RS-485, TCP/IP, o 
 
 Formato del dato: longitud y estructura del código (ej. EPC de 96 bits, hex, decimal).
 
-Frecuencia: 125 kHz (LF) o 13.56 MHz (HF), para confirmar compatibilidad.
+Frecuencia: 125 kHz (LF) o 13.56 MHz (HF), para confirmar compatibilidad.MED document PMN137M ES ESE AGV

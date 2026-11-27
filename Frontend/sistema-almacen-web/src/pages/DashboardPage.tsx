@@ -179,8 +179,6 @@ export function DashboardPage() {
       setAlertasDiseno(alertasData.items);
       setTotalAlertasDiseno(alertasData.totalCount);
 
-      console.log("ALERTAS RECIBIDAS", alertasData);
-      console.log("TOTAL ALERTAS", alertasData.totalCount);
     } catch (error) {
       console.error("Error al cargar el Dashboard:", error);
       setErrorCarga(esProduccion ? "No se pudieron cargar las Requisiciones." : "No se pudieron cargar los indicadores y las solicitudes.");

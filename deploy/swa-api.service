@@ -1,0 +1,18 @@
+[Unit]
+Description=SWA Backend API (.NET 10)
+After=network.target mysql.service
+
+[Service]
+Type=notify
+WorkingDirectory=/opt/swa/backend
+# Carga variables de entorno con los secretos (NO poner claves en este archivo)
+EnvironmentFile=/etc/swa/swa.env
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://0.0.0.0:5042
+ExecStart=/usr/bin/dotnet /opt/swa/backend/SistemaAlmacen.Api.dll
+Restart=always
+RestartSec=5
+User=www-data
+
+[Install]
+WantedBy=multi-user.target

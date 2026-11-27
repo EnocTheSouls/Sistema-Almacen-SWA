@@ -584,7 +584,7 @@ public static class MrpEndpoints
                         }
                     );
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     return Results.Problem(
                         title:

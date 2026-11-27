@@ -48,7 +48,7 @@ public static class IpsExportEndpoints
                 nombreArchivo
             );
         }
-        catch (FileNotFoundException ex)
+        catch (FileNotFoundException)
         {
             return Results.Problem(
                 title:
@@ -70,7 +70,7 @@ public static class IpsExportEndpoints
                 }
             );
         }
-        catch (Exception ex)
+        catch (Exception)
 {
 
     return Results.Problem(

@@ -39,7 +39,8 @@ public sealed class JwtServiceTests
 
         Assert.Equal("swa-test", leido.Issuer);
         Assert.Contains(leido.Claims, c => c.Type == System.Security.Claims.ClaimTypes.Role && c.Value == "ADMINISTRADOR");
-        Assert.True(expira > DateTime.UtcNow.AddHours(11));
+        var horas = (expira - DateTime.UtcNow).TotalHours;
+        Assert.InRange(horas, 8.9, 9.1);
     }
 
     [Fact]

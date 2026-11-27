@@ -326,20 +326,14 @@ public static class SurtidoMrpEndpoints
                     "familia"
                 );
 
-            Console.WriteLine(
-        $"FAMILIA API: {nombreFamilia}"
-    );
-
+            
             familias.Add(
                 nombreFamilia
             );
 
         }
 
-        Console.WriteLine(
-            $"TOTAL FAMILIAS API: {familias.Count}"
-        );
-
+        
         return Results.Ok(familias);
     }
     private static async Task<IResult>
@@ -367,10 +361,7 @@ public static class SurtidoMrpEndpoints
             familia?.Trim() ?? "";
 
 
-        Console.WriteLine(
-            $"BUSCANDO => Fecha:{fecha:yyyy-MM-dd} Proyecto:{proyectoNormalizado} Familia:{familiaNormalizada}"
-        );
-
+        
 
         await using var connection =
             connectionFactory.CreateConnection();
@@ -461,22 +452,14 @@ public static class SurtidoMrpEndpoints
         var materiales =
             new List<object>();
 
-        Console.WriteLine(
-            "EJECUTANDO CONSULTA MATERIALES"
-        );
-
+        
         await using var reader =
             await command.ExecuteReaderAsync();
 
         while (await reader.ReadAsync())
         {
 
-            Console.WriteLine(
-                $"MATERIAL => IdFamilia:{ObtenerEnteroOpcional(reader, "id_familia")} " +
-                $"FamiliaVista:{reader.GetString("familia")} " +
-                $"Material:{reader.GetString("numero_material")}"
-            );
-            materiales.Add(
+                        materiales.Add(
                 new
                 {
                     idRequerimiento =
@@ -595,10 +578,7 @@ public static class SurtidoMrpEndpoints
             );
         }
 
-        Console.WriteLine(
-    $"TOTAL MATERIALES: {materiales.Count}"
-);
-
+        
         return Results.Ok(materiales);
     }
 
@@ -1933,7 +1913,7 @@ public static class SurtidoMrpEndpoints
                 }
             );
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             await transaction.RollbackAsync();
 

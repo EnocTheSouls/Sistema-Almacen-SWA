@@ -1365,10 +1365,6 @@ export function NuevaSolicitudModal({
           ),
       };
 
-      console.log(
-        "Solicitud enviada:",
-        datosSolicitud
-      );
 
       const solicitudCreada =
         await crearSolicitud(

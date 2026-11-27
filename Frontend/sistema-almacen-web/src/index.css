@@ -1,15 +1,24 @@
 :root {
-  font-family:
-    "Segoe UI",
-    Arial,
-    sans-serif;
+  /* Tokens de diseño (consistencia visual) */
+  --swa-bg: #f8fafc;
+  --swa-surface: #ffffff;
+  --swa-border: #dbe3ee;
+  --swa-text: #102957;
+  --swa-text-muted: #64748b;
+  --swa-primary: #1c4e9c;
+  --swa-primary-hover: #163f80;
+  --swa-success: #16a34a;
+  --swa-error: #dc2626;
+  --swa-radius: 12px;
+  --swa-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  --swa-focus: 0 0 0 3px rgba(37, 99, 235, 0.35);
 
-  color: #102957;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: var(--swa-text);
   background: #102957;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
-
 
 * {
   box-sizing: border-box;
@@ -36,4 +45,83 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+/* Accesibilidad: foco visible solo con teclado */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--swa-focus);
+  border-radius: 6px;
+}
+
+/* Tablas: encabezado fijo al hacer scroll */
+table {
+  border-collapse: collapse;
+}
+
+/* Contenedor con scroll horizontal para tablas anchas */
+.swa-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f1f5f9;
+  text-align: left;
+}
+
+/* Objetivos táctiles cómodos en móvil/escaneo */
+@media (max-width: 768px) {
+  button,
+  .swa-touch,
+  input,
+  select {
+    min-height: 44px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* evita zoom automático en iOS */
+  }
+}
+
+/* Movil: scroll horizontal para tablas anchas e imagenes fluidas */
+@media (max-width: 768px) {
+  main {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  button,
+  a,
+  .swa-touch {
+    -webkit-tap-highlight-color: rgba(28, 78, 156, 0.12);
+  }
+
+  /* Tablas mas densas en movil: mas filas visibles */
+  .swa-table-scroll table {
+    font-size: 13px;
+  }
+  .swa-table-scroll th,
+  .swa-table-scroll td {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+}
+
+/* Respeta la preferencia de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

@@ -1,0 +1,346 @@
+================================================================================
+ SISTEMA WEB DE ALMACEN (SWA) - DOCUMENTACION TECNICA DE TRASPASO
+================================================================================
+Fecha de elaboracion: 2026-11-27
+Version de referencia: esquema almacen_db v3 (+ indice v4)
+Propovedito: dejar documentado el sistema completo para quien lo herede.
+Este archivo es SOLO texto plano. No modifica codigo ni base de datos.
+
+--------------------------------------------------------------------------------
+ 1. QUE ES EL SISTEMA
+--------------------------------------------------------------------------------
+SWA es una aplicacion web para el control del almacen de una planta de
+manufactura (arneses / cables). Gestiona:
+
+  - Catalogos: proyectos, familias, estaciones, zonas, racks, ubicaciones,
+    arneses, materiales, usuarios y roles.
+  - Materiales y codigos QR: cada material (numero de parte) tiene un QR
+    unico; se exportan hojas de etiquetas QR.
+  - Inventario: entradas, salidas, escaneo por codigo, kardex de movimientos.
+  - Solicitudes: pedidos de material con estados y dashboard.
+  - MRP / Surtido: importacion de requerimientos MRP, secuencia de surtido,
+    kits (por material o individuales) y surtido con escaneo.
+  - Cambios de diseno: importacion de archivos 5MF, comparativo por proyecto
+    y mes, alertas de cambio de diseno e inventario afectado.
+  - Plan diario: reposicion/posposicion de surtido por dia.
+  - Notificaciones en tiempo real (SignalR) y bitacora de auditoria.
+
+--------------------------------------------------------------------------------
+ 2. ARQUITECTURA (3 CAPAS)
+--------------------------------------------------------------------------------
+ +---------------------------+        HTTP/JSON        +----------------------+
+ |  PRESENTACION             |  <------------------>  |  LOGICA / NEGOCIO    |
+ |  Frontend React 19 + TS   |                        |  Backend .NET 10     |
+ |  Vite (SPA)               |  WebSocket (SignalR)   |  API REST            |
+ +-------------+-------------+  <------------------>  +----------+-----------+
+               |                                                   |
+               |  usa window.location.hostname (misma IP)          |  DB_CONNECTION_STRING
+               v                                                   v
+        Navegador en red local                            +----------------------+
+                                                          |  DATOS               |
+                                                          |  MySQL almacen_db    |
+                                                          +----------------------+
+
+ CAPA 1 - PRESENTACION (Frontend)
+   Carpeta: Frontend/sistema-almacen-web
+   React 19 + TypeScript + Vite. SPA con React Router 7.
+   Cliente HTTP: axios (src/api/apiClient.ts).
+   Tiempo real: @microsoft/signalr (hubs de notificaciones).
+
+ CAPA 2 - LOGICA / NEGOCIO (Backend)
+   Carpeta: Backend/SistemaAlmacen.Api
+   .NET 10, API REST, Minimal APIs (Endpoints), repositorios ADO.NET (MySQL),
+   servicios de dominio, JWT + roles, SignalR, Serilog, versionado, health.
+
+ CAPA 3 - DATOS
+   MySQL, esquema versionado en SQL/ (almacen_db_v1..v3 + v4_idx).
+
+--------------------------------------------------------------------------------
+ 3. COMO SE EJECUTA (IMPORTANTE PARA EL TRASPASO)
+--------------------------------------------------------------------------------
+ Requisitos: .NET SDK 10, Node.js + npm, MySQL con la base almacen_db.
+
+ VARIABLES DE ENTORNO DEL BACKEND (NO estan en appsettings.json):
+   DB_CONNECTION_STRING  = Server=127.0.0.1;Port=3306;Database=almacen_db;
+                           User ID=almacen_app;Password=...;
+   Jwt__Key, Jwt__Issuer, Jwt__Audience  (firma de tokens)
+   En desarrollo local tambien se cargan desde user secrets:
+     UserSecretsId = b11e20b0-253c-4ea7-be48-000347280236
+
+ BACKEND (puerto 5042):
+   dotnet run --project Backend/SistemaAlmacen.Api/SistemaAlmacen.Api.csproj
+   Para exponer en red local:
+   dotnet run --urls "http://0.0.0.0:5042"
+   Compilar:  dotnet build Backend/SistemaAlmacen.Api/SistemaAlmacen.Api.csproj
+   Publicar:  dotnet publish ... -c Release
+
+ FRONTEND (puerto 5173):
+   cd Frontend/sistema-almacen-web
+   npm install
+   npm run dev      (desarrollo)
+   npm run build    (tsc -b + vite build)
+   npm run preview -- --port 5173 --host 0.0.0.0   (sirve el build en red local)
+   npm run lint     (oxlint)
+   npm test         (vitest)
+
+ ACCESO EN RED LOCAL:
+   El frontend toma la IP con la que se abre (window.location.hostname) y
+   llama al backend en esa misma IP:5042. Por eso, para entrar desde otro
+   equipo de la red:
+     1) Backend escuchando en 0.0.0.0:5042
+     2) Frontend escuchando en 0.0.0.0:5173
+     3) Abrir http://<IP-del-servidor>:5173  (ej. http://172.30.83.26:5173)
+   Si desde OTRO equipo no abre, hace falta abrir el firewall (admin):
+     New-NetFirewallRule -DisplayName "SWA 5042" -Direction Inbound `
+       -Action Allow -Protocol TCP -LocalPort 5042 -Profile Any
+     New-NetFirewallRule -DisplayName "SWA 5173" -Direction Inbound `
+       -Action Allow -Protocol TCP -LocalPort 5173 -Profile Any
+
+--------------------------------------------------------------------------------
+ 4. CONFIGURACION DEL BACKEND (Program.cs)
+--------------------------------------------------------------------------------
+ - Serilog: logging estructurado (consola) + UseSerilogRequestLogging.
+ - DI: MySqlConnectionFactory (Singleton) + repositorios/servicios (Scoped).
+ - Autenticacion: JWT Bearer (JwtService emite; JwtSettings lee configuracion).
+ - Autorizacion por politicas: "Admin", "Operativo", "Lectura".
+ - CORS: politica que permite el origen del frontend.
+ - Versionado de API: AddApiVersioning (v1).
+ - ProblemDetails: respuestas de error estandar.
+ - Health: GET /health  (probar: http://<IP>:5042/health -> Healthy).
+ - SignalR: AddSignalR + MapHub<NotificacionHub>("/hubs/notificaciones").
+ - Correlacion: encabezado X-Correlation-Id en el pipeline.
+
+--------------------------------------------------------------------------------
+ 5. BACKEND - ENDPOINTS POR MODULO (ruta base + metodo|ruta)
+--------------------------------------------------------------------------------
+ AUTENTICACION  /api/auth
+   POST /login | PUT /cambiar-password | POST /reset-password/{id}
+
+ USUARIOS       /api/usuarios      GET / | GET /{id} | POST / | PUT /{id}
+ ROLES          /api/roles         GET / | GET /{id} | POST / | PUT /{id} | DELETE /{id}
+ PROYECTOS      /api/proyectos     GET / | GET /{id} | POST / | PUT /{id} | DELETE /{id}
+ FAMILIAS       /api/familias      GET / | GET /{id} | POST / | PUT /{id} | DELETE /{id}
+ ESTACIONES     /api/estaciones    GET / | GET /{id} | GET /familia/{id} | POST / | PUT /{id} | DELETE /{id}
+ ZONAS          /api/zonas         GET / | GET /{id} | POST /
+ RACKS          /api/racks         GET / | GET /{id} | POST /
+ UBICACIONES    /api/ubicaciones   GET / | GET /{id} | POST /
+ ARNESES        /api/arneses       GET / | GET /{id} | POST / | PUT /{id}
+
+ MATERIALES     /api/materiales
+   GET / | GET /{id} | GET /numero-parte/{numeroParte} | POST /validar-qr
+   GET /{id}/contexto-estacion/{idEstacion} | GET /{id}/estaciones
+   POST /{id}/estaciones | DELETE /{id}/estaciones/{idEstacion}
+   POST / | PUT /{id} | PUT /{id}/estado | DELETE /{id}
+   GET /exportar-codigos-qr        (hojas de etiquetas QR)
+   POST /importar-estaciones       (carga masiva de estaciones por material)
+
+ MATERIAL KITS  /api/material-kits   POST /importar
+ MRP            /api/mrp
+   POST /importar | GET /requerimientos | GET /filtros
+ BOM (listas)   /api/bom-list   GET /{proyecto}/revisar | GET /{proyecto}
+ BOM (import)   /api/bom        (importacion de BOM)
+ 5MF (cambios)  /api/5mf
+   POST /importar | GET /cambios | GET /cambios/detalle/{numeroParte}
+   POST /visibilidad-plan | GET /historial | GET /historial/{id}/detalle
+
+ INVENTARIO     /api/inventario
+   GET / | GET /{id} | GET /escanear/{codigo} | GET /material/{id}
+   GET /ubicacion/{id} | POST /entrada | POST /salida
+ MOVIMIENTOS    /api/movimientos-inventario
+   GET / | GET /material/{id} | GET /solicitud/{id} | GET /filtro
+ SOLICITUDES    /api/solicitudes
+   GET / | GET /pendientes | GET /mias | GET /dashboard
+   GET /estado/{id} | GET /filtro | GET /{id} | POST /
+ SURTIDO MRP    /api/surtido-mrp
+   GET /fechas | GET /proyectos | GET /familias | GET /materiales
+   GET /secuencia | POST /iniciar-secuencia | GET /kits-no-recibidos
+   GET /kits-individuales | GET /requerimientos/{id}/siguiente-kit
+   POST /escanear-kit | ... (flujo de surtido con escaneo)
+ CAMBIOS DISENO /api (AlertaCambioDisenoEndpoints)
+   GET /alertas-diseno | GET /cambios-diseno
+   GET /cambios-diseno/{id}/materiales
+   GET /cambios-diseno/{id}/inventario-afectado
+   GET /comparativo-5mf | GET /comparativo-arneses
+ EXPORTACIONES
+   /api/ips  GET /exportar-listas   (listas de IPS)
+   /api/materiales GET /exportar-codigos-qr (QR)
+ PLAN DIARIO (Features/PlanDiario)
+   Repositorio de plan diario y posposiciones (reposicion por dia).
+
+ NOTA: los endpoints creados con RequireAuthorization exigen JWT; algunos
+ usan politica "Admin". El login y /health son publicos.
+
+--------------------------------------------------------------------------------
+ 6. BACKEND - SERVICIOS (Services/)
+--------------------------------------------------------------------------------
+ JwtService.cs .............. emite/valida tokens JWT.
+ JwtSettings.cs ............. opciones de configuracion JWT.
+ PasswordService.cs ......... hash/validacion de contrasenas (PasswordHasher).
+ CatalogCache.cs ............ cache en memoria (AddMemoryCache) de catalogos.
+ BomImportService.cs ........ importacion de BOM.
+ BomListExportService.cs .... exportacion de listas de BOM por proyecto.
+ EstacionImportService.cs ... importacion de estaciones.
+ MaterialStationImportService.cs  importacion de estaciones por material.
+ MaterialKitImportService.cs      importacion de kits de material.
+ MaterialBarcodeExportService.cs  generacion de hojas de etiquetas QR
+                                  (agrupa por NumeroParteMaterial).
+ FiveMfImportService.cs ..... importacion y comparacion de archivos 5MF.
+ CambioDisenoService.cs ..... logica de cambios de diseno.
+ IpsExportService.cs ........ exportacion de listas IPS.
+
+--------------------------------------------------------------------------------
+ 7. BACKEND - REPOSITORIOS (Data/)  [ADO.NET / MySQL]
+--------------------------------------------------------------------------------
+ MySqlConnectionFactory ...... fabrica de conexiones (Singleton).
+ RolRepository, UsuarioRepository, ProyectoRepository, FamiliaRepository,
+ EstacionRepository, ArnesRepository, ZonaRepository, RackRepository,
+ UbicacionRepository, MaterialRepository, MaterialEstacionRepository,
+ InventarioRepository, SolicitudRepository, MovimientoInventarioRepository,
+ ImportacionBomRepository, ImportacionFiveMfRepository, BomRepository,
+ CambioDisenoRepository, AlertaCambioDisenoRepository, MrpRepository,
+ MaterialKitRepository, BitacoraRepository (auditoria),
+ PlanDiarioRepository + PlanDiarioPosposicionRepository (Features/PlanDiario).
+
+--------------------------------------------------------------------------------
+ 8. BACKEND - MODELOS (Models/)
+--------------------------------------------------------------------------------
+ Usuario, Rol, Proyecto, Familias, Estacion, Arnes, Material, Zona, Rack,
+ Ubicacion, Inventario, Solicitud, SolicitudDetalle, MovimientoInventario,
+ CambioDiseno, CambioDisenoMaterial, CambioDisenoInventario,
+ AlertaCambioDiseno, ResumenAlertaDiseno, DashboardSolicitudes,
+ ResultadoSurtidoSolicitud, FiveMfRow, FiveMfImportResult, BomImportResult,
+ EstacionImportResult, MaterialKitImportResult, MaterialStationImportResult,
+ MaterialBarcodeRelationRow, PicsProductRow.
+
+--------------------------------------------------------------------------------
+ 9. BACKEND - TIEMPO REAL (Hubs/)
+--------------------------------------------------------------------------------
+ NotificacionHub.cs .......... SignalR en /hubs/notificaciones.
+   Notifica al frontend cambios (p.ej. nuevas alertas / cambios de surtido).
+
+--------------------------------------------------------------------------------
+ 10. BASE DE DATOS (SQL/)
+--------------------------------------------------------------------------------
+ Scripts versionados: almacen_db_v1.sql, _v2.sql, _v3.sql, _v4_idx.sql.
+ Utilidades: run_migrations.ps1 (aplica scripts en orden),
+             backup.ps1 (respaldo).
+ Usuario de app: almacen_app (SELECT/INSERT/UPDATE/DELETE). Los GRANT de
+ tablas nuevas se documentan junto al script correspondiente.
+
+ Tablas principales:
+   Catalogos: roles, usuarios, proyectos, familias, estaciones, arneses,
+              materiales, zonas, zona_proyecto, racks, ubicaciones,
+              material_asignado_proyecto.
+   Inventario: inventario, movimiento_inventario, bitacora.
+   BOM: importaciones_bom, staging_bom, bom, bom_detalle.
+   Solicitudes: estado_solicitud, solicitudes, solicitud_detalle,
+                solicitud_surtido_registro (trazabilidad de surtido).
+ IMPORTANTE: si una tabla nueva falta y el endpoint la usa, responde 500.
+ Revisar SQL/ antes de reportar errores de persistencia.
+
+--------------------------------------------------------------------------------
+ 11. FRONTEND - RUTAS (src/app/routes/AppRoutes.tsx)
+--------------------------------------------------------------------------------
+ /login                  LoginPage
+ /sesion-expirada        SessionExpiredPage
+ /dashboard              DashboardPage        (roles: ROLES_INICIO)
+ /usuarios               UserListPage         (ADMIN/ADMINISTRADOR/SUPERVISOR)
+ /usuarios/nuevo         CreateUserPage       (ADMIN/ADMINISTRADOR/SUPERVISOR)
+ /proyectos              ProyectosPage        (ROLES_PROYECTOS)
+ /materiales             Cambios5MfPage       (ROLES_MATERIALES)
+ /cambios-5mf            Cambios5MfPage       (ROLES_MATERIALES)
+ /administracion-disenos AdministracionDisenosPage (ROLES_MATERIALES)
+ /cambios-diseno         CambiosDisenoPage    (ROLES_MATERIALES)
+ /catalogos              ProyectosPage        (protegido)
+ /solicitudes            SolicitudesPage      (protegido)
+ /surtido-mrp            SurtidoMrpPage       (ROLES_SURTIDO_MRP)
+ /kardex                 BitacoraPage         (ROLES_BITACORA)
+ / y *                   RutaInicial (redirige a /login, /dashboard o
+                         /solicitudes segun rol)
+
+ Proteccion: <ProtectedRoute> exige sesion; <RoleRoute rolesPermitidos=...>
+ filtra por rol. Config de roles en src/auth/config/roles.config.ts.
+
+--------------------------------------------------------------------------------
+ 12. FRONTEND - PAGINAS (src/pages/)
+--------------------------------------------------------------------------------
+ LoginPage, SessionExpiredPage, DashboardPage, UserListPage, CreateUserPage,
+ ProyectosPage, MaterialesPage, MaterialListPage, CreateMaterialPage,
+ Cambios5MfPage, CambiosDisenoPage, AdministracionDisenosPage,
+ SolicitudesPage, SurtidoMrpPage, BitacoraPage.
+
+--------------------------------------------------------------------------------
+ 13. FRONTEND - FEATURES (src/features/)
+--------------------------------------------------------------------------------
+ catalogos ....... gestion de catalogos (proyectos, familias, estaciones...).
+ dashboard ....... tablero e indicadores.
+ materiales ...... alta/listado de materiales y codigos QR.
+ proyectos ....... gestion de proyectos.
+ solicitudes ..... pedidos y estados.
+ surtido-mrp ..... surtido por MRP, secuencia, kits y escaneo
+                   (incluye ModalEscaneoPlanDiario con foco automatico).
+
+--------------------------------------------------------------------------------
+ 14. FRONTEND - SERVICIOS Y API (src/services, src/api)
+--------------------------------------------------------------------------------
+ api/apiClient.ts ............ cliente axios; baseURL = http://<host>:5042/api;
+                              inyecta Bearer token; maneja sesion expirada.
+ api/cambiosDisenoApi.ts ..... endpoints de cambios de diseno.
+ services/ ................... arnes, alertaCambioDiseno, administracionDisenos,
+   bomImport, bomList, cambio5MfDetalle, cambio5Mf, dashboard, estacion,
+   familia, fiveMfImport, materialEstacionRelacion, materialEstacion,
+   materialKit, material, materialStationImport, mrp, notificacion (SignalR),
+   planDiario, proyecto, solicitud, surtidoMrp, usuario.
+
+ src/types/ .................. alertaCambioDiseno, arnes, auth, cambioDiseno,
+   cambioDisenoMaterial, dashboard, estacion, familia, material,
+   materialEstacion, proyecto, solicitud, user.
+
+ src/auth/ ................... authService, userSession, ProtectedRoute,
+   RoleRoute, config/roles.config.ts.
+
+--------------------------------------------------------------------------------
+ 15. DEPENDENCIAS
+--------------------------------------------------------------------------------
+ FRONTEND (package.json):
+   react ^19.2, react-dom ^19.2, react-router-dom ^7.18,
+   axios ^1.20, @microsoft/signalr ^10.0, react-barcode ^1.6.
+   Scripts: dev=vite, build=tsc -b && vite build, lint=oxlint,
+            test=vitest run, preview=vite preview.
+ BACKEND (.csproj): ASP.NET Core 10, MySql (ADO.NET), JWT,
+   Serilog.AspNetCore, Mvc.Versioning, SignalR, PasswordHasher.
+
+--------------------------------------------------------------------------------
+ 16. VERIFICACION / SALUD DEL SISTEMA
+--------------------------------------------------------------------------------
+ Backend:  dotnet build  -> 0 errores
+           dotnet test   -> pruebas (xUnit) en Backend/Tests
+ Frontend: npm run build -> OK ;  npm test -> OK ;  npm run lint -> OK
+ Health:   GET http://<IP>:5042/health  -> Healthy
+
+--------------------------------------------------------------------------------
+ 17. PENDIENTES CONOCIDOS (para quien continúe)
+--------------------------------------------------------------------------------
+ - Repositorio remoto EnocTheSouls/Sistema-Almacen-SWA fue ARCHIVADO
+   (solo lectura) el 2026-11-20; hay cambios locales sin commitear.
+   Para publicar CI/push hay que desarchivarlo y commitear.
+  - RESUELTO 2026-11-27: eliminados 48 Console.WriteLine de depuracion y
+    4 warnings CS0168 (ex sin usar). Build: 0 errores, 0 warnings.
+  - P3 ORM: se eligio Dapper. Piloto aplicado en RolRepository (patron en
+    P3_Dapper_Piloto.md); faltan 22 repos por migrar. No urgente.
+ - El foco automatico del modal de escaneo en movil abre el teclado y tapa
+   la pantalla; se puede ajustar para enfocar sin teclado al abrir.
+
+--------------------------------------------------------------------------------
+ 18. CONVENCIONES DEL PROYECTO (AGENTS.md)
+--------------------------------------------------------------------------------
+ - No borrar datos ni esquema sin pedirlo explicitamente.
+ - Cambios de esquema: agregar/actualizar .sql en SQL/ y documentar GRANT.
+ - Mensajes de error al usuario en espanol, claros, sin exponer detalles
+   internos.
+ - Estaciones: del catalogo estaciones; opcionales (solo materiales con
+   asignacion las muestran).
+ - QR: un unico QR por material (numero de parte), sin agrupar por diseno.
+================================================================================
+ FIN DE LA DOCUMENTACION
+================================================================================

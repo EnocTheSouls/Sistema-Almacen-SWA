@@ -1,0 +1,95 @@
+====================================================================
+ANALISIS ACTUALIZADO DEL SISTEMA WEB DE ALMACEN (SWA)
+Fecha: 2026-11-27
+====================================================================
+
+1. RESUMEN
+----------
+SWA es un sistema de gestion de almacen con TRES capas:
+  - Presentacion (Frontend): React 19 + TypeScript + Vite.
+  - Logica/negocio (Backend): API REST .NET 10.
+  - Datos (Base de datos): MySQL 8 (almacen_db).
+Tiempo real por SignalR (/hubs/notificaciones).
+
+2. ARQUITECTURA POR CAPAS (BACKEND)
+-----------------------------------
+Endpoints (HTTP) -> Services (negocio) -> Repositories (SQL) -> MySQL
+  - Endpoints/: 24 archivos de rutas.
+  - Services/: 12 (importacion 5MF, kits, QR, JWT, cache).
+  - Data/: 23 repositorios (SQL directo con MySqlConnector).
+  - Models/: 29 entidades; Dtos/: 47 contratos.
+  - Hubs/: SignalR; Features/: PlanDiario.
+
+3. MODULOS
+----------
+Autenticacion, Catalogos (proyectos/familias/arneses/estaciones/zonas/racks/
+ubicaciones), BOM/disenos, 5MF (Rivian/Stellantis, plan semanal, comparativo por
+proyecto, alertas), Solicitudes y surtido, Plan diario MRP (escaneo, consumos,
+posposiciones por dia), MRP/Kits (PICS), Inventario (material/ubicacion/linea),
+QR/Etiquetas (un QR por material), Bitacora.
+
+4. MODELO DE DATOS Y RELACIONES (FK reales)
+-------------------------------------------
+Jerarquia: proyectos -> familias -> arneses -> bom -> bom_detalle -> materiales.
+estaciones pertenece a familias; material_estacion (N:M) y saldo_material_estacion.
+Relaciones clave (confirmadas en information_schema):
+  - proyectos -> familias, solicitudes, inventario_linea, zona_proyecto,
+    material_asignado_proyecto, plan_diario_aplicaciones_linea, plan_diario_posposiciones.
+  - familias -> arneses, estaciones, racks, cambios_diseno, equivalencia_familia_5mf, staging_5mf.
+  - arneses -> bom, plan_semanal_arnes, solicitud_detalle, movimiento_inventario.
+  - bom -> bom_detalle, cambios_diseno (anterior/nuevo).
+  - materiales -> bom_detalle, inventario, material_estacion, material_kit,
+    requerimientos_mrp, cambios_diseno_material, solicitudes_detalle, etc.
+  - solicitudes -> solicitud_detalle, solicitud_surtido_registro, movimiento_inventario.
+  - importaciones_5mf -> plan_semanal_arnes, staging_5mf.
+  - importacion_pics -> material_kit -> material_kit_movimiento.
+  - usuarios -> roles; bitacora.
+Tablas de apoyo: material_asignado_proyecto, material_conversion,
+equivalencia_familia_5mf, zona_proyecto, importacion_bom_detalle, staging_bom,
+plan_diario_aplicaciones_linea, surtidomrpsesion/surtidomrpsecuencia.
+
+5. FLUJOS CLAVE
+---------------
+- Auth: Login -> AuthEndpoints (BCrypt) -> JWT.
+- Solicitudes: crear -> surtir -> solicitud_surtido_registro -> movimiento_inventario.
+- Plan diario: materiales del dia -> escaneo/consumos -> posposicion por dia.
+- 5MF: importar -> plan_semanal_arnes -> comparativo por proyecto -> alertas.
+- QR: un QR por material (numero de parte).
+- MRP/Kits: importar MRP/PICS -> requerimientos -> kits.
+
+6. SEGURIDAD
+------------
+JWT estricto (issuer/audience/lifetime, ClockSkew 0), rate limit login 5/min,
+CORS restringido, limite 10 MB, manejo global de errores, cabeceras de seguridad
+(nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS+CSP en prod),
+secretos por variables de entorno, bitacora. Roles: policies Admin/Operativo/Lectura.
+
+7. CALIDAD Y HERRAMIENTAS
+-------------------------
+Pruebas: xUnit (backend), Vitest + Testing Library (frontend).
+CI: GitHub Actions (.github/workflows/ci.yml).
+Observabilidad: Serilog, /health, X-Correlation-Id.
+Versionado API v1; ProblemDetails.
+Herramientas: .NET 10, SignalR, JWT, MySqlConnector, Serilog, ClosedXML, ZXing;
+React 19, TS, Vite, oxlint; MySQL 8.
+
+8. CALIFICACION: 9.0 / 10
+-------------------------
+Seguridad 8.5, Datos 8, Calidad 8, Pruebas 7, Frontend 8, DevOps 8,
+Observabilidad 9, Documentacion 9. Pendiente: P3 (Dapper/EF) y pruebas de
+integracion para llegar a ~9.5.
+
+9. DEMO LOCAL (portafolio)
+--------------------------
+Carpeta Proyectos/SWA-Demo (copia con datos FICTICIOS).
+BD demo: almacen_db_demo (estructura real + seed ficticio).
+API demo: ConnectionStrings__AlmacenDB apuntando a almacen_db_demo, puerto 5042.
+Frontend: npm run dev (5173). Usuario demo / demo123.
+
+10. PENDIENTES
+--------------
+- P3: migrar acceso a datos a Dapper/EF.
+- Pruebas de integracion (Testcontainers).
+- Desarchivar repo para CI.
+- Completar seed demo con BOM/solicitudes.
+====================================================================

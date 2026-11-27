@@ -48,7 +48,8 @@ export function UserListPage() {
 
   const esAdministrador =
     rolActual === "ADMIN" ||
-    rolActual === "ADMINISTRADOR";
+    rolActual === "ADMINISTRADOR" ||
+    rolActual === "SUPERVISOR";
 
   const esSupervisor =
     rolActual === "SUPERVISOR";
