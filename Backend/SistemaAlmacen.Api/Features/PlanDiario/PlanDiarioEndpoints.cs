@@ -109,7 +109,7 @@ public static class PlanDiarioEndpoints
                     ? Results.Ok(resultado)
                     : Results.BadRequest(resultado);
             }
-        );
+        ).RequireAuthorization();
 
         app.MapPost(
             "/api/plan-diario/escanear",
@@ -128,7 +128,7 @@ public static class PlanDiarioEndpoints
                     ? Results.Ok(resultado)
                     : Results.BadRequest(resultado);
             }
-        );
+        ).RequireAuthorization();
         // Surte un material Tape usando
         // solamente el número de parte.
         app.MapPost(
@@ -148,7 +148,7 @@ public static class PlanDiarioEndpoints
                     ? Results.Ok(resultado)
                     : Results.BadRequest(resultado);
             }
-        );
+        ).RequireAuthorization();
 
         app.MapPost(
             "/api/plan-diario/sin-kit-pics",
@@ -167,7 +167,7 @@ public static class PlanDiarioEndpoints
                     ? Results.Ok(resultado)
                     : Results.BadRequest(resultado);
             }
-        );
+        ).RequireAuthorization();
         app.MapPost(
             "/api/plan-diario/serial-alternativo",
             async (
@@ -186,7 +186,7 @@ public static class PlanDiarioEndpoints
                     ? Results.Ok(resultado)
                     : Results.BadRequest(resultado);
             }
-        );
+        ).RequireAuthorization();
 
 
 

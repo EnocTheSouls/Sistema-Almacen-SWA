@@ -48,4 +48,45 @@ public class IntegrationTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
     }
+
+    [Fact]
+    public async Task Version_devuelve_200()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        var resp = await client.GetAsync("/version");
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task Escaneo_sin_token_devuelve_401()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        var content = new StringContent(
+            "{\"IdBomDetalle\":1,\"SerialKit\":\"X\",\"Proyecto\":\"X\",\"Familia\":\"X\",\"FechaSurtido\":\"2026-11-30\",\"IdUsuario\":1}",
+            System.Text.Encoding.UTF8,
+            "application/json");
+
+        var resp = await client.PostAsync(
+            "/api/plan-diario/escanear",
+            content);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task Kits_no_recibidos_sin_token_devuelve_401()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        var resp = await client.GetAsync(
+            "/api/surtido-mrp/kits-no-recibidos?fecha=2026-11-30&proyecto=X&familia=X");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
+    }
 }
