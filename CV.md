@@ -1,63 +1,67 @@
-# [NOMBRE COMPLETO]
-**Desarrollador de Software — Backend .NET · Frontend React**
+# MIGUEL MARTÍNEZ
+**Desarrollador Full Stack Jr.**
 
-[Ciudad, México] · [Teléfono] · [Correo] · [LinkedIn] · [GitHub]
+Ingeniero en Sistemas Computacionales (especialidad en Desarrollo Ágil de Software)
+con experiencia en el diseño, desarrollo e implementación de una aplicación web para
+gestión de almacén en una operación de manufactura real. Stack: React + TypeScript,
+ASP.NET Core (.NET) y MySQL, con APIs REST, autenticación JWT y control por roles.
+Perfil orientado a resultados, análisis de procesos, pruebas, corrección de
+incidencias y soporte a usuarios.
+
+Camargo, Chihuahua, México · +52 639 117 5266 · miguel.deve99@gmail.com
+GitHub: github.com/EnocTheSouls · LinkedIn: linkedin.com/in/migueldeve99
 
 ---
 
-## Perfil
+## Experiencia destacada
 
-Desarrollador full-stack con experiencia construyendo un **sistema web de almacén
-de misión crítica** de principio a fin: backend .NET 10, frontend React 19 +
-TypeScript y base de datos MySQL. Diseño e implementación de flujos reales de
-planta (PICS, MRP, plan diario, surtido, 5MF, inventario), con control por roles,
-trazabilidad por serial/kit y operación móvil. Acostumbrado a entregar bajo
-presión, con cambios de alcance y sin gestión formal, priorizando datos
-confiables y estabilidad.
+### Sistema Web de Almacén — Desarrollo Full Stack
+**Proyecto interno en operación de manufactura · 2026 – Actualidad**
 
-## Proyecto destacado
+Aplicación web que **digitaliza la gestión de solicitudes, inventario, surtido y
+entrega de materiales**, sustituyendo el control manual en Excel/papel por una
+fuente única de verdad con trazabilidad por material/serial.
 
-### SWA — Sistema Web de Almacén (sistema maestro de planta)
-**Rol**: Desarrollo integral (backend, frontend, base de datos) · 2026
+- Desarrollo **frontend** con React y TypeScript (SPA responsive, manejo de estado,
+  hooks, tablas con scroll y estados de carga/vacío).
+- Desarrollo **backend** con ASP.NET Core (.NET): API REST, autenticación **JWT**,
+  gestión de usuarios, **roles** y protección de rutas.
+- Modelado y operación de **base de datos MySQL**: esquema relacional, migraciones
+  versionadas, respaldos y vistas para reportes.
+- Integración de **inventario, bitácora, BOM, MRP, estaciones y trazabilidad** de
+  materiales, con importación de archivos para actualizar información operativa.
+- **Generación y validación de códigos QR** para identificación de materiales.
+- **Pruebas** (unitarias/integración y funcionales), corrección de incidencias y
+  puesta en operación con solicitudes reales.
+- **Despliegue local y preparación para servidor** (scripts de encendido/apagado,
+  paquete de publicación y configuración por variables de entorno).
 
-- Sistema que **reemplaza el control manual en Excel/papel** por una fuente única
-  de verdad para toda la planta.
-- **Backend .NET 10**: API REST, JWT por rol, health checks, Serilog, endpoints de
-  PICS/MRP/plan diario/surtido/inventario; repositorios ADO.NET (piloto Dapper).
-- **Frontend React 19 + TypeScript + Vite**: SPA responsive, escaneo de kits,
-  tablas con scroll, toasts, estados de carga/vacío y manejo de sesión/JWT.
-- **Base de datos MySQL**: esquema consolidado de **57 tablas + 4 vistas**,
-  migraciones versionadas, respaldos y semilla demo.
-- **Reglas de negocio**: importación PICS diaria (upsert por serial que **no pisa
-  lo ya escaneado**), MRP semanal con vigencia por periodo, plan diario con avance
-  y escaneo que persiste consumos y actualiza estados.
-- **Seguridad**: roles (ADMINISTRADOR/SUPERVISOR/MATERIALISTA/…), protección de
-  rutas, validación de seriales contra PICS y endpoints de diagnóstico limitados a
-  desarrollo.
-- **Calidad**: build y pruebas automatizadas (backend 5/5), lint y build de
-  frontend verificados; despliegue local automatizado (scripts/bat) y paquete de
-  despliegue a servidor (nginx/systemd, variables de entorno).
+**Resultado**: trazabilidad completa del material, prioridades visibles para
+producción y datos confiables para operación y dirección.
 
-**Impacto**: trazabilidad completa del material, menos “correrías”, prioridades
-visibles y datos confiables para operación y dirección.
+## Habilidades técnicas
 
-## Habilidades
+- **Frontend**: React, TypeScript, JavaScript, HTML, CSS.
+- **Backend**: C#, ASP.NET Core, APIs REST, JWT.
+- **Base de datos**: MySQL, SQL.
+- **Herramientas**: Git, GitHub, Postman, VS Code, ClosedXML, ZXing.
+- **Competencias**: análisis de procesos, depuración, documentación y soporte a usuarios.
 
-- **Backend**: C#, .NET 10, ASP.NET Core, JWT, SignalR, MySqlConnector, Serilog.
-- **Frontend**: React 19, TypeScript, Vite, CSS responsive, hooks, manejo de estado.
-- **Datos**: MySQL, esquema relacional, migraciones, respaldos, vistas.
-- **Prácticas**: control de versiones (Git/GitHub), pruebas, despliegue, documentación.
+## Inteligencia artificial aplicada al desarrollo
 
-## Experiencia
+- Uso de **asistentes de IA (agentes de codificación)** para acelerar la
+  implementación, la revisión de código y las pruebas (QA), manteniendo control
+  humano sobre los cambios.
+- Aplicación de IA para **documentación, generación de pruebas y depuración**,
+  reduciendo tiempos de entrega sin sacrificar calidad.
 
-### [Puesto] — [Empresa] · [Fechas]
-- [Logro 1 medible].
-- [Logro 2 medible].
+## Formación
 
-## Educación
+**Ingeniería en Sistemas Computacionales**
+Especialidad en Desarrollo Ágil de Software
+Instituto Tecnológico de Delicias · 2025
 
-- [Título] — [Institución] · [Año]
+## Idiomas
 
-## Contacto
-
-- [Correo] · [Teléfono] · [LinkedIn] · [GitHub]
+- Español: nativo.
+- Inglés: intermedio (lectura técnica y documentación).
