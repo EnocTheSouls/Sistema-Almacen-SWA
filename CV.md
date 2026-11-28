@@ -2,8 +2,7 @@
 **Desarrollador Full Stack Jr.**
 
 Ingeniero en Sistemas Computacionales (especialidad en Desarrollo Ágil de Software)
-con experiencia en el diseño, desarrollo e implementación de una aplicación web para
-gestión de almacén en una operación de manufactura real. Stack: React + TypeScript,
+con experiencia en el diseño, desarrollo e implementación. Stack: React + TypeScript,
 ASP.NET Core (.NET) y MySQL, con APIs REST, autenticación JWT y control por roles.
 Perfil orientado a resultados, análisis de procesos, pruebas, corrección de
 incidencias y soporte a usuarios.
@@ -49,11 +48,8 @@ producción y datos confiables para operación y dirección.
 
 ## Inteligencia artificial aplicada al desarrollo
 
-- Uso de **asistentes de IA (agentes de codificación)** para acelerar la
-  implementación, la revisión de código y las pruebas (QA), manteniendo control
-  humano sobre los cambios.
-- Aplicación de IA para **documentación, generación de pruebas y depuración**,
-  reduciendo tiempos de entrega sin sacrificar calidad.
+- Uso de **IA (agentes de codificación)** para acelerar   desarrollo, implementación, pruebas (QA) y depuracion.
+
 
 ## Formación
 
@@ -64,4 +60,4 @@ Instituto Tecnológico de Delicias · 2025
 ## Idiomas
 
 - Español: nativo.
-- Inglés: intermedio (lectura técnica y documentación).
+- Inglés: intermedio (B1).

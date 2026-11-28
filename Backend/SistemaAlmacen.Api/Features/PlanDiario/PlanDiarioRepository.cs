@@ -1147,11 +1147,15 @@ public sealed class PlanDiarioRepository
             )
 
             /* AND bd.plan_diario > 0 */
-            AND UPPER(
-                TRIM(
-                    m.numero_parte_material
-                )
-            ) <> '44237868'
+                AND UPPER(
+                    TRIM(
+                        m.numero_parte_material
+                    )
+                ) <> '44237868'
+
+                -- Excluir materiales DMY (aplica a todas las familias)
+                AND UPPER(TRIM(COALESCE(m.descripcion, ''))) NOT LIKE '%DMY%'
+                AND UPPER(TRIM(COALESCE(m.numero_parte_material, ''))) NOT LIKE '%DMY%'
 
             AND NOT (
                 bd.numero_fila >= 9000
@@ -1853,7 +1857,11 @@ public sealed class PlanDiarioRepository
                         )
                     ) <> '44237868'
 
-                         AND GREATEST(
+                    -- Excluir materiales DMY (aplica a todas las familias)
+                    AND UPPER(TRIM(COALESCE(m.descripcion, ''))) NOT LIKE '%DMY%'
+                    AND UPPER(TRIM(COALESCE(m.numero_parte_material, ''))) NOT LIKE '%DMY%'
+
+                     AND GREATEST(
                             COALESCE(
                                 bd.plan_diario,
                                 0
@@ -2263,6 +2271,10 @@ public sealed class PlanDiarioRepository
                             m.numero_parte_material
                         )
                     ) <> '44237868'
+
+                  -- Excluir materiales DMY (aplica a todas las familias)
+                  AND UPPER(TRIM(COALESCE(m.descripcion, ''))) NOT LIKE '%DMY%'
+                  AND UPPER(TRIM(COALESCE(m.numero_parte_material, ''))) NOT LIKE '%DMY%'
 
                   AND NOT (
                       bd.numero_fila >= 9000
@@ -4720,6 +4732,10 @@ public sealed class PlanDiarioRepository
                         )
                     ) <> '44237868'
 
+                    -- Excluir materiales DMY (aplica a todas las familias)
+                    AND UPPER(TRIM(COALESCE(m.descripcion, ''))) NOT LIKE '%DMY%'
+                    AND UPPER(TRIM(COALESCE(m.numero_parte_material, ''))) NOT LIKE '%DMY%'
+
                     AND UPPER(
                         TRIM(
                             mc.tipo_control
@@ -5420,6 +5436,10 @@ public sealed class PlanDiarioRepository
                         )
                     ) <> '44237868'
 
+                    -- Excluir materiales DMY (aplica a todas las familias)
+                    AND UPPER(TRIM(COALESCE(m.descripcion, ''))) NOT LIKE '%DMY%'
+                    AND UPPER(TRIM(COALESCE(m.numero_parte_material, ''))) NOT LIKE '%DMY%'
+
                     AND NOT (
                         bd.numero_fila >= 9000
 
@@ -5850,6 +5870,10 @@ public sealed class PlanDiarioRepository
                         m.numero_parte_material
                     )
                 ) <> '44237868'
+
+                -- Excluir materiales DMY (aplica a todas las familias)
+                AND UPPER(TRIM(COALESCE(m.descripcion, ''))) NOT LIKE '%DMY%'
+                AND UPPER(TRIM(COALESCE(m.numero_parte_material, ''))) NOT LIKE '%DMY%'
 
                 LIMIT 1
 

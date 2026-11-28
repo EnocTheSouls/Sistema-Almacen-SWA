@@ -1061,14 +1061,28 @@ export function SurtidoMrpPage() {
     // descripcion, arnes o diseno).
     const materialesFiltrados =
         useMemo(() => {
+            // TEMPORAL: la tabla del plan muestra solo
+            // materiales tipo C (se ocultan P, cintas y demas).
+            const soloTipoC =
+                materialesPlanDiario.filter(
+                    (material) =>
+                        (material.genericCode ?? "")
+                            .trim()
+                            .toUpperCase() === "C" &&
+                        !(material.descripcion ?? "")
+                            .trim()
+                            .toUpperCase()
+                            .startsWith("TP")
+                );
+
             const consulta =
                 busqueda.trim().toUpperCase();
 
             if (!consulta) {
-                return materialesPlanDiario;
+                return soloTipoC;
             }
 
-            return materialesPlanDiario.filter(
+            return soloTipoC.filter(
                 (material) =>
                     (material.numeroParte ?? "")
                         .toUpperCase()
@@ -2423,14 +2437,14 @@ export function SurtidoMrpPage() {
                                     familia
                                 }
                                 totalMateriales={
-                                    materialesPlanDiario.length
+                                    materialesFiltrados.length
                                 }
                             />
                         </div>
 
                         <GraficaAvancePlan
                             materiales={
-                                materialesPlanDiario
+                                materialesFiltrados
                             }
                         />
                     </div>

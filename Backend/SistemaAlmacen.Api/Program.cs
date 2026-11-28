@@ -192,9 +192,18 @@ builder.Services.AddCors(options =>
             }
             else
             {
+                var origenes =
+                    builder.Configuration
+                        .GetSection("Cors:Origins")
+                        .Get<string[]>()
+                    ?? new[]
+                    {
+                        "https://swa.empresa.com"
+                    };
+
                 policy
                     .WithOrigins(
-                        "https://swa.empresa.com"
+                        origenes
                     )
                     .AllowAnyHeader()
                     .AllowAnyMethod()
