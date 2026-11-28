@@ -1,6 +1,7 @@
 using Serilog;
 using Serilog.Context;
 using System.Linq;
+using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -289,7 +290,22 @@ new JwtBearerEvents
             }
 
             return Task.CompletedTask;
-        }
+        },
+
+        OnTokenValidated =
+            context =>
+            {
+                var jti = context.Principal?.FindFirstValue(
+                    System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti);
+
+                if (!string.IsNullOrEmpty(jti)
+                    && TokenRevocationStore.EstaRevocado(jti))
+                {
+                    context.Fail("Token revocado.");
+                }
+
+                return Task.CompletedTask;
+            }
 };
     });
 

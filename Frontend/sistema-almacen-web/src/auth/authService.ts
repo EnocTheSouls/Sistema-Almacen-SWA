@@ -30,6 +30,17 @@ export function cerrarSesion(): void {
   localStorage.removeItem(TOKEN_KEY);
 }
 
+// Cierra la sesión también en el servidor (revoca el token) y limpia el navegador.
+export async function revocarSesion(): Promise<void> {
+  try {
+    await apiClient.post("/auth/logout");
+  } catch {
+    // Si el servidor no responde, se limpia la sesión local de todos modos.
+  }
+
+  cerrarSesion();
+}
+
 export function estaAutenticado(): boolean {
   const token = obtenerToken();
 

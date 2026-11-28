@@ -112,3 +112,20 @@ Si la API esta corriendo, el .exe se bloquea: compilar con -p:BaseOutputPath=<te
   Verificado: dotnet build 0/0, dotnet test 5/5, npm run build OK, lint exit 0 (solo warnings
   preexistentes en ProyectosPage/NuevaSolicitudModal), smoke /health 200 y /api/solicitudes 401.
   Stub 501 /surtido-mrp/escanear-kit sin uso (no se elimino por riesgo).
+- 2026-11-28: Fase 3 seguridad auth. Lockout por usuario en memoria (AuthEndpoints): 5 intentos
+  fallidos -> 429 durante 60s; se limpia al autenticar. Revocacion JWT en memoria por jti:
+  JwtService agrega claim jti; nuevo POST /api/auth/logout (autorizado) revoca el jti;
+  Program.cs OnTokenValidated rechaza tokens revocados (TokenRevocationStore, Services).
+  Frontend: authService.revocarSesion() llama /auth/logout y limpia swa_token; Sidebar usa
+  revocarSesion en manejarCierreSesion. Verificado dotnet build 0/0, dotnet test 8/8,
+  npm run build OK. Limitacion: revocacion no sobrevive reinicios ni instancias multiples.
+- 2026-11-28: Despliegue. deploy/swa.env.example ya incluye Cors__Origins__0. Creado
+  deploy/prueba-carga.ps1 (sin dependencias): valida /health y carga concurrente contra
+  /api/solicitudes esperando 401; parametros -BaseUrl -Solicitudes -Concurrencia; sintaxis
+  verificada. Pendiente Fase 4: modularizar SurtidoMrpPage (~2700 lineas) y PlanDiarioRepository.
+- 2026-11-28: Fase 4 (parcial). PlanDiarioRepository (6607 lineas) dividido en 4 partial sin
+  cambiar logica: PlanDiarioRepository.cs (ctor+materiales), .Escaneo.cs, .EscaneoAvanzado.cs,
+  .Cierre.cs. SurtidoMrpPage: helpers movidos a features/surtido-mrp/utils/surtidoMrpHelpers.ts
+  y estilos locales a features/surtido-mrp/styles/surtidoMrpPage.styles.ts (2729 -> 2538 lineas).
+  Verificado dotnet build 0/0, dotnet test 8/8, npm run build OK, lint solo warnings preexistentes.
+  Falta: extraer secciones JSX del componente SurtidoMrpPage (filters/tabla/modales) con mas riesgo.

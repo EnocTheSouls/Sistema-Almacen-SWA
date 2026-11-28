@@ -1,4 +1,4 @@
-import {
+﻿import {
     useEffect,
     useMemo,
     useRef,
@@ -117,156 +117,22 @@ import {
 import {
     TablaPlanDiario,
 } from "../features/surtido-mrp/components/TablaPlanDiario";
+import {
+    esFechaFutura,
+    obtenerFechaActualLocal,
+    obtenerSemanaMasVigente,
+    ordenarMaterialesPlan,
+} from "../features/surtido-mrp/utils/surtidoMrpHelpers";
+import {
+    filaResumenProgresoStyle,
+    resumenPrincipalStyle,
+    filtersStyleMovil,
+    filaResumenProgresoStyleMovil,
+} from "../features/surtido-mrp/styles/surtidoMrpPage.styles";
 
 
 
 
-
-
-function obtenerFechaActualLocal() {
-    const hoy = new Date();
-
-    const anio =
-        hoy.getFullYear();
-
-    const mes =
-        String(
-            hoy.getMonth() + 1
-        ).padStart(2, "0");
-
-    const dia =
-        String(
-            hoy.getDate()
-        ).padStart(2, "0");
-
-    return `${anio}-${mes}-${dia}`;
-}
-
-
-// Indica si la fecha seleccionada
-// es posterior al d�a actual.
-function esFechaFutura(
-    fechaSeleccionada: string
-) {
-    return (
-        fechaSeleccionada >
-        obtenerFechaActualLocal()
-    );
-}
-// Conserva unicamente la semana laboral
-// correspondiente a la fecha mas reciente.
-function obtenerSemanaMasVigente(
-    fechas: string[]
-) {
-    const fechasValidas =
-        [...new Set(fechas)]
-            .filter(Boolean)
-            .sort();
-
-    if (fechasValidas.length === 0) {
-        return [];
-    }
-
-    const fechaMasReciente =
-        fechasValidas[
-        fechasValidas.length - 1
-        ];
-
-    const [
-        anio,
-        mes,
-        dia,
-    ] =
-        fechaMasReciente
-            .split("-")
-            .map(Number);
-
-    const fechaLocal =
-        new Date(
-            anio,
-            mes - 1,
-            dia
-        );
-
-    const diaSemana =
-        fechaLocal.getDay();
-
-    const diferenciaLunes =
-        diaSemana === 0
-            ? -6
-            : 1 - diaSemana;
-
-    const lunes =
-        new Date(fechaLocal);
-
-    lunes.setDate(
-        fechaLocal.getDate() +
-        diferenciaLunes
-    );
-
-    const viernes =
-        new Date(lunes);
-
-    viernes.setDate(
-        lunes.getDate() + 4
-    );
-
-    const convertirFecha = (
-        valor: Date
-    ) => {
-        const anioValor =
-            valor.getFullYear();
-
-        const mesValor =
-            String(
-                valor.getMonth() + 1
-            ).padStart(2, "0");
-
-        const diaValor =
-            String(
-                valor.getDate()
-            ).padStart(2, "0");
-
-        return `${anioValor}-${mesValor}-${diaValor}`;
-    };
-
-    const fechaLunes =
-        convertirFecha(lunes);
-
-    const fechaViernes =
-        convertirFecha(viernes);
-
-return fechasValidas.filter(
-        (valor) =>
-            valor >= fechaLunes &&
-            valor <= fechaViernes
-    );
-}
-
-// Determina si un material es "cinta" (numeroParte 400/4000 + descripcion TP).
-function esCinta(material: MaterialPlanDiario): boolean {
-    const numeroParte = material.numeroParte?.trim() ?? "";
-    const descripcion = material.descripcion?.trim().toUpperCase() ?? "";
-    const empieza400 = numeroParte.startsWith("4000") || numeroParte.startsWith("400");
-    const esTP = descripcion.startsWith("TP");
-    return empieza400 && esTP;
-}
-
-// Ordena materiales: tipo C primero, cintas al final, resto en medio.
-function ordenarMaterialesPlan(materiales: MaterialPlanDiario[]): MaterialPlanDiario[] {
-    return [...materiales].sort((a, b) => {
-        const aEsC = a.genericCode?.trim().toUpperCase() === "C";
-        const bEsC = b.genericCode?.trim().toUpperCase() === "C";
-        const aEsCinta = esCinta(a);
-        const bEsCinta = esCinta(b);
-
-        if (aEsC && !bEsC) return -1;
-        if (!aEsC && bEsC) return 1;
-        if (aEsCinta && !bEsCinta) return 1;
-        if (!aEsCinta && bEsCinta) return -1;
-        return 0;
-    });
-}
 
 
 export function SurtidoMrpPage() {
@@ -2670,60 +2536,3 @@ export function SurtidoMrpPage() {
         </Layout>
     );
 }
-
-const filaResumenProgresoStyle = {
-    width: "100%",
-
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-
-    gap: "14px",
-    padding: "8px 16px",
-
-    marginTop: "14px",
-    marginBottom: "14px",
-
-    boxSizing: "border-box" as const,
-
-    border: "1px solid #dbeafe",
-    borderRadius: "10px",
-
-    background:
-        "linear-gradient(135deg, #eff6ff 0%, #f5f9ff 100%)",
-
-    boxShadow:
-        "0 2px 8px rgba(30, 64, 175, 0.05)",
-};
-const resumenPrincipalStyle = {
-    flex: "1 1 auto",
-    minWidth: 0,
-
-    display: "flex",
-    alignItems: "center",
-};
-
-// Layout movil compacto para los filtros.
-const filtersStyleMovil = {
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr",
-    gap: "6px",
-    padding: "6px 8px",
-    marginBottom: "6px",
-    boxSizing: "border-box" as const,
-    border: "1px solid #dbeafe",
-    borderRadius: "8px",
-    background: "#f5f9ff",
-};
-
-// Layout movil: resumen y dona apilados a lo ancho.
-const filaResumenProgresoStyleMovil = {
-    width: "100%",
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "stretch",
-    gap: "8px",
-    padding: "6px 8px",
-    margin: "6px 0",
-    boxSizing: "border-box" as const,
-};

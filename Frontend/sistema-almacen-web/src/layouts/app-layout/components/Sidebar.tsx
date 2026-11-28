@@ -9,7 +9,7 @@ import {
 } from "react-router-dom";
 
 import {
-  cerrarSesion,
+  revocarSesion,
 } from "../../../auth/authService";
 
 import {
@@ -190,7 +190,7 @@ export function Sidebar({
   };
 
   const manejarCierreSesion = () => {
-    cerrarSesion();
+    void revocarSesion();
 
     onCerrarMovil?.();
 

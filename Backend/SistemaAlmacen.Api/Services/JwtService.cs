@@ -47,6 +47,11 @@ public sealed class JwtService
             new(
                 "idRol",
                 usuario.IdRol.ToString()
+            ),
+
+            new(
+                JwtRegisteredClaimNames.Jti,
+                Guid.NewGuid().ToString()
             )
         };
 

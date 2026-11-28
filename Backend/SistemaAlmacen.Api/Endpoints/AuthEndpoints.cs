@@ -18,6 +18,34 @@ public static class AuthEndpoints
         new Microsoft.AspNetCore.Identity.PasswordHasher<Usuario>()
             .HashPassword(new Usuario(), "hash-fijo-anti-enumeracion");
 
+    // Bloqueo por intentos fallidos (en memoria).
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<
+        string, (int Intentos, DateTime BloqueadoHasta)> _intentos = new();
+
+    private const int MaxIntentos = 5;
+    private static readonly TimeSpan Bloqueo = TimeSpan.FromMinutes(1);
+
+    private static void RegistrarFallido(string clave)
+    {
+        if (string.IsNullOrWhiteSpace(clave))
+        {
+            return;
+        }
+
+        _intentos.AddOrUpdate(
+            clave,
+            (1, DateTime.MinValue),
+            (k, prev) =>
+            {
+                var intentos = prev.Intentos + 1;
+                var bloqueo =
+                    intentos >= MaxIntentos
+                        ? DateTime.UtcNow.Add(Bloqueo)
+                        : DateTime.MinValue;
+                return (intentos, bloqueo);
+            });
+    }
+
     public static void MapAuthEndpoints(
         this WebApplication app)
     {
@@ -43,6 +71,24 @@ public static class AuthEndpoints
                 });
             }
 
+            // Clave normalizada para el bloqueo por intentos.
+            var claveBloqueo = dto.NombreUsuario.Trim().ToUpperInvariant();
+
+            // Bloquea temporalmente tras varios intentos fallidos.
+            if (_intentos.TryGetValue(claveBloqueo, out var estado)
+                && estado.BloqueadoHasta > DateTime.UtcNow)
+            {
+                return Results.Json(
+                    new
+                    {
+                        mensaje =
+                            "Demasiados intentos. Espera un minuto e intenta de nuevo."
+                    },
+                    statusCode:
+                        StatusCodes.Status429TooManyRequests
+                );
+            }
+
             // Busca al usuario y obtiene su hash internamente.
             var usuarioLogin =
                 await usuarioRepository.ObtenerParaLoginAsync(
@@ -50,6 +96,8 @@ public static class AuthEndpoints
                 );
             if (usuarioLogin is null)
             {
+                RegistrarFallido(claveBloqueo);
+
                 // Verifica contra un hash fijo para no revelar
                 // si el usuario existe mediante el tiempo de respuesta.
                 passwordService.VerificarPassword(
@@ -95,8 +143,12 @@ public static class AuthEndpoints
 
             if (!passwordValido)
             {
+                RegistrarFallido(claveBloqueo);
                 return Results.Unauthorized();
             }
+
+            // Login exitoso: limpia los intentos fallidos previos.
+            _intentos.TryRemove(claveBloqueo, out _);
 
             // Genera un token firmado para el usuario.
             var resultadoToken =
@@ -303,6 +355,28 @@ public static class AuthEndpoints
             "SUPERVISOR"
         )
 );
+
+        // Cierra la sesion revocando el token actual (por jti).
+        grupo.MapPost("/logout", (ClaimsPrincipal principal) =>
+        {
+            var jti = principal.FindFirstValue(
+                System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti);
+
+            var expTexto = principal.FindFirstValue(
+                System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Exp);
+
+            var expira = DateTime.UtcNow.AddMinutes(5);
+            if (long.TryParse(expTexto, out var expUnix))
+            {
+                expira =
+                    DateTimeOffset.FromUnixTimeSeconds(expUnix).UtcDateTime;
+            }
+
+            TokenRevocationStore.Revocar(jti ?? string.Empty, expira);
+            return Results.Ok(new { mensaje = "Sesion cerrada." });
+        })
+        .WithName("CerrarSesion")
+        .RequireAuthorization();
     }
 
     // Genera una contrasena temporal aleatoria y segura
