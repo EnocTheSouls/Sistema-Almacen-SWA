@@ -1,0 +1,24 @@
+GUION DE PRESENTACION (60 segundos)
+====================================
+
+"Hola, soy Miguel Martínez, ingeniero en sistemas y desarrollador full stack.
+En los últimos meses construí, de principio a fin, un sistema web de almacén
+que hoy opera en una planta de manufactura real. Antes el control era manual,
+en Excel y papel; ahora es una sola fuente de verdad.
+
+Del lado frontend usé React y TypeScript; del backend, ASP.NET Core sobre .NET
+con API REST, autenticación JWT y control por roles; y una base de datos MySQL
+con un esquema de más de 50 tablas y vistas.
+
+El sistema cubre la cadena completa: PICS, MRP, plan diario, surtido, 5MF e
+inventario, con trazabilidad por material y serial, y escaneo real que solo
+acepta lo recibido. Lo aterricé con pruebas, corrección de incidencias y
+puesta en operación con solicitudes reales.
+
+Estoy buscando un equipo donde aportar esta experiencia full stack y seguir
+creciendo. Puedo mostrar una demo pública del sistema."
+
+Notas de uso:
+- Memoriza las ideas, no el texto literal.
+- 60 seg ≈ 150-170 palabras. Habla a ritmo tranquilo.
+- Cierra SIEMPRE con la demo y tu disponibilidad.

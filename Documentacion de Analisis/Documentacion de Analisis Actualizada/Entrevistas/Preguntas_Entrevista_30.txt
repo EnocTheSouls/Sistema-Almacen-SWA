@@ -1,0 +1,118 @@
+30 PREGUNTAS DE ENTREVISTA + RESPUESTAS BASE
+=============================================
+
+Instrucciones: usa estas respuestas como base. Adáptalas a tu experiencia real.
+No memorices literal; entiende la idea y exprésala con tus palabras.
+
+BLOQUE 1 - SOBRE TI
+1. Cuéntame de ti.
+   Soy ingeniero en sistemas, full stack Jr. Construí un sistema web de almacén
+   que opera en manufactura real: React/TypeScript en frontend, ASP.NET Core en
+   backend y MySQL. Me gusta convertir procesos manuales en flujos confiables.
+
+2. ¿Cuál es tu mayor fortaleza?
+   Llevar un proyecto de idea a operación: analizo el proceso, lo modelo en datos,
+   lo programo, lo pruebo y lo aguanto en producción.
+
+3. ¿Tu mayor debilidad?
+   A veces me meto de más en detalles técnicos; lo manejo priorizando y
+   documentando. (Di una real y cómo la controlas.)
+
+4. ¿Por qué quieres salir de tu empleo actual?
+   Busco un entorno con gestión y crecimiento profesional donde mi trabajo se
+   valore. (Sin hablar mal.)
+
+5. ¿Qué buscas en tu próximo puesto?
+   Un equipo serio, retos full stack y poder crecer a mid.
+
+BLOQUE 2 - PROYECTO SWA
+6. Explica el proyecto en 2 minutos.
+   Sistema maestro de almacén que reemplaza Excel/papel: PICS, MRP, plan diario,
+   surtido, 5MF e inventario, con roles, JWT y trazabilidad por serial.
+
+7. ¿Cuál fue el reto más grande?
+   La importación diaria de PICS sin pisar lo ya escaneado: lo resolví con upsert
+   por serial y no sobrescribir kits con movimientos.
+
+8. ¿Qué parte te costó más?
+   El plan diario y el escaneo con descuento y estados; lo modelé con tablas de
+   consumos y movimientos.
+
+9. ¿Cómo garantizas calidad?
+   Build y pruebas automatizadas, lint, pruebas funcionales y smoke tests
+   (/health, 401 sin token).
+
+10. ¿Cómo manejaste el cambio de alcance?
+    Prioricé, documenté entregables y hablé con el equipo. (Se honesto.)
+
+11. ¿Qué harías distinto hoy?
+    Más pruebas desde el inicio y CI/CD desde el día uno.
+
+12. ¿Cómo escalarias el sistema?
+    Separar capas, usar caché, índices, colas para importaciones y observabilidad.
+
+BLOQUE 3 - FRONTEND (React/TS)
+13. ¿Qué son los hooks?
+    Funciones para usar estado y ciclo de vida en componentes funcionales
+    (useState, useEffect, useMemo, useRef).
+
+14. ¿useMemo vs useCallback?
+    useMemo cachea un valor calculado; useCallback cachea una función.
+
+15. ¿Cómo manejas estado global?
+    Contexto + hooks para lo compartido (sesión, toasts); estado local para lo
+    demás.
+
+16. ¿Cómo evitas re-renders innecesarios?
+    useMemo/useCallback, claves estables y minimizar estado.
+
+17. ¿Qué es TypeScript y por qué lo usas?
+    Tipado estático sobre JS; detecta errores en compilación y mejora el
+    mantenimiento.
+
+18. ¿Cómo consumes una API?
+    Cliente HTTP (axios) con base URL por entorno e interceptor para el token.
+
+BLOQUE 4 - BACKEND (.NET / C#)
+19. ¿Qué es ASP.NET Core?
+    Framework web de .NET para APIs REST, con DI, middleware y configuración.
+
+20. ¿Cómo manejas autenticación?
+    JWT: el backend firma el token con clave y expiración; el frontend lo envía
+    en Authorization.
+
+21. ¿Qué es inyección de dependencias?
+    Patrón donde las dependencias se registran y se resuelven por el contenedor,
+    no se instancian a mano.
+
+22. ¿Cómo manejas errores?
+    Middleware/ProblemDetails, códigos HTTP correctos y logs con Serilog.
+
+23. ¿Qué es un repositorio?
+    Clase que encapsula el acceso a datos; desacopla la lógica del SQL.
+
+24. ¿Async/await?
+    Programación asíncrona no bloqueante para I/O (DB, archivos).
+
+BLOQUE 5 - BASE DE DATOS (MySQL)
+25. ¿Qué es una vista?
+    Consulta nombrada que se usa como tabla; útil para reportes.
+
+26. ¿Cuándo usar índice?
+    En columnas de filtro/join frecuentes; medir con explain.
+
+27. ¿Qué es una transacción?
+    Conjunto de operaciones todo-o-nada (commit/rollback).
+
+28. ¿Cómo evitas SQL injection?
+    Parámetros (Parameters.AddWithValue), nunca concatenar SQL.
+
+BLOQUE 6 - CONDUCTUAL / CIERRE
+29. ¿Cómo trabajas bajo presión?
+    Priorizo, divido en pasos, pruebo y comunico avances.
+
+30. ¿Tienes preguntas?
+    Sí: ¿cómo es el equipo?, ¿qué se espera del puesto en 3 meses?, ¿cómo
+    manejan QA y despliegue?
+
+Consejo final: en cada respuesta técnica, ancla con un ejemplo de tu proyecto.
