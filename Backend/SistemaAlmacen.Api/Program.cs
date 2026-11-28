@@ -428,6 +428,17 @@ app.MapGet("/", () => Results.Ok(new
 // Endpoint de salud para monitoreo.
 app.MapHealthChecks("/health");
 
+// Version de la API (observabilidad).
+app.MapGet(
+    "/version",
+    () => Results.Ok(
+        new
+        {
+            version = "1.7.0"
+        }
+    )
+);
+
 // Verifica temporalmente la conexión con MySQL (solo en desarrollo).
 if (app.Environment.IsDevelopment())
 app.MapGet(

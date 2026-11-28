@@ -336,11 +336,10 @@ export function SurtidoMrpPage() {
         );
 
     // Admin y Supervisor pueden autorizar
-    // o reactivar una omisi�n.
+    // o reactivar una omision.
     const puedeSolicitarPosposicion =
         rolActual === "MATERIALISTA" ||
         rolActual === "SURTIDOR";
-
 
     // Solo Admin puede omitir el orden
     // mediante el modo de prueba.
