@@ -129,3 +129,10 @@ Si la API esta corriendo, el .exe se bloquea: compilar con -p:BaseOutputPath=<te
   y estilos locales a features/surtido-mrp/styles/surtidoMrpPage.styles.ts (2729 -> 2538 lineas).
   Verificado dotnet build 0/0, dotnet test 8/8, npm run build OK, lint solo warnings preexistentes.
   Falta: extraer secciones JSX del componente SurtidoMrpPage (filters/tabla/modales) con mas riesgo.
+- 2026-11-30: Sincronizadas Fase 3 y 4 a SWA-Real-Segura (sin comentarios de explicacion):
+  lockout, revocacion JWT (TokenRevocationStore/jti/logout/OnTokenValidated), split de
+  PlanDiarioRepository en 4 partial (fronteras recalculadas: 887/3041/1507/1305 lineas) y
+  extraccion de helpers/estilos de SurtidoMrpPage (2665 -> 2474). Build backend 0 errores
+  (4 warnings CS0168 preexistentes), npm run build OK. Commits: SWA 94214af (push main),
+  SWA-Real-Segura 3fe279c (push main). Nota: Real-Segura conserva comentarios SQL
+  preexistentes (/* AND bd.plan_diario > 0 */) ajenos a este cambio.

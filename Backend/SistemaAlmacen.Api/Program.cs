@@ -15,10 +15,25 @@ using SistemaAlmacen.Api.Models;
 using SistemaAlmacen.Api.Services;
 using SistemaAlmacen.Api.Hubs;
 using SistemaAlmacen.Api.Features.PlanDiario;
+using Prometheus;
+using HealthChecks.MySql;
+using Azure.Identity;
+using Azure.Extensions.AspNetCore.Configuration.Secrets;
 
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Azure Key Vault configuration (solo en producción/staging)
+var keyVaultUri = builder.Configuration["KeyVault:Uri"];
+if (!builder.Environment.IsDevelopment() && !string.IsNullOrEmpty(keyVaultUri))
+{
+    var credential = new DefaultAzureCredential();
+    builder.Configuration.AddAzureKeyVault(
+        new Uri(keyVaultUri),
+        credential
+    );
+}
 
 // Configura el logging estructurado con Serilog (consola + enrich).
 builder.Host.UseSerilog((context, services, configuration) =>
@@ -75,6 +90,18 @@ builder.Services.AddScoped<BitacoraRepository>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<CatalogCache>();
 
+// Prometheus metrics
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<MetricServer>();
+
+// Health checks
+builder.Services.AddHealthChecks()
+    .AddMySql(
+        builder.Configuration.GetConnectionString("DefaultConnection") ??
+        Environment.GetEnvironmentVariable("DB_CONNECTION_STRING") ??
+        "Server=localhost;Port=3306;Database=almacen_db;User ID=almacen_app;Password=apppass;",
+        name: "mysql",
+        tags: new[] { "db", "sql", "ready" });
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
@@ -328,6 +355,10 @@ app.Use(async (context, next) =>
 
 // Log de cada request (metodo, ruta, codigo y latencia).
 app.UseSerilogRequestLogging();
+
+// Prometheus metrics
+app.UseHttpMetrics();
+app.MapMetrics("/metrics");
 
 // Cabeceras de seguridad (no afectan el entorno de desarrollo).
 app.Use(async (context, next) =>
@@ -621,6 +652,17 @@ app.MapMaterialKitEndpoints();
 app.MapSurtidoMrpEndpoints();
 app.MapPlanDiarioEndpoints();
 app.MapPlanDiarioPosposicionEndpoints();
+
+// Health checks
+app.MapHealthChecks("/health");
+app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = _ => false
+});
 
 app.MapHub<NotificacionHub>("/hubs/notificaciones");
 app.Run();

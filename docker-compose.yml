@@ -1,0 +1,108 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  db:
+    image: mysql:8.0
+    container_name: swa-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${DB_NAME:-almacen_db}
+      MYSQL_USER: ${DB_USER:-almacen_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-apppass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./SQL:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - swa-network
+
+  # Backend API
+  backend:
+    build:
+      context: ./Backend/SistemaAlmacen.Api
+      dockerfile: Dockerfile
+    container_name: swa-backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      DB_CONNECTION_STRING: Server=db;Port=3306;Database=${DB_NAME:-almacen_db};User ID=${DB_USER:-almacen_app};Password=${DB_PASSWORD:-apppass};
+      JWT_KEY: ${JWT_KEY:-your-super-secret-jwt-key-min-32-chars}
+      JWT_ISSUER: ${JWT_ISSUER:-SWA}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-SWA-Users}
+      CORS_ORIGINS: http://localhost:5173,http://localhost:80
+      KeyVault__Uri: ${KEY_VAULT_URI:-}
+    ports:
+      - "5042:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - swa-network
+    restart: unless-stopped
+
+  # Frontend
+  frontend:
+    build:
+      context: ./Frontend/sistema-almacen-web
+      dockerfile: Dockerfile
+    container_name: swa-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - swa-network
+    restart: unless-stopped
+
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: swa-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    networks:
+      - swa-network
+    restart: unless-stopped
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: swa-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/swa-dashboard.json
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - swa-network
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  swa-network:
+    driver: bridge
+    
