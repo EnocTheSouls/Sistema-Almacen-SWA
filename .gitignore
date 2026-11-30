@@ -484,3 +484,7 @@ $RECYCLE.BIN/
 # Archivos grandes / temporales
 *.mp4
 Documentacion de Analisis/Documentacion de Analisis Actualizada/Videos/
+
+# Reportes de Playwright
+playwright-report/
+test-results/

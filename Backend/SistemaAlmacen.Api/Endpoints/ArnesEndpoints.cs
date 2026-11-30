@@ -423,5 +423,79 @@ public static class ArnesEndpoints
   .WithName(
       "CambiarMostrarMrp"
   );
+
+        grupo.MapPut(
+      "/{idArnes:int}/mostrar-plan-diario",
+      async (
+          int idArnes,
+          ArnesRepository repository
+      ) =>
+      {
+          var arnes =
+              await repository
+                  .ObtenerPorIdAsync(
+                      idArnes
+                  );
+
+          if (arnes is null)
+          {
+              return Results.NotFound();
+          }
+
+          var actualizado =
+              await repository
+                  .CambiarMostrarPlanDiarioAsync(
+                      idArnes
+                  );
+
+          if (!actualizado)
+          {
+              return Results.NotFound();
+          }
+
+          await repository.CopiarPlanesPendientesAsync(
+              idArnes
+          );
+
+          return Results.Ok();
+      }
+  )
+  .WithName(
+      "CambiarMostrarPlanDiario"
+  );
+
+        grupo.MapPut(
+      "/{idArnes:int}/visibilidad",
+      async (
+          int idArnes,
+          ArnesRepository repository
+      ) =>
+      {
+          var actualizado =
+              await repository
+                  .CambiarVisibilidadAsync(
+                      idArnes
+                  );
+
+          if (!actualizado)
+          {
+              return Results.NotFound();
+          }
+
+          await repository.CopiarPlanesPendientesAsync(
+              idArnes
+          );
+
+          await repository
+              .CopiarPlanSemanaActualAsync(
+                  idArnes
+              );
+
+          return Results.Ok();
+      }
+  )
+  .WithName(
+      "CambiarVisibilidad"
+  );
     }
 }

@@ -198,7 +198,7 @@ public sealed partial class PlanDiarioRepository
                     "AGOTADO",
 
                 Mensaje =
-                    "No se recibiÃ³ un material vÃ¡lido."
+                    "No se recibio un material valido."
             };
         }
 
@@ -1509,3 +1509,6 @@ public sealed partial class PlanDiarioRepository
     // Registra que el material actual no tiene
     // ningÃºn kit disponible en PICS.
 }
+
+
+// Registra 

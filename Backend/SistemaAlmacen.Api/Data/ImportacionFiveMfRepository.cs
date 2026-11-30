@@ -660,7 +660,11 @@ public sealed class ImportacionFiveMfRepository
             semana_iso =
                 VALUES(semana_iso),
             sets_planeados =
-                VALUES(sets_planeados),
+                IF(
+                    VALUES(sets_planeados) = 0,
+                    sets_planeados,
+                    VALUES(sets_planeados)
+                ),
             activo =
                 TRUE;
         """;

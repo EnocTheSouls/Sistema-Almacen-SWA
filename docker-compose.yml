@@ -23,6 +23,58 @@ services:
     networks:
       - swa-network
 
+  # Backup service (runs mysqldump on schedule)
+  backup:
+    image: mysql:8.0
+    container_name: swa-backup
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${DB_NAME:-almacen_db}
+      MYSQL_USER: ${DB_USER:-almacen_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-apppass}
+      BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-0 2 * * *}  # Daily at 2 AM
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    volumes:
+      - db_data:/var/lib/mysql:ro
+      - backup_data:/backups
+    entrypoint: >
+      /bin/bash -c "
+        echo 'Starting backup service...'
+        while true; do
+          # Calculate next run time
+          NEXT_RUN=$$(date -d 'tomorrow 02:00' +%s 2>/dev/null || date -v+1d -v2H +%s 2>/dev/null || echo $$(( $$(date +%s) + 86400 )))
+          NOW=$$(date +%s)
+          SLEEP=$$(( NEXT_RUN - NOW ))
+          if [ $$SLEEP -lt 0 ]; then
+            SLEEP=86400
+          fi
+          echo "Next backup in $$SLEEP seconds (at $$(date -d @$$NEXT_RUN 2>/dev/null || date -r $$NEXT_RUN 2>/dev/null))"
+          sleep $$SLEEP
+          
+          # Run backup
+          TIMESTAMP=$$(date +%Y%m%d_%H%M%S)
+          BACKUP_FILE="/backups/almacen_db_$${TIMESTAMP}.sql.gz"
+          echo "Creating backup: $$BACKUP_FILE"
+          mysqldump -h db -u root -p"$${MYSQL_ROOT_PASSWORD}" --single-transaction --routines --triggers --events "$${MYSQL_DATABASE}" | gzip > "$$BACKUP_FILE"
+          
+          if [ $$? -eq 0 ]; then
+            echo "Backup completed successfully: $$BACKUP_FILE"
+            # Remove old backups
+            find /backups -name 'almacen_db_*.sql.gz' -mtime +$${BACKUP_RETENTION_DAYS} -delete
+            echo "Old backups cleaned up (retention: $${BACKUP_RETENTION_DAYS} days)"
+          else
+            echo "Backup failed!"
+            rm -f "$$BACKUP_FILE"
+          fi
+        done
+      "
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - swa-network
+    restart: unless-stopped
+
   # Backend API
   backend:
     build:
@@ -101,6 +153,7 @@ volumes:
   db_data:
   prometheus_data:
   grafana_data:
+  backup_data:
 
 networks:
   swa-network:

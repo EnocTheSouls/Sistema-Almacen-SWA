@@ -593,7 +593,6 @@ export function MaterialesPage() {
             onImportarFiveMf={() => { }}
             onImportarBom={() => { }}
             onGenerarBomList={() => { }}
-            onAdministracionDisenos={() => { }}
             onNuevoMaterial={abrirNuevoMaterial}
           />
           <div

@@ -136,3 +136,48 @@ Si la API esta corriendo, el .exe se bloquea: compilar con -p:BaseOutputPath=<te
   (4 warnings CS0168 preexistentes), npm run build OK. Commits: SWA 94214af (push main),
   SWA-Real-Segura 3fe279c (push main). Nota: Real-Segura conserva comentarios SQL
   preexistentes (/* AND bd.plan_diario > 0 */) ajenos a este cambio.
+- 2026-11-30: Administracion de Diseno. Backend: Arnes.MostrarPlanDiario, VersionArnesDto,
+  ArnesRepository (SELECT/reader mostrar_plan_diario + CambiarMostrarPlanDiarioAsync) y
+  endpoint PUT /api/arneses/{idArnes}/mostrar-plan-diario. Frontend: AdministracionDisenosPage
+  reescrita (agrupa por numero de parte, muestra TODOS los disenos incluidos activo=false,
+  toggles plan diario y MRP, filtros unificados), item "Administracion de Diseno" en
+  navigation.config.ts, boton "Administracion Disenos" retirado de MaterialesHeader
+  (y props en Cambios5MfPage/MaterialesPage). Verificado: dotnet build 0/0, npm run build OK,
+  lint sin warnings nuevos, PUT toggle 200 (estado restaurado). Aclaracion: Q10102 (id 761)
+  aparece con activo=false y mostrar_plan_diario=1; el filtro activo===true del frontend lo
+  ocultaba. El plan diario no esta en 0: /api/plan-diario/materiales devuelve 56 materiales
+  con planDiario=312 (1560/5) para RIV/DRIVE U FR 8524; /arneses es stub (Sets=0) por diseno.
+- 2026-11-30: Filtros unificados en Cambios5MfPage (busqueda + proyecto + familia + limpiar,
+  contador "X de Y" y estado vacio con mensaje segun haya o no cambios pendientes) con los
+  mismos estilos que AdministracionDisenosPage. Sincronizado a SWA-Real-Segura (mismos cambios,
+  sin comentarios): backend 0 errores (4 warnings CS0168 preexistentes), npm run build OK,
+  lint sin warnings nuevos. Sin commit (el arbol mezcla cambios de otra sesion).
+- 2026-11-30: P3. Decision: se mantiene Dapper (ya en csproj 2.1.66); EF Core descartado.
+  Segundo piloto migrado: ZonaRepository (ADO.NET -> Dapper, mapeo por alias). Build 0/0 y
+  dotnet test 8/8 (requiere DB_CONNECTION_STRING en el shell; sin el, Health_devuelve_200 falla).
+  SWA-Real-Segura: ZonaRepository migrado y Dapper agregado al csproj (build 0 errores).
+  Documento nuevo: Documentacion de Analisis Actualizada/Plan_P3_Dapper_y_Migracion_PHP.md
+  (estimacion PHP 7.5-10.5 semanas, firewall LAN documentado no ejecutado).
+- 2026-11-30: Simplificacion de visibilidad. Un solo boton por diseno (Activar/Desactivar)
+  que cambia mostrar_plan_diario y mostrar_mrp a la vez: nuevo endpoint
+  PUT /api/arneses/{idArnes}/visibilidad y ArnesRepository.CambiarVisibilidadAsync
+  (lee actual, escribe el opuesto en ambas columnas). Tabla de AdministracionDisenosPage
+  reducida a Proyecto/Familia | Numero de parte | Nivel | Visibilidad | Accion (grupo con
+  colSpan y "N diseños"). Verificado PUT 200 y flags 1/1 restaurados; build 0/0 y test 8/8.
+  Sincronizado a SWA-Real-Segura (backend 0 errores, npm run build OK).
+- 2026-11-30: Grupos de AdministracionDisenosPage cerrados por defecto (estado "abiertos"
+  en vez de "colapsados"); al dar clic se abre el grupo y la flecha pasa de "▸" a "▾".
+  Verificado npm run build OK y lint limpio en ambas variantes.
+- 2026-11-30: Agrupacion por familia y plan heredado. AdministracionDisenosPage agrupa
+  por idFamilia (ya no por numero de parte) y el filtro "1 diseño/múltiples" cuenta por
+  familia. Al activar un diseño, CopiarPlanSemanaActualAsync inserta el plan de la
+  semana actual (MAX(fecha_inicio) <= CURDATE()) tomado del diseño de la misma familia
+  o con el mismo nucleo numerico (REGEXP_REPLACE no digitos), evitando duplicados.
+  Probado: 761 (PT01098506-E Q10102) activo = 1/1 y plan nuevo 61719 (2026-11-30..12-05,
+  1880 sets); /api/plan-diario/materiales devuelve 178 materiales con planDiario=376.
+  SWA-Real-Segura sincronizado (backend 0 errores, npm run build OK).
+- 2026-11-30: Tabla de 4 columnas (Proyecto/Familia | Arnés | Diseño | Disponible) con
+  arbol: fila de familia (clic despliega arneses) -> fila de arnes (clic despliega diseños)
+  -> fila de diseño con chip Visible/Oculto y boton Activar/Desactivar. Paginacion de 15
+  familias por pagina (Anterior/Siguiente, "X-Y de N"). Reset de pagina en cada filtro.
+  Verificado npm run build OK y lint limpio en ambas variantes.

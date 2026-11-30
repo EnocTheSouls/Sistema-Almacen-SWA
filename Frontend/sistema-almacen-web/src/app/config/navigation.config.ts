@@ -38,6 +38,12 @@ export const navigationItems:
         ROLES_MATERIALES,
     },
     {
+      etiqueta: "Administración de Diseño",
+      ruta: "/administracion-disenos",
+      rolesPermitidos:
+        ROLES_MATERIALES,
+    },
+    {
       etiqueta: "Catálogos",
       ruta: "/catalogos",
       rolesPermitidos:

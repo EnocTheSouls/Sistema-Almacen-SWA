@@ -19,4 +19,6 @@ public sealed class VersionArnesDto
     public bool Vigente { get; set; }
 
     public bool MostrarMrp { get; set; }
+
+    public bool MostrarPlanDiario { get; set; }
 }

@@ -39,6 +39,7 @@ public sealed class ArnesRepository
                 a.fecha_vigencia,
                 a.activo,
                 a.mostrar_mrp,
+                a.mostrar_plan_diario,
                 a.estado
             FROM arneses AS a
             INNER JOIN familias AS f
@@ -85,6 +86,7 @@ public sealed class ArnesRepository
                 Activo = reader.GetBoolean("activo"),
 
                 MostrarMrp = reader.GetBoolean("mostrar_mrp"),
+                MostrarPlanDiario = reader.GetBoolean("mostrar_plan_diario"),
 
                 Estado = reader.GetString("estado")
             });
@@ -117,6 +119,7 @@ public sealed class ArnesRepository
                 a.fecha_vigencia,
                 a.activo,
                 a.mostrar_mrp,
+                a.mostrar_plan_diario,
                 a.estado
             FROM arneses AS a
             INNER JOIN familias AS f
@@ -173,6 +176,7 @@ public sealed class ArnesRepository
             Activo = reader.GetBoolean("activo"),
 
             MostrarMrp = reader.GetBoolean("mostrar_mrp"),
+                MostrarPlanDiario = reader.GetBoolean("mostrar_plan_diario"),
 
             Estado = reader.GetString("estado")
 
@@ -823,6 +827,7 @@ ObtenerVersionesAsync(
             a.nivel_diseno,
             a.estado,
             a.mostrar_mrp,
+                a.mostrar_plan_diario,
             f.nombre AS nombre_familia,
             p.nombre AS nombre_proyecto,
             EXISTS(
@@ -874,6 +879,11 @@ ObtenerVersionesAsync(
                     MostrarMrp =
                         reader.GetBoolean(
                             "mostrar_mrp"
+                        ),
+
+                    MostrarPlanDiario =
+                        reader.GetBoolean(
+                            "mostrar_plan_diario"
                         ),
 
                     NombreFamilia =
@@ -931,6 +941,86 @@ ObtenerVersionesAsync(
         return filas > 0;
     }
 
+    public async Task<bool>
+    CambiarMostrarPlanDiarioAsync(
+        int idArnes)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+    UPDATE arneses
+    SET mostrar_plan_diario =
+        CASE
+            WHEN mostrar_plan_diario = 1
+                THEN 0
+            ELSE 1
+        END
+    WHERE id_arnes = @idArnes;
+    """;
+
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            idArnes
+        );
+
+        var filas =
+            await command.ExecuteNonQueryAsync();
+
+        return filas > 0;
+    }
+
+
+    public async Task<bool>
+    CambiarVisibilidadAsync(
+        int idArnes)
+    {
+        var actual =
+            await ObtenerPorIdAsync(idArnes);
+
+        if (actual is null)
+        {
+            return false;
+        }
+
+        var nuevo =
+            !actual.MostrarPlanDiario;
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+    UPDATE arneses
+    SET mostrar_plan_diario = @nuevo,
+        mostrar_mrp = @nuevo
+    WHERE id_arnes = @idArnes;
+    """;
+
+        command.Parameters.AddWithValue(
+            "@nuevo",
+            nuevo
+        );
+
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            idArnes
+        );
+
+        var filas =
+            await command.ExecuteNonQueryAsync();
+
+        return filas > 0;
+    }
 
     public async Task<bool>
     TienePlanSemanalAsync(
@@ -1034,13 +1124,106 @@ ObtenerVersionesAsync(
             "@idArnesDestino",
             idArnesDestino
         );
-
         var filasInsertadas =
             await command.ExecuteNonQueryAsync();
 
             }
 
+    public async Task
+    CopiarPlanSemanaActualAsync(
+        int idArnesDestino)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
 
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+    INSERT INTO plan_semanal_arnes
+    (
+        id_importacion_5mf,
+        id_arnes,
+        cliente_5mf,
+        fecha_inicio,
+        fecha_final,
+        fecha_corrida,
+        numero_requisicion,
+        sets_planeados,
+        activo,
+        semana_iso
+    )
+    SELECT
+        psa.id_importacion_5mf,
+        @idArnesDestino,
+        psa.cliente_5mf,
+        psa.fecha_inicio,
+        psa.fecha_final,
+        psa.fecha_corrida,
+        psa.numero_requisicion,
+        psa.sets_planeados,
+        psa.activo,
+        psa.semana_iso
+    FROM plan_semanal_arnes psa
+
+    INNER JOIN arneses origen
+        ON origen.id_arnes = psa.id_arnes
+
+    INNER JOIN arneses destino
+        ON destino.id_arnes = @idArnesDestino
+
+    WHERE
+    (
+        origen.id_familia =
+        destino.id_familia
+
+        OR REGEXP_REPLACE(
+            origen.numero_parte_arnes,
+            '[^0-9]',
+            ''
+        ) =
+        REGEXP_REPLACE(
+            destino.numero_parte_arnes,
+            '[^0-9]',
+            ''
+        )
+    )
+
+    AND origen.id_arnes <>
+        destino.id_arnes
+
+    AND psa.activo = 1
+
+    AND psa.fecha_inicio =
+    (
+        SELECT MAX(psa2.fecha_inicio)
+        FROM plan_semanal_arnes psa2
+        WHERE psa2.activo = 1
+        AND psa2.fecha_inicio <= CURDATE()
+    )
+
+    AND NOT EXISTS
+    (
+        SELECT 1
+        FROM plan_semanal_arnes existente
+        WHERE existente.id_arnes =
+              @idArnesDestino
+        AND existente.fecha_inicio =
+            psa.fecha_inicio
+        AND existente.fecha_final =
+            psa.fecha_final
+    );
+    """;
+
+        command.Parameters.AddWithValue(
+            "@idArnesDestino",
+            idArnesDestino
+        );
+
+        await command.ExecuteNonQueryAsync();
+    }
 
 
 

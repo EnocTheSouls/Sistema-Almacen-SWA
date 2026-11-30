@@ -92,7 +92,7 @@ builder.Services.AddScoped<CatalogCache>();
 
 // Prometheus metrics
 builder.Services.AddHttpClient();
-builder.Services.AddSingleton<MetricServer>();
+builder.Services.AddSingleton(sp => new MetricServer(port: 9090));
 
 // Health checks
 builder.Services.AddHealthChecks()
@@ -450,6 +450,17 @@ app.Use(
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/openapi/v1.json", "SWA API v1");
+        c.RoutePrefix = "swagger";
+        c.DocumentTitle = "SWA API Documentation";
+        c.DefaultModelsExpandDepth(-1);
+        c.DisplayRequestDuration();
+        c.EnableDeepLinking();
+        c.EnableFilter();
+        c.ShowExtensions();
+    });
 }
 
 
@@ -471,9 +482,6 @@ app.MapGet("/", () => Results.Ok(new
     aplicacion = "Sistema de Gestión de Almacén",
     estado = "API funcionando"
 }));
-
-// Endpoint de salud para monitoreo.
-app.MapHealthChecks("/health");
 
 // Version de la API (observabilidad).
 app.MapGet(

@@ -4,8 +4,6 @@ import type { FormEvent } from "react";
 
 import { Layout as AppLayout } from "../layouts/app-layout/AppLayout";
 
-import { useNavigate } from "react-router-dom";
-
 import { importarBom } from "../services/bomImportService";
 
 import type { ResultadoImportacionBom } from "../services/bomImportService";
@@ -38,9 +36,6 @@ import { obtenerMensajeError } from "../features/materiales/utils/materialError.
 
 export function Cambios5MfPage() {
 
-    const navigate =
-        useNavigate();
-
     const {
         puedeAdministrarMateriales,
         puedeImportarMateriales,
@@ -51,6 +46,12 @@ export function Cambios5MfPage() {
     const [errorFormulario, setErrorFormulario] = useState("");
 
     const [cambios5Mf, setCambios5Mf] = useState<any[]>([]);
+
+    const [filtroTexto, setFiltroTexto] = useState("");
+
+    const [filtroProyecto, setFiltroProyecto] = useState("");
+
+    const [filtroFamilia, setFiltroFamilia] = useState("");
 
     const [cambioSeleccionado, setCambioSeleccionado] =
         useState<any | null>(null);
@@ -354,6 +355,71 @@ export function Cambios5MfPage() {
                 )
         );
 
+    const proyectosDisponibles =
+        [
+            ...new Set(
+                cambiosPendientes.map(
+                    (cambio: any) => cambio.proyecto
+                )
+            ),
+        ]
+            .filter(Boolean)
+            .sort();
+
+    const familiasDisponibles =
+        [
+            ...new Set(
+                cambiosPendientes.map(
+                    (cambio: any) => cambio.familia
+                )
+            ),
+        ]
+            .filter(Boolean)
+            .sort();
+
+    const cambiosFiltrados =
+        cambiosPendientes.filter((cambio: any) => {
+            const texto =
+                (
+                    (cambio.proyecto ?? "") +
+                    " " +
+                    (cambio.familia ?? "") +
+                    " " +
+                    (cambio.numeroParteAnterior ?? "") +
+                    " " +
+                    (cambio.numeroParteNuevo ?? "") +
+                    " " +
+                    (cambio.disenoAnterior ?? "") +
+                    " " +
+                    (cambio.disenoNuevo ?? "")
+                ).toUpperCase();
+
+            const coincideTexto =
+                texto.includes(
+                    filtroTexto.toUpperCase()
+                );
+
+            const coincideProyecto =
+                !filtroProyecto ||
+                cambio.proyecto === filtroProyecto;
+
+            const coincideFamilia =
+                !filtroFamilia ||
+                cambio.familia === filtroFamilia;
+
+            return (
+                coincideTexto &&
+                coincideProyecto &&
+                coincideFamilia
+            );
+        });
+
+    function limpiarFiltros() {
+        setFiltroTexto("");
+        setFiltroProyecto("");
+        setFiltroFamilia("");
+    }
+
     return (
         <AppLayout>
             <div style={pageContainerStyle}>
@@ -379,11 +445,6 @@ export function Cambios5MfPage() {
                             setMostrarBomList(true);
                         }}
 
-                        onAdministracionDisenos={() =>
-                            navigate(
-                                "/administracion-disenos"
-                            )
-                        }
                         onNuevoMaterial={() => { }}
                     />
 
@@ -403,6 +464,97 @@ export function Cambios5MfPage() {
                         >
                             Cambios detectados entre importaciones 5MF.
                         </p>
+
+                        <div
+                            style={{
+                                display: "flex",
+                                gap: "12px",
+                                flexWrap: "wrap",
+                                alignItems: "center",
+                                marginTop: "16px",
+                            }}
+                        >
+                            <input
+                                style={filtroStyle}
+                                type="text"
+                                placeholder="Buscar número de parte, familia o diseño..."
+                                value={filtroTexto}
+                                onChange={(e) =>
+                                    setFiltroTexto(
+                                        e.target.value
+                                    )
+                                }
+                            />
+
+                            <select
+                                style={filtroStyle}
+                                value={filtroProyecto}
+                                onChange={(e) =>
+                                    setFiltroProyecto(
+                                        e.target.value
+                                    )
+                                }
+                            >
+                                <option value="">
+                                    Todos los proyectos
+                                </option>
+
+                                {proyectosDisponibles.map(
+                                    (proyecto) => (
+                                        <option
+                                            key={proyecto}
+                                            value={proyecto}
+                                        >
+                                            {proyecto}
+                                        </option>
+                                    )
+                                )}
+                            </select>
+
+                            <select
+                                style={filtroStyle}
+                                value={filtroFamilia}
+                                onChange={(e) =>
+                                    setFiltroFamilia(
+                                        e.target.value
+                                    )
+                                }
+                            >
+                                <option value="">
+                                    Todas las familias
+                                </option>
+
+                                {familiasDisponibles.map(
+                                    (familia) => (
+                                        <option
+                                            key={familia}
+                                            value={familia}
+                                        >
+                                            {familia}
+                                        </option>
+                                    )
+                                )}
+                            </select>
+
+                            <button
+                                type="button"
+                                style={botonFiltroStyle}
+                                onClick={limpiarFiltros}
+                            >
+                                Limpiar filtros
+                            </button>
+
+                            <span
+                                style={{
+                                    color: "#64748b",
+                                    fontSize: "14px",
+                                    fontWeight: 600,
+                                }}
+                            >
+                                {cambiosFiltrados.length} de{" "}
+                                {cambiosPendientes.length}
+                            </span>
+                        </div>
                     </div>
 
                     {mensajeExito && (
@@ -468,7 +620,7 @@ export function Cambios5MfPage() {
 
 
                                     {
-                                        cambiosPendientes.map(
+                                        cambiosFiltrados.map(
                                             (
                                                 cambio: any,
                                                 index: number
@@ -653,7 +805,7 @@ export function Cambios5MfPage() {
 
 
                                     {
-                                        cambios5Mf.length === 0 && (
+                                        cambiosFiltrados.length === 0 && (
                                             <tr>
                                                 <td
                                                     colSpan={7}
@@ -663,7 +815,10 @@ export function Cambios5MfPage() {
                                                         color: "#64748b",
                                                     }}
                                                 >
-                                                    No se encontraron cambios entre las últimas importaciones 5MF.
+                                                    {cambiosPendientes.length ===
+                                                    0
+                                                        ? "No se encontraron cambios entre las últimas importaciones 5MF."
+                                                        : "No hay cambios que coincidan con los filtros seleccionados."}
                                                 </td>
                                             </tr>
                                         )
@@ -1002,4 +1157,27 @@ const cardStyle = {
     borderRadius: "24px",
     padding: "32px",
     boxShadow: "0 2px 12px rgba(15, 23, 42, 0.05)",
+};
+
+const filtroStyle = {
+    height: "44px",
+    border: "1px solid #cbd5e1",
+    borderRadius: "10px",
+    padding: "0 14px",
+    background: "#ffffff",
+    color: "#0f172a",
+    fontSize: "14px",
+    minWidth: "190px",
+};
+
+const botonFiltroStyle = {
+    height: "40px",
+    border: "1px solid #bfdbfe",
+    borderRadius: "10px",
+    padding: "0 16px",
+    background: "#eff6ff",
+    color: "#2563eb",
+    cursor: "pointer",
+    fontWeight: 700,
+    fontSize: "14px",
 };

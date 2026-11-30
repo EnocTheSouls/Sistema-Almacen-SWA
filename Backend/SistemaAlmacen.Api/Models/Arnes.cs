@@ -29,4 +29,6 @@ public sealed class Arnes
 
     public bool MostrarMrp { get; set; }
 
+    public bool MostrarPlanDiario { get; set; }
+
 }

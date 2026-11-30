@@ -167,6 +167,17 @@ public sealed class FiveMfImportService
                     nombreArchivo
                 );
 
+            // Ignora las filas de subtotal ("Total ...") del Excel.
+            if (
+                fila.Familia.StartsWith(
+                    "Total",
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+            {
+                continue;
+            }
+
             // Ignora filas completamente vacías.
             if (
                 string.IsNullOrWhiteSpace(
@@ -632,6 +643,9 @@ public sealed class FiveMfImportService
 
             if (
                 !string.IsNullOrWhiteSpace(
+                    encabezado
+                ) &&
+                !columnas.ContainsKey(
                     encabezado
                 )
             )
