@@ -478,14 +478,52 @@ export function AdministracionDisenosPage() {
                                 <table
                                     style={{
                                         width: "100%",
+                                        tableLayout:
+                                            "fixed",
                                         borderCollapse:
                                             "collapse",
                                     }}
                                 >
+                                    <colgroup>
+                                        <col
+                                            style={{
+                                                width:
+                                                    "10%",
+                                            }}
+                                        />
+                                        <col
+                                            style={{
+                                                width:
+                                                    "26%",
+                                            }}
+                                        />
+                                        <col
+                                            style={{
+                                                width:
+                                                    "20%",
+                                            }}
+                                        />
+                                        <col
+                                            style={{
+                                                width:
+                                                    "14%",
+                                            }}
+                                        />
+                                        <col
+                                            style={{
+                                                width:
+                                                    "30%",
+                                            }}
+                                        />
+                                    </colgroup>
+
                                     <thead>
                                         <tr>
                                             <th style={encabezadoStyle}>
-                                                Proyecto / Familia
+                                                Proyecto
+                                            </th>
+                                            <th style={encabezadoStyle}>
+                                                Familia
                                             </th>
                                             <th style={encabezadoStyle}>
                                                 Arnés
@@ -534,50 +572,34 @@ export function AdministracionDisenosPage() {
                                                                     "#0f2f68",
                                                             }}
                                                         >
-                                                            <div
+                                                            <span
                                                                 style={{
-                                                                    display:
-                                                                        "flex",
-                                                                    alignItems:
-                                                                        "center",
-                                                                    gap:
-                                                                        "8px",
+                                                                    marginRight:
+                                                                        "6px",
                                                                 }}
                                                             >
-                                                                <span>
-                                                                    {abierta
-                                                                        ? "▾"
-                                                                        : "▸"}
-                                                                </span>
+                                                                {abierta
+                                                                    ? "▾"
+                                                                    : "▸"}
+                                                            </span>
 
-                                                                <span
-                                                                    style={{
-                                                                        fontSize:
-                                                                            "12px",
-                                                                        color:
-                                                                            "#64748b",
-                                                                        textTransform:
-                                                                            "uppercase",
-                                                                        letterSpacing:
-                                                                            ".5px",
-                                                                    }}
-                                                                >
-                                                                    {
-                                                                        familia.proyecto
-                                                                    }
-                                                                </span>
-                                                            </div>
+                                                            {
+                                                                familia.proyecto
+                                                            }
+                                                        </td>
 
-                                                            <div
-                                                                style={{
-                                                                    paddingLeft:
-                                                                        "20px",
-                                                                }}
-                                                            >
-                                                                {
-                                                                    familia.familia
-                                                                }
-                                                            </div>
+                                                        <td
+                                                            style={{
+                                                                ...celdaStyle,
+                                                                fontWeight:
+                                                                    700,
+                                                                color:
+                                                                    "#0f2f68",
+                                                            }}
+                                                        >
+                                                            {
+                                                                familia.familia
+                                                            }
                                                         </td>
 
                                                         <td
@@ -660,6 +682,12 @@ export function AdministracionDisenosPage() {
                                                                         >
                                                                             ↳
                                                                         </td>
+
+                                                                        <td
+                                                                            style={
+                                                                                celdaStyle
+                                                                            }
+                                                                        />
 
                                                                         <td
                                                                             style={
