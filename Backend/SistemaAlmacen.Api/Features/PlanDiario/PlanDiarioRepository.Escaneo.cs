@@ -1368,9 +1368,18 @@ public sealed partial class PlanDiarioRepository
                     ON psa.id_arnes =
                     a.id_arnes
 
-                AND @fechaSurtido BETWEEN
-                    psa.fecha_inicio
-                    AND psa.fecha_final
+                AND psa.id_plan_semanal = (
+                    SELECT psa2.id_plan_semanal
+                    FROM plan_semanal_arnes psa2
+                    WHERE psa2.id_arnes = a.id_arnes
+                    AND @fechaSurtido BETWEEN
+                        psa2.fecha_inicio
+                        AND psa2.fecha_final
+                    ORDER BY
+                        psa2.id_importacion_5mf DESC,
+                        psa2.id_plan_semanal DESC
+                    LIMIT 1
+                )
 
                 INNER JOIN familias AS f
                     ON f.id_familia =

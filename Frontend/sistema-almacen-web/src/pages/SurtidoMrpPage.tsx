@@ -1420,6 +1420,8 @@ export function SurtidoMrpPage() {
     }, [
         proyecto,
         familia,
+        idArnes,
+        fecha,
         busqueda,
         recepcionPics,
 

@@ -26,7 +26,14 @@ public sealed partial class PlanDiarioRepository
         await using var command =
             connection.CreateCommand();
 
-        command.CommandText = """
+        var dummyList = string.Join(
+            ",",
+            MaterialesDummyD.Select(
+                x => $"'{x}'"
+            )
+        );
+
+        command.CommandText = $"""
         SELECT
             calendario.fecha,
 
@@ -71,7 +78,14 @@ public sealed partial class PlanDiarioRepository
                 ON i.id_importacion =
                    r.id_importacion
 
+            INNER JOIN materiales AS m
+                ON m.id_material = r.id_material
+
             WHERE i.vigente = TRUE
+
+              AND UPPER(
+                    TRIM(m.numero_parte_material)
+                  ) NOT IN ({dummyList})
 
               AND r.fecha_eta IS NOT NULL
 
@@ -843,6 +857,9 @@ public sealed partial class PlanDiarioRepository
                             AND @fechaProduccion BETWEEN
                                 psa.fecha_inicio
                                 AND psa.fecha_final
+                            ORDER BY
+                                psa.id_importacion_5mf DESC,
+                                psa.id_plan_semanal DESC
                             LIMIT 1
                         ),
                         0
