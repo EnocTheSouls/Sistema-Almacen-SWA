@@ -24,17 +24,12 @@ interface Arnes {
     mostrarPlanDiario: boolean;
 }
 
-interface ArnesGrupo {
-    numeroParte: string;
-    disenos: Arnes[];
-}
-
 interface FamiliaGrupo {
     idFamilia: number;
     proyecto: string;
     familia: string;
-    arneses: ArnesGrupo[];
-    totalDisenos: number;
+    totalArneses: number;
+    disenos: Arnes[];
 }
 
 const TAMANIO_PAGINA = 15;
@@ -85,7 +80,6 @@ export function AdministracionDisenosPage() {
 
     const [pagina, setPagina] = useState(1);
     const [familiasAbiertas, setFamiliasAbiertas] = useState<number[]>([]);
-    const [arnesesAbiertos, setArnesesAbiertos] = useState<string[]>([]);
 
     async function cargar() {
         setCargando(true);
@@ -242,31 +236,23 @@ export function AdministracionDisenosPage() {
                     idFamilia: arnes.idFamilia,
                     proyecto: arnes.nombreProyecto,
                     familia: arnes.nombreFamilia,
-                    arneses: [],
-                    totalDisenos: 0,
+                    totalArneses: 0,
+                    disenos: [],
                 };
 
                 mapa.set(arnes.idFamilia, familia);
             }
 
-            let arnesGrupo =
-                familia.arneses.find(
-                    (a) =>
-                        a.numeroParte ===
-                        arnes.numeroParteArnes
-                );
+            familia.disenos.push(arnes);
+        }
 
-            if (!arnesGrupo) {
-                arnesGrupo = {
-                    numeroParte: arnes.numeroParteArnes,
-                    disenos: [],
-                };
-
-                familia.arneses.push(arnesGrupo);
-            }
-
-            arnesGrupo.disenos.push(arnes);
-            familia.totalDisenos += 1;
+        for (const familia of mapa.values()) {
+            familia.totalArneses =
+                new Set(
+                    familia.disenos.map(
+                        (d) => d.numeroParteArnes
+                    )
+                ).size;
         }
 
         return [...mapa.values()].sort(
@@ -300,29 +286,12 @@ export function AdministracionDisenosPage() {
         );
     }
 
-    function alternarArnes(numeroParte: string) {
-        setArnesesAbiertos((previos) =>
-            previos.includes(numeroParte)
-                ? previos.filter((p) => p !== numeroParte)
-                : [...previos, numeroParte]
-        );
-    }
-
     function limpiarFiltros() {
         setFiltro("");
         setFiltroProyecto("");
         setFiltroFamilia("");
         setFiltroDisenos("todos");
         setPagina(1);
-    }
-
-    function resumen(disenos: Arnes[]) {
-        const visibles =
-            disenos.filter(
-                (d) => d.mostrarPlanDiario && d.mostrarMrp
-            ).length;
-
-        return { visibles, total: disenos.length };
     }
 
     return (
@@ -538,13 +507,15 @@ export function AdministracionDisenosPage() {
                                                         familia.idFamilia
                                                     );
 
-                                                const todos =
-                                                    resumen(
-                                                        familia.arneses.flatMap(
-                                                            (a) =>
-                                                                a.disenos
-                                                        )
-                                                    );
+                                                const visibles =
+                                                    familia.disenos.filter(
+                                                        (d) =>
+                                                            d.mostrarPlanDiario &&
+                                                            d.mostrarMrp
+                                                    ).length;
+
+                                                const total =
+                                                    familia.disenos.length;
 
                                                 return [
                                                     <tr
@@ -588,13 +559,11 @@ export function AdministracionDisenosPage() {
                                                             }
                                                         >
                                                             {
-                                                                familia.arneses
-                                                                    .length
+                                                                familia.totalArneses
                                                             }{" "}
                                                             arnés
                                                             {familia
-                                                                .arneses
-                                                                .length ===
+                                                                .totalArneses ===
                                                             1
                                                                 ? ""
                                                                 : "es"}
@@ -605,12 +574,9 @@ export function AdministracionDisenosPage() {
                                                                 celdaStyle
                                                             }
                                                         >
-                                                            {
-                                                                familia.totalDisenos
-                                                            }{" "}
+                                                            {total}{" "}
                                                             diseño
-                                                            {familia
-                                                                .totalDisenos ===
+                                                            {total ===
                                                             1
                                                                 ? ""
                                                                 : "s"}
@@ -625,23 +591,23 @@ export function AdministracionDisenosPage() {
                                                                 style={{
                                                                     ...estiloChip,
                                                                     background:
-                                                                        todos.visibles ===
-                                                                        todos.total
+                                                                        visibles ===
+                                                                        total
                                                                             ? "#dcfce7"
                                                                             : "#f1f5f9",
                                                                     color:
-                                                                        todos.visibles ===
-                                                                        todos.total
+                                                                        visibles ===
+                                                                        total
                                                                             ? "#166534"
                                                                             : "#475569",
                                                                 }}
                                                             >
                                                                 {
-                                                                    todos.visibles
+                                                                    visibles
                                                                 }{" "}
                                                                 de{" "}
                                                                 {
-                                                                    todos.total
+                                                                    total
                                                                 }{" "}
                                                                 visibles
                                                             </span>
@@ -649,29 +615,16 @@ export function AdministracionDisenosPage() {
                                                     </tr>,
 
                                                     ...(abierta
-                                                        ? familia.arneses.map(
-                                                            (arnesGrupo) => {
-                                                                const arnesAbierto =
-                                                                    arnesesAbiertos.includes(
-                                                                        arnesGrupo.numeroParte
-                                                                    );
+                                                        ? familia.disenos.map(
+                                                            (diseno) => {
+                                                                const visible =
+                                                                    diseno.mostrarPlanDiario &&
+                                                                    diseno.mostrarMrp;
 
-                                                                const r =
-                                                                    resumen(
-                                                                        arnesGrupo.disenos
-                                                                    );
-
-                                                                return [
+                                                                return (
                                                                     <tr
-                                                                        key={`a-${familia.idFamilia}-${arnesGrupo.numeroParte}`}
-                                                                        style={{
-                                                                            cursor:
-                                                                                "pointer",
-                                                                        }}
-                                                                        onClick={() =>
-                                                                            alternarArnes(
-                                                                                arnesGrupo.numeroParte
-                                                                            )
+                                                                        key={
+                                                                            diseno.idArnes
                                                                         }
                                                                     >
                                                                         <td
@@ -679,22 +632,20 @@ export function AdministracionDisenosPage() {
                                                                                 ...celdaStyle,
                                                                                 paddingLeft:
                                                                                     "44px",
+                                                                                color:
+                                                                                    "#94a3b8",
                                                                             }}
                                                                         >
-                                                                            {arnesAbierto
-                                                                                ? "▾"
-                                                                                : "▸"}
+                                                                            ↳
                                                                         </td>
 
                                                                         <td
-                                                                            style={{
-                                                                                ...celdaStyle,
-                                                                                fontWeight:
-                                                                                    700,
-                                                                            }}
+                                                                            style={
+                                                                                celdaStyle
+                                                                            }
                                                                         >
                                                                             {
-                                                                                arnesGrupo.numeroParte
+                                                                                diseno.numeroParteArnes
                                                                             }
                                                                         </td>
 
@@ -704,17 +655,8 @@ export function AdministracionDisenosPage() {
                                                                             }
                                                                         >
                                                                             {
-                                                                                arnesGrupo
-                                                                                    .disenos
-                                                                                    .length
-                                                                            }{" "}
-                                                                            diseño
-                                                                            {arnesGrupo
-                                                                                .disenos
-                                                                                .length ===
-                                                                            1
-                                                                                ? ""
-                                                                                : "s"}
+                                                                                diseno.nivelDiseno
+                                                                            }
                                                                         </td>
 
                                                                         <td
@@ -722,143 +664,62 @@ export function AdministracionDisenosPage() {
                                                                                 celdaStyle
                                                                             }
                                                                         >
-                                                                            <span
+                                                                            <div
                                                                                 style={{
-                                                                                    ...estiloChip,
-                                                                                    background:
-                                                                                        r.visibles ===
-                                                                                        r.total
-                                                                                            ? "#dcfce7"
-                                                                                            : "#f1f5f9",
-                                                                                    color:
-                                                                                        r.visibles ===
-                                                                                        r.total
-                                                                                            ? "#166534"
-                                                                                            : "#475569",
+                                                                                    display:
+                                                                                        "flex",
+                                                                                    gap:
+                                                                                        "10px",
+                                                                                    alignItems:
+                                                                                        "center",
                                                                                 }}
                                                                             >
-                                                                                {
-                                                                                    r.visibles
-                                                                                }{" "}
-                                                                                de{" "}
-                                                                                {
-                                                                                    r.total
-                                                                                }{" "}
-                                                                                visibles
-                                                                            </span>
-                                                                        </td>
-                                                                    </tr>,
+                                                                                <span
+                                                                                    style={{
+                                                                                        ...estiloChip,
+                                                                                        background:
+                                                                                            visible
+                                                                                                ? "#dcfce7"
+                                                                                                : "#f1f5f9",
+                                                                                        color:
+                                                                                            visible
+                                                                                                ? "#166534"
+                                                                                                : "#475569",
+                                                                                    }}
+                                                                                >
+                                                                                    {visible
+                                                                                        ? "Visible"
+                                                                                        : "Oculto"}
+                                                                                </span>
 
-                                                                    ...(arnesAbierto
-                                                                        ? arnesGrupo.disenos.map(
-                                                                            (diseno) => {
-                                                                                const visible =
-                                                                                    diseno.mostrarPlanDiario &&
-                                                                                    diseno.mostrarMrp;
-
-                                                                                return (
-                                                                                    <tr
-                                                                                        key={
+                                                                                <button
+                                                                                    type="button"
+                                                                                    disabled={
+                                                                                        guardandoId ===
+                                                                                        diseno.idArnes
+                                                                                    }
+                                                                                    onClick={() =>
+                                                                                        cambiarVisibilidad(
+                                                                                            diseno
+                                                                                        )
+                                                                                    }
+                                                                                    style={{
+                                                                                        ...estiloBoton,
+                                                                                        opacity:
+                                                                                            guardandoId ===
                                                                                             diseno.idArnes
-                                                                                        }
-                                                                                    >
-                                                                                        <td
-                                                                                            style={{
-                                                                                                ...celdaStyle,
-                                                                                                paddingLeft:
-                                                                                                    "88px",
-                                                                                                color:
-                                                                                                    "#94a3b8",
-                                                                                            }}
-                                                                                        >
-                                                                                            ↳
-                                                                                        </td>
-
-                                                                                        <td
-                                                                                            style={
-                                                                                                celdaStyle
-                                                                                            }
-                                                                                        >
-                                                                                            {
-                                                                                                diseno.numeroParteArnes
-                                                                                            }
-                                                                                        </td>
-
-                                                                                        <td
-                                                                                            style={
-                                                                                                celdaStyle
-                                                                                            }
-                                                                                        >
-                                                                                            {
-                                                                                                diseno.nivelDiseno
-                                                                                            }
-                                                                                        </td>
-
-                                                                                        <td
-                                                                                            style={
-                                                                                                celdaStyle
-                                                                                            }
-                                                                                        >
-                                                                                            <div
-                                                                                                style={{
-                                                                                                    display:
-                                                                                                        "flex",
-                                                                                                    gap:
-                                                                                                        "10px",
-                                                                                                    alignItems:
-                                                                                                        "center",
-                                                                                                }}
-                                                                                            >
-                                                                                                <span
-                                                                                                    style={{
-                                                                                                        ...estiloChip,
-                                                                                                        background:
-                                                                                                            visible
-                                                                                                                ? "#dcfce7"
-                                                                                                                : "#f1f5f9",
-                                                                                                        color:
-                                                                                                            visible
-                                                                                                                ? "#166534"
-                                                                                                                : "#475569",
-                                                                                                    }}
-                                                                                                >
-                                                                                                    {visible
-                                                                                                        ? "Visible"
-                                                                                                        : "Oculto"}
-                                                                                                </span>
-
-                                                                                                <button
-                                                                                                    type="button"
-                                                                                                    disabled={
-                                                                                                        guardandoId ===
-                                                                                                        diseno.idArnes
-                                                                                                    }
-                                                                                                    onClick={() =>
-                                                                                                        cambiarVisibilidad(
-                                                                                                            diseno
-                                                                                                        )
-                                                                                                    }
-                                                                                                    style={{
-                                                                                                        ...estiloBoton,
-                                                                                                        opacity:
-                                                                                                            guardandoId ===
-                                                                                                            diseno.idArnes
-                                                                                                                ? 0.6
-                                                                                                                : 1,
-                                                                                                    }}
-                                                                                                >
-                                                                                                    {visible
-                                                                                                        ? "Desactivar"
-                                                                                                        : "Activar"}
-                                                                                                </button>
-                                                                                            </div>
-                                                                                        </td>
-                                                                                    </tr>
-                                                                                );
-                                                                            }
-                                                                        )
-                                                                        : []),
-                                                                ];
+                                                                                                ? 0.6
+                                                                                                : 1,
+                                                                                    }}
+                                                                                >
+                                                                                    {visible
+                                                                                        ? "Desactivar"
+                                                                                        : "Activar"}
+                                                                                </button>
+                                                                            </div>
+                                                                        </td>
+                                                                    </tr>
+                                                                );
                                                             }
                                                         )
                                                         : []),
@@ -885,11 +746,9 @@ export function AdministracionDisenosPage() {
                                         fontSize: "14px",
                                     }}
                                 >
-                                    {grupos.length === 0
-                                        ? 0
-                                        : (pagina - 1) *
-                                                TAMANIO_PAGINA +
-                                              1}{" "}
+                                    {(pagina - 1) *
+                                        TAMANIO_PAGINA +
+                                        1}{" "}
                                     –{" "}
                                     {Math.min(
                                         pagina *
