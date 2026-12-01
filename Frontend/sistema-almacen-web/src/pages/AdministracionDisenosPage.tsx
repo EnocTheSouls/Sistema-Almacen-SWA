@@ -57,16 +57,6 @@ const estiloBoton: React.CSSProperties = {
     fontSize: "14px",
 };
 
-const estiloChip: React.CSSProperties = {
-    display: "inline-flex",
-    alignItems: "center",
-    height: "30px",
-    padding: "0 12px",
-    borderRadius: "999px",
-    fontSize: "13px",
-    fontWeight: 700,
-};
-
 export function AdministracionDisenosPage() {
     const [arneses, setArneses] = useState<Arnes[]>([]);
     const [cargando, setCargando] = useState(true);
@@ -714,59 +704,42 @@ export function AdministracionDisenosPage() {
                                                                                 celdaStyle
                                                                             }
                                                                         >
-                                                                            <div
+                                                                            <button
+                                                                                type="button"
+                                                                                disabled={
+                                                                                    guardandoId ===
+                                                                                    diseno.idArnes
+                                                                                }
+                                                                                onClick={() =>
+                                                                                    cambiarVisibilidad(
+                                                                                        diseno
+                                                                                    )
+                                                                                }
                                                                                 style={{
-                                                                                    display:
-                                                                                        "flex",
-                                                                                    gap:
-                                                                                        "10px",
-                                                                                    alignItems:
-                                                                                        "center",
-                                                                                }}
-                                                                            >
-                                                                                <span
-                                                                                    style={{
-                                                                                        ...estiloChip,
-                                                                                        background:
-                                                                                            visible
-                                                                                                ? "#dcfce7"
-                                                                                                : "#f1f5f9",
-                                                                                        color:
-                                                                                            visible
-                                                                                                ? "#166534"
-                                                                                                : "#475569",
-                                                                                    }}
-                                                                                >
-                                                                                    {visible
-                                                                                        ? "Visible"
-                                                                                        : "Oculto"}
-                                                                                </span>
-
-                                                                                <button
-                                                                                    type="button"
-                                                                                    disabled={
+                                                                                    ...estiloBoton,
+                                                                                    ...(visible
+                                                                                        ? {
+                                                                                            background:
+                                                                                                "#1d4ed8",
+                                                                                            color:
+                                                                                                "#ffffff",
+                                                                                            border:
+                                                                                                "1px solid #1e40af",
+                                                                                            boxShadow:
+                                                                                                "inset 0 2px 4px rgba(15,23,42,.35)",
+                                                                                        }
+                                                                                        : {}),
+                                                                                    opacity:
                                                                                         guardandoId ===
                                                                                         diseno.idArnes
-                                                                                    }
-                                                                                    onClick={() =>
-                                                                                        cambiarVisibilidad(
-                                                                                            diseno
-                                                                                        )
-                                                                                    }
-                                                                                    style={{
-                                                                                        ...estiloBoton,
-                                                                                        opacity:
-                                                                                            guardandoId ===
-                                                                                            diseno.idArnes
-                                                                                                ? 0.6
-                                                                                                : 1,
-                                                                                    }}
-                                                                                >
-                                                                                    {visible
-                                                                                        ? "Desactivar"
-                                                                                        : "Activar"}
-                                                                                </button>
-                                                                            </div>
+                                                                                            ? 0.6
+                                                                                            : 1,
+                                                                                }}
+                                                                            >
+                                                                                {visible
+                                                                                    ? "Desactivar"
+                                                                                    : "Activar"}
+                                                                            </button>
                                                                         </td>
                                                                     </tr>
                                                                 );
