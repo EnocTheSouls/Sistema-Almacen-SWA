@@ -488,3 +488,6 @@ Documentacion de Analisis/Documentacion de Analisis Actualizada/Videos/
 # Reportes de Playwright
 playwright-report/
 test-results/
+
+# Respaldos de base de datos (pueden contener datos reales)
+SQL/respaldos/

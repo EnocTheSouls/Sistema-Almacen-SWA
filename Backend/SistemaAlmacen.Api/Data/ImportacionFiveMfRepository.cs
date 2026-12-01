@@ -1,3 +1,5 @@
+using MySqlConnector;
+
 namespace SistemaAlmacen.Api.Data;
 
 // Controla el historial de archivos 5MF importados.
@@ -619,6 +621,14 @@ public sealed class ImportacionFiveMfRepository
 
         await connection.OpenAsync();
 
+        await ArchivarPlanAnteriorAsync(
+            connection,
+            idArnes,
+            fila.FechaInicio.Value.ToDateTime(
+                TimeOnly.MinValue
+            )
+        );
+
         var semanaIso =
             System.Globalization.ISOWeek.GetWeekOfYear(
                 fila.FechaInicio.Value.ToDateTime(
@@ -898,5 +908,171 @@ public sealed class ImportacionFiveMfRepository
         }
 
         return resultado;
+    }
+
+    private static async Task ArchivarPlanAnteriorAsync(
+        MySqlConnection connection,
+        int idArnes,
+        DateTime fechaInicio)
+    {
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+    INSERT INTO plan_semanal_arnes_historial (
+        id_plan_semanal,
+        id_importacion_5mf,
+        id_arnes,
+        cliente_5mf,
+        fecha_inicio,
+        fecha_final,
+        fecha_corrida,
+        numero_requisicion,
+        sets_planeados,
+        fecha_registro,
+        activo,
+        semana_iso
+    )
+    SELECT
+        id_plan_semanal,
+        id_importacion_5mf,
+        id_arnes,
+        cliente_5mf,
+        fecha_inicio,
+        fecha_final,
+        fecha_corrida,
+        numero_requisicion,
+        sets_planeados,
+        fecha_registro,
+        activo,
+        semana_iso
+    FROM plan_semanal_arnes
+    WHERE id_arnes = @idArnes
+    AND fecha_inicio = @fechaInicio;
+    """;
+
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            idArnes
+        );
+
+        command.Parameters.AddWithValue(
+            "@fechaInicio",
+            fechaInicio
+        );
+
+        try
+        {
+            await command.ExecuteNonQueryAsync();
+        }
+        catch (MySqlException ex) when (ex.Number == 1146)
+        {
+        }
+    }
+
+    public async Task<List<Dictionary<string, object?>>>
+    ObtenerHistorialAsync(
+        int idArnes,
+        DateTime? fechaInicio)
+    {
+        var historial =
+            new List<Dictionary<string, object?>>();
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+    SELECT
+        id_historial,
+        id_importacion_5mf,
+        fecha_inicio,
+        fecha_final,
+        cliente_5mf,
+        numero_requisicion,
+        sets_planeados,
+        activo,
+        fecha_archivo
+    FROM plan_semanal_arnes_historial
+    WHERE id_arnes = @idArnes
+    AND (@fechaInicio IS NULL OR fecha_inicio = @fechaInicio)
+    ORDER BY
+        fecha_inicio DESC,
+        id_historial DESC;
+    """;
+
+        command.Parameters.AddWithValue(
+            "@idArnes",
+            idArnes
+        );
+
+        command.Parameters.AddWithValue(
+            "@fechaInicio",
+            (object?)fechaInicio ?? DBNull.Value
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            historial.Add(
+                new Dictionary<string, object?>
+                {
+                    ["idHistorial"] =
+                        reader.GetInt64("id_historial"),
+
+                    ["idImportacion"] =
+                        reader.GetInt64(
+                            "id_importacion_5mf"
+                        ),
+
+                    ["fechaInicio"] =
+                        reader.GetDateTime("fecha_inicio"),
+
+                    ["fechaFinal"] =
+                        reader.GetDateTime("fecha_final"),
+
+                    ["cliente"] =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "cliente_5mf"
+                            )
+                        )
+                            ? null
+                            : reader.GetString(
+                                "cliente_5mf"
+                            ),
+
+                    ["numeroRequisicion"] =
+                        reader.IsDBNull(
+                            reader.GetOrdinal(
+                                "numero_requisicion"
+                            )
+                        )
+                            ? null
+                            : reader.GetString(
+                                "numero_requisicion"
+                            ),
+
+                    ["setsPlaneados"] =
+                        reader.GetDecimal(
+                            "sets_planeados"
+                        ),
+
+                    ["activo"] =
+                        reader.GetBoolean("activo"),
+
+                    ["fechaArchivo"] =
+                        reader.GetDateTime("fecha_archivo")
+                }
+            );
+        }
+
+        return historial;
     }
 }

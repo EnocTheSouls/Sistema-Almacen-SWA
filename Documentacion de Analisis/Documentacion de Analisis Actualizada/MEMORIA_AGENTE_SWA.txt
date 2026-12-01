@@ -181,3 +181,21 @@ Si la API esta corriendo, el .exe se bloquea: compilar con -p:BaseOutputPath=<te
   -> fila de diseño con chip Visible/Oculto y boton Activar/Desactivar. Paginacion de 15
   familias por pagina (Anterior/Siguiente, "X-Y de N"). Reset de pagina en cada filtro.
   Verificado npm run build OK y lint limpio en ambas variantes.
+
+
+- 2026-12-01: Diagnostico Stellantis: la semana 2026-11-30 solo trae RIVIAN (27 filas en
+  plan_semanal_arnes); las semanas 11/23 y 12/07 en adelante si traen WS/WL/DT.
+  Conclusion: no falta importar el 5MF, el archivo de esa semana no contiene esos proyectos.
+- 2026-12-01: Nuevo requisito: historial de versiones del plan semanal 5MF (archivar
+  version anterior antes de cada importacion). Pendiente: crear
+  SQL/almacen_db_v6_historial_5mf.sql, endpoint GET /api/5mf/historial, build, prueba
+  y espejo sin comentarios en SWA-Real-Segura.
+
+
+- 2026-12-01: Creado MANUAL_TRASPASO_SWA.md (guia para quien reciba el sistema:
+  encendido, configuracion, BD, respaldos, operacion diaria, fallos comunes, pendientes).
+  Enlazado desde README.md.
+- 2026-12-01: Limpiados los datos de prueba del 30/11/2026 (RIVIAN): 50 consumos,
+  18 posposiciones + 36 historiales, 74 movimientos de excedente a linea e inventario
+  de linea a 0. Respaldo: SQL/respaldos/respaldo_prueba_30-11-2026.sql; script:
+  SQL/limpieza_prueba_30-11-2026.sql.

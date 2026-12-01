@@ -308,5 +308,26 @@ public static class FiveMfImportEndpoints
         .WithName(
             "ObtenerDetalleImportacionFiveMf"
         );
+
+        grupo.MapGet(
+            "/plan-historial",
+            async (
+                int idArnes,
+                DateTime? fecha,
+                ImportacionFiveMfRepository repository) =>
+            {
+                var historial =
+                    await repository
+                        .ObtenerHistorialAsync(
+                            idArnes,
+                            fecha
+                        );
+
+                return Results.Ok(historial);
+            }
+        )
+        .WithName(
+            "ObtenerHistorialPlanSemanal"
+        );
     }
 }

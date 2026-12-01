@@ -1125,6 +1125,7 @@ ObtenerDetalleCambioAsync(
                cdm.id_material
         WHERE cdm.id_cambio =
               @idCambio
+          AND UPPER(TRIM(m.generic_code)) IN ('C','P')
         ORDER BY
               m.numero_parte_material
         """;

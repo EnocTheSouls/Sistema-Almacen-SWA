@@ -68,3 +68,7 @@ FLUSH PRIVILEGES;
 - Mensajes de error al usuario en español, claros y sin exponer detalles internos.
 - Estaciones: se leen del catálogo `estaciones`; la estación es opcional (solo materiales con asignación la muestran).
 - QR: un único QR por material (número de parte), sin agrupar por diseño.
+
+## Contexto portable
+- Leer `Documentacion de Analisis/Documentacion de Analisis Actualizada/CONTEXTO_PARA_KILO.md` al iniciar: resume stack, rutas, puertos, comandos, tablas clave, decisiones, restricciones y pendientes.
+- Actualizar ese archivo cuando cambie algo estructural.
