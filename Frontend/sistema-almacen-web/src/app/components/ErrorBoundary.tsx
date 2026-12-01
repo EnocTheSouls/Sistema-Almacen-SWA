@@ -47,7 +47,7 @@ const estilo = {
   alignItems: "center",
   justifyContent: "center",
   gap: "12px",
-  color: "#17335f",
+  color: "#f6f6f7",
   textAlign: "center" as const,
   padding: "24px",
 };

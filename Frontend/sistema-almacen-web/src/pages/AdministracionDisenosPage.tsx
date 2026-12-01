@@ -45,6 +45,22 @@ const estiloFiltro: React.CSSProperties = {
     minWidth: "190px",
 };
 
+const estiloFiltroCombo: React.CSSProperties = {
+    height: "44px",
+    border: "1px solid #cbd5e1",
+    borderRadius: "10px",
+    padding: "0 14px",
+    background: "#ffffff",
+    color: "#0f172a",
+    fontSize: "14px",
+    minWidth: "220px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    cursor: "pointer",
+    fontWeight: 600,
+};
+
 const estiloBoton: React.CSSProperties = {
     height: "40px",
     border: "1px solid #bfdbfe",
@@ -64,7 +80,10 @@ export function AdministracionDisenosPage() {
     const [mensajeError, setMensajeError] = useState("");
 
     const [filtro, setFiltro] = useState("");
-    const [filtroProyecto, setFiltroProyecto] = useState("");
+    const [proyectosSeleccionados, setProyectosSeleccionados] =
+        useState<string[]>([]);
+    const [proyectosAbiertos, setProyectosAbiertos] =
+        useState(false);
     const [filtroFamilia, setFiltroFamilia] = useState("");
     const [filtroDisenos, setFiltroDisenos] = useState("todos");
 
@@ -188,8 +207,10 @@ export function AdministracionDisenosPage() {
                 texto.includes(filtro.toUpperCase());
 
             const coincideProyecto =
-                !filtroProyecto ||
-                arnes.nombreProyecto === filtroProyecto;
+                proyectosSeleccionados.length === 0 ||
+                proyectosSeleccionados.includes(
+                    arnes.nombreProyecto
+                );
 
             const coincideFamilia =
                 !filtroFamilia ||
@@ -253,7 +274,7 @@ export function AdministracionDisenosPage() {
     }, [
         arneses,
         filtro,
-        filtroProyecto,
+        proyectosSeleccionados,
         filtroFamilia,
         filtroDisenos,
         totalDisenosPorFamilia,
@@ -276,9 +297,19 @@ export function AdministracionDisenosPage() {
         );
     }
 
+    function alternarProyecto(proyecto: string) {
+        setProyectosSeleccionados((previos) =>
+            previos.includes(proyecto)
+                ? previos.filter((p) => p !== proyecto)
+                : [...previos, proyecto]
+        );
+
+        setPagina(1);
+    }
+
     function limpiarFiltros() {
         setFiltro("");
-        setFiltroProyecto("");
+        setProyectosSeleccionados([]);
         setFiltroFamilia("");
         setFiltroDisenos("todos");
         setPagina(1);
@@ -364,29 +395,174 @@ export function AdministracionDisenosPage() {
                             }}
                         />
 
-                        <select
-                            style={estiloFiltro}
-                            value={filtroProyecto}
-                            onChange={(e) => {
-                                setFiltroProyecto(
-                                    e.target.value
-                                );
-                                setPagina(1);
+                        <div
+                            style={{
+                                position: "relative",
                             }}
                         >
-                            <option value="">
-                                Todos los proyectos
-                            </option>
-
-                            {proyectos.map((proyecto) => (
-                                <option
-                                    key={proyecto}
-                                    value={proyecto}
+                            <button
+                                type="button"
+                                style={
+                                    estiloFiltroCombo
+                                }
+                                onClick={() =>
+                                    setProyectosAbiertos(
+                                        (v) => !v
+                                    )
+                                }
+                            >
+                                <span
+                                    style={{
+                                        overflow:
+                                            "hidden",
+                                        textOverflow:
+                                            "ellipsis",
+                                        whiteSpace:
+                                            "nowrap",
+                                    }}
                                 >
-                                    {proyecto}
-                                </option>
-                            ))}
-                        </select>
+                                    {proyectosSeleccionados.length ===
+                                    0
+                                        ? "Todos los proyectos"
+                                        : proyectosSeleccionados.length ===
+                                            1
+                                            ? proyectosSeleccionados[0]
+                                            : `${proyectosSeleccionados.length} proyectos`}
+                                </span>
+
+                                <span
+                                    style={{
+                                        marginLeft:
+                                            "10px",
+                                    }}
+                                >
+                                    {proyectosAbiertos
+                                        ? "▴"
+                                        : "▾"}
+                                </span>
+                            </button>
+
+                            {proyectosAbiertos && (
+                                <>
+                                    <div
+                                        onClick={() =>
+                                            setProyectosAbiertos(
+                                                false
+                                            )
+                                        }
+                                        style={{
+                                            position:
+                                                "fixed",
+                                            inset:
+                                                0,
+                                            zIndex:
+                                                40,
+                                        }}
+                                    />
+
+                                    <div
+                                        style={{
+                                            position:
+                                                "absolute",
+                                            top:
+                                                "calc(100% + 6px)",
+                                            left:
+                                                0,
+                                            zIndex:
+                                                50,
+                                            background:
+                                                "#ffffff",
+                                            border:
+                                                "1px solid #cbd5e1",
+                                            borderRadius:
+                                                "10px",
+                                            boxShadow:
+                                                "0 10px 30px rgba(15,23,42,.15)",
+                                            padding:
+                                                "8px",
+                                            minWidth:
+                                                "240px",
+                                            maxHeight:
+                                                "320px",
+                                            overflowY:
+                                                "auto",
+                                        }}
+                                    >
+                                        {proyectos.map(
+                                            (proyecto) => (
+                                                <label
+                                                    key={
+                                                        proyecto
+                                                    }
+                                                    style={{
+                                                        display:
+                                                            "flex",
+                                                        alignItems:
+                                                            "center",
+                                                        gap:
+                                                            "10px",
+                                                        padding:
+                                                            "8px 10px",
+                                                        borderRadius:
+                                                            "8px",
+                                                        cursor:
+                                                            "pointer",
+                                                        fontSize:
+                                                            "14px",
+                                                        color:
+                                                            "#0f172a",
+                                                    }}
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={
+                                                            proyectosSeleccionados.includes(
+                                                                proyecto
+                                                            )
+                                                        }
+                                                        onChange={() =>
+                                                            alternarProyecto(
+                                                                proyecto
+                                                            )
+                                                        }
+                                                    />
+
+                                                    {
+                                                        proyecto
+                                                    }
+                                                </label>
+                                            )
+                                        )}
+
+                                        {proyectosSeleccionados.length >
+                                            0 && (
+                                            <button
+                                                type="button"
+                                                style={{
+                                                    ...estiloBoton,
+                                                    marginTop:
+                                                        "6px",
+                                                    width:
+                                                        "100%",
+                                                }}
+                                                onClick={() => {
+                                                    setProyectosSeleccionados(
+                                                        []
+                                                    );
+
+                                                    setPagina(
+                                                        1
+                                                    );
+                                                }}
+                                            >
+                                                Quitar
+                                                selección
+                                            </button>
+                                        )}
+                                    </div>
+                                </>
+                            )}
+                        </div>
 
                         <select
                             style={estiloFiltro}
