@@ -507,13 +507,6 @@ export function AdministracionDisenosPage() {
                                                         familia.idFamilia
                                                     );
 
-                                                const visibles =
-                                                    familia.disenos.filter(
-                                                        (d) =>
-                                                            d.mostrarPlanDiario &&
-                                                            d.mostrarMrp
-                                                    ).length;
-
                                                 const total =
                                                     familia.disenos.length;
 
@@ -541,16 +534,50 @@ export function AdministracionDisenosPage() {
                                                                     "#0f2f68",
                                                             }}
                                                         >
-                                                            {abierta
-                                                                ? "▾"
-                                                                : "▸"}{" "}
-                                                            {
-                                                                familia.proyecto
-                                                            }
-                                                            {" · "}
-                                                            {
-                                                                familia.familia
-                                                            }
+                                                            <div
+                                                                style={{
+                                                                    display:
+                                                                        "flex",
+                                                                    alignItems:
+                                                                        "center",
+                                                                    gap:
+                                                                        "8px",
+                                                                }}
+                                                            >
+                                                                <span>
+                                                                    {abierta
+                                                                        ? "▾"
+                                                                        : "▸"}
+                                                                </span>
+
+                                                                <span
+                                                                    style={{
+                                                                        fontSize:
+                                                                            "12px",
+                                                                        color:
+                                                                            "#64748b",
+                                                                        textTransform:
+                                                                            "uppercase",
+                                                                        letterSpacing:
+                                                                            ".5px",
+                                                                    }}
+                                                                >
+                                                                    {
+                                                                        familia.proyecto
+                                                                    }
+                                                                </span>
+                                                            </div>
+
+                                                            <div
+                                                                style={{
+                                                                    paddingLeft:
+                                                                        "20px",
+                                                                }}
+                                                            >
+                                                                {
+                                                                    familia.familia
+                                                                }
+                                                            </div>
                                                         </td>
 
                                                         <td
@@ -587,30 +614,25 @@ export function AdministracionDisenosPage() {
                                                                 celdaStyle
                                                             }
                                                         >
-                                                            <span
-                                                                style={{
-                                                                    ...estiloChip,
-                                                                    background:
-                                                                        visibles ===
-                                                                        total
-                                                                            ? "#dcfce7"
-                                                                            : "#f1f5f9",
-                                                                    color:
-                                                                        visibles ===
-                                                                        total
-                                                                            ? "#166534"
-                                                                            : "#475569",
+                                                            <button
+                                                                type="button"
+                                                                style={
+                                                                    estiloBoton
+                                                                }
+                                                                onClick={(
+                                                                    e
+                                                                ) => {
+                                                                    e.stopPropagation();
+
+                                                                    alternarFamilia(
+                                                                        familia.idFamilia
+                                                                    );
                                                                 }}
                                                             >
-                                                                {
-                                                                    visibles
-                                                                }{" "}
-                                                                de{" "}
-                                                                {
-                                                                    total
-                                                                }{" "}
-                                                                visibles
-                                                            </span>
+                                                                {abierta
+                                                                    ? "Ver menos"
+                                                                    : "Ver más"}
+                                                            </button>
                                                         </td>
                                                     </tr>,
 
