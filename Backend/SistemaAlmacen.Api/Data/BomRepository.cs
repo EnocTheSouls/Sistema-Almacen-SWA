@@ -1007,7 +1007,11 @@ public sealed class BomRepository
               @idBomDetalle
 
           AND b.vigente = TRUE
-          AND a.activo = TRUE
+
+          AND (
+              a.activo = TRUE
+              OR a.estado = 'ACTIVO'
+          )
           AND f.activo = TRUE
           AND p.activo = TRUE
           AND m.activo = TRUE

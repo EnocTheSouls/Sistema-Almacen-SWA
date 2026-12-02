@@ -328,6 +328,11 @@ public sealed partial class PlanDiarioRepository
                         COALESCE(
                             consumos.consumido,
                             0
+                        )
+                        -
+                        COALESCE(
+                            inventario_linea_actual.cantidad_disponible,
+                            0
                         ),
                         0
                     ),
@@ -379,6 +384,18 @@ public sealed partial class PlanDiarioRepository
                     inventario_linea_actual.cantidad_disponible,
                     0
                 ) AS material_en_linea,
+
+                (
+                    SELECT mk.serial_caja
+                    FROM inventario_linea_movimientos ilm
+                    INNER JOIN material_kit mk
+                        ON mk.id_material_kit =
+                           ilm.id_material_kit
+                    WHERE ilm.id_inventario_linea =
+                        inventario_linea_actual.id_inventario_linea
+                    ORDER BY ilm.id_movimiento DESC
+                    LIMIT 1
+                ) AS kit_en_linea,
 
                 f.nombre AS familia,
 
@@ -835,10 +852,20 @@ public sealed partial class PlanDiarioRepository
                                                "material_en_linea"
                                            )
                                        )
-                                           ? 0m
-                                           : Convert.ToDecimal(
-                                               reader["material_en_linea"]
-                                           ),
+                                       ? 0m
+                                       : Convert.ToDecimal(
+                                           reader["material_en_linea"]
+                                       ),
+
+                        KitEnLinea =
+                                       reader.IsDBNull(
+                                           reader.GetOrdinal(
+                                               "kit_en_linea"
+                                           )
+                                       )
+                                       ? null
+                                       : reader["kit_en_linea"]
+                                           .ToString(),
 
                         SinKitPics =
                                        reader.GetBoolean(
@@ -931,6 +958,170 @@ public sealed partial class PlanDiarioRepository
 
             
 
+
+            await reader.DisposeAsync();
+
+            // Descuento automatico del inventario real: cuando el stock en
+            // linea cubre todo el plan del dia (excedente >= plan) y el
+            // material no se ha consumido en la fecha, se registra el
+            // consumo del plan completo y se descuenta del inventario en
+            // linea. Es idempotente (una vez por material y fecha) y solo
+            // aplica cuando el plan queda cubierto; los materiales con
+            // stock insuficiente no se tocan (quedan PENDIENTE).
+            foreach (var m in materiales)
+            {
+                if (
+                    m.PlanDiario <= 0
+                    || m.Consumido > 0
+                    || m.EnLinea < m.PlanDiario
+                )
+                {
+                    continue;
+                }
+
+                var stockInicio = m.EnLinea;
+                var consumir = m.PlanDiario;
+
+                await using var chkCommand =
+                    connection.CreateCommand();
+
+                chkCommand.CommandText = """
+                    SELECT COUNT(*)
+                    FROM plan_diario_consumos
+                    WHERE id_material = @idMaterial
+                      AND fecha_surtido = @fecha;
+                    """;
+
+                chkCommand.Parameters.AddWithValue(
+                    "@idMaterial",
+                    m.IdMaterial
+                );
+
+                chkCommand.Parameters.AddWithValue(
+                    "@fecha",
+                    fechaProduccion.Date
+                );
+
+                var yaRegistrado =
+                    Convert.ToInt64(
+                        await chkCommand.ExecuteScalarAsync()
+                    ) > 0;
+
+                if (yaRegistrado || consumir <= 0)
+                {
+                    continue;
+                }
+
+                await using var tx =
+                    await connection.BeginTransactionAsync();
+
+                await using (var insertCommand =
+                    connection.CreateCommand())
+                {
+                    insertCommand.Transaction = tx;
+
+                    insertCommand.CommandText = """
+                        INSERT INTO plan_diario_consumos (
+                            fecha_surtido,
+                            fecha_produccion,
+                            id_proyecto,
+                            id_familia,
+                            id_material,
+                            id_bom_detalle,
+                            serial_kit,
+                            tipo_entrega,
+                            cantidad_consumida,
+                            cantidad_entregada,
+                            cantidad_excedente_linea,
+                            cantidad_aplicada_linea,
+                            id_usuario,
+                            fecha_consumo
+                        )
+                        SELECT
+                            @fecha,
+                            @fecha,
+                            il.id_proyecto,
+                            il.id_familia,
+                            il.id_material,
+                            @idBomDetalle,
+                            '',
+                            'COMPLETA',
+                            @consumir,
+                            @consumir,
+                            GREATEST(il.cantidad_disponible - @consumir, 0),
+                            @consumir,
+                            0,
+                            NOW()
+                        FROM inventario_linea AS il
+                        WHERE il.id_material = @idMaterial
+                          AND il.cantidad_disponible >= @consumir
+                        LIMIT 1;
+                        """;
+
+                    insertCommand.Parameters.AddWithValue(
+                        "@fecha",
+                        fechaProduccion.Date
+                    );
+
+                    insertCommand.Parameters.AddWithValue(
+                        "@idBomDetalle",
+                        m.IdBomDetalle
+                    );
+
+                    insertCommand.Parameters.AddWithValue(
+                        "@consumir",
+                        consumir
+                    );
+
+                    insertCommand.Parameters.AddWithValue(
+                        "@idMaterial",
+                        m.IdMaterial
+                    );
+
+                    await insertCommand.ExecuteNonQueryAsync();
+                }
+
+                await using (var updateCommand =
+                    connection.CreateCommand())
+                {
+                    updateCommand.Transaction = tx;
+
+                    updateCommand.CommandText = """
+                        UPDATE inventario_linea
+                        SET cantidad_disponible =
+                                GREATEST(
+                                    cantidad_disponible - @consumir,
+                                    0
+                                ),
+                            fecha_actualizacion = NOW()
+                        WHERE id_material = @idMaterial;
+                        """;
+
+                    updateCommand.Parameters.AddWithValue(
+                        "@consumir",
+                        consumir
+                    );
+
+                    updateCommand.Parameters.AddWithValue(
+                        "@idMaterial",
+                        m.IdMaterial
+                    );
+
+                    await updateCommand.ExecuteNonQueryAsync();
+                }
+
+                await tx.CommitAsync();
+
+                m.Consumido = consumir;
+                m.Pendiente = Math.Max(
+                    m.PlanDiario - consumir,
+                    0
+                );
+                m.EnLinea = stockInicio;
+                m.MaterialEnLinea = stockInicio;
+                m.CantidadEscaneada = consumir;
+                m.YaEscaneado = true;
+            }
 
             return materiales;
         }

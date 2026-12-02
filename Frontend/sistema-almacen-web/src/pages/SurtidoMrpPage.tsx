@@ -403,6 +403,18 @@ export function SurtidoMrpPage() {
         MaterialPlanDiario[]
     >([]);
 
+    // Referencia con la ultima lista para calcular el
+    // siguiente material sin closures obsoletos.
+    const materialesPlanDiarioRef =
+        useRef<MaterialPlanDiario[]>([]);
+
+    useEffect(() => {
+        materialesPlanDiarioRef.current =
+            materialesPlanDiario;
+    }, [
+        materialesPlanDiario,
+    ]);
+
     const [
         arnesHabilitadoMrp,
         setArnesHabilitadoMrp,
@@ -1892,6 +1904,35 @@ export function SurtidoMrpPage() {
             }
         };
 
+    const manejarSiguienteMaterial = () => {
+        setResultadoEscaneo(null);
+        setErrorEscaneo("");
+
+        const lista =
+            materialesPlanDiarioRef.current;
+
+        const idActual =
+            materialPlanSeleccionado?.idBomDetalle;
+
+        const siguiente =
+            lista.find(
+                (material) =>
+                    material.pendiente > 0 &&
+                    !material.sinKitPics &&
+                    !material.pospuesto &&
+                    !material.posposicionPendiente &&
+                    material.idBomDetalle !== idActual
+            ) ?? null;
+
+        if (siguiente) {
+            setMaterialPlanSeleccionado(siguiente);
+        }
+        else {
+            setMaterialPlanSeleccionado(null);
+            setModalEscaneoAbierto(false);
+        }
+    };
+
     const manejarEscaneoPlanDiario =
         async (
             serial: string
@@ -1983,7 +2024,6 @@ export function SurtidoMrpPage() {
                 );
 
                 if (!resultado.exitoso) {
-
                     setErrorEscaneo(
                         resultado.mensaje ||
                         "No se pudo registrar el consumo."
@@ -1991,8 +2031,6 @@ export function SurtidoMrpPage() {
 
                     return false;
                 }
-                const planCompletado =
-                    (resultado.pendiente ?? 0) <= 0;
 
                 // Actualiza inmediatamente el resumen
                 // mostrado dentro del modal.
@@ -2058,56 +2096,8 @@ export function SurtidoMrpPage() {
                     ordenarMaterialesPlan(listaActualizada)
                 );
 
-                // Si todav�a falta material, mantiene
-                // abierto el modal para otro escaneo.
-                if (!planCompletado) {
-                    return true;
-                }
-
-                // Si complet� el plan, conserva visible
-                // el resultado durante 1.5 segundos.
-                if (
-                    temporizadorCierreModalRef.current !==
-                    null
-                ) {
-                    window.clearTimeout(
-                        temporizadorCierreModalRef.current
-                    );
-                }
-
-                temporizadorCierreModalRef.current =
-                    window.setTimeout(() => {
-
-                        const siguienteMaterial =
-                            listaActualizada.find(
-                                material =>
-                                    material.pendiente > 0 &&
-                                    !material.sinKitPics &&
-                                    !material.pospuesto &&
-                                    !material.posposicionPendiente
-                            ) ?? null;
-
-                        setResultadoEscaneo(null);
-                        setErrorEscaneo("");
-
-                        if (siguienteMaterial) {
-
-                            setMaterialPlanSeleccionado(
-                                siguienteMaterial
-                            );
-
-                        }
-                        else {
-
-                            setMaterialPlanSeleccionado(null);
-
-                            setModalEscaneoAbierto(false);
-                        }
-
-                        temporizadorCierreModalRef.current =
-                            null;
-
-                    }, 100);
+                // El modal muestra la palomita verde y luego
+                // avanza al siguiente material (onSiguiente).
                 return true;
             } catch (errorEscaneoActual) {
                 console.error(
@@ -2454,6 +2444,10 @@ export function SurtidoMrpPage() {
 
                         onSolicitarOmision={
                             manejarSolicitudOmision
+                        }
+
+                        onSiguiente={
+                            manejarSiguienteMaterial
                         }
                     />
                 </section>

@@ -182,6 +182,28 @@ export function TablaPlanDiario({
         materiales,
     ]);
 
+    // Reinicia la página al cambiar de proyecto, familia o arnés.
+    useEffect(() => {
+        setPagina(1);
+    }, [
+        proyecto,
+        familia,
+        idArnes,
+    ]);
+
+    // Mantiene la página dentro del rango cuando cambia el total.
+    useEffect(() => {
+        setPagina(
+            (paginaActual) =>
+                Math.min(
+                    paginaActual,
+                    totalPaginas
+                )
+        );
+    }, [
+        totalPaginas,
+    ]);
+
     if (cargando) {
         return (
             <p style={mensajeStyle}>
@@ -267,6 +289,7 @@ export function TablaPlanDiario({
                                     !completado &&
                                     !sinKitPics &&
                                     !posposicionPendiente &&
+                                    material.planDiario > 0 &&
                                     (
                                         puedeEscanearLibre ||
                                         esMaterialActual ||
@@ -512,46 +535,81 @@ export function TablaPlanDiario({
 
             <div style={contenedorStyle}>
                 <table style={tablaStyle}>
-                    <thead>
-                        <tr>
-                            <th style={textoEncabezadoStyle}>
-                                Material No.
-                            </th>
+                        <thead>
+                            <tr>
+                                <th
+                                    style={{
+                                        ...textoEncabezadoStyle,
+                                        width: "13%",
+                                    }}
+                                >
+                                    Material No.
+                                </th>
 
-                            <th style={textoEncabezadoStyle}>
-                                Material Name
-                            </th>
+                                <th
+                                    style={{
+                                        ...textoEncabezadoStyle,
+                                        width: "28%",
+                                    }}
+                                >
+                                    Material Name
+                                </th>
 
-                            <th style={numeroEncabezadoStyle}>
-                                Plan diario
-                            </th>
+                                <th
+                                    style={{
+                                        ...numeroEncabezadoStyle,
+                                        width: "8%",
+                                    }}
+                                >
+                                    Plan diario
+                                </th>
 
-                            <th style={numeroEncabezadoStyle}>
-                                Entregado
-                            </th>
+                                <th
+                                    style={{
+                                        ...numeroEncabezadoStyle,
+                                        width: "8%",
+                                    }}
+                                >
+                                    Entregado
+                                </th>
 
-                            <th style={numeroEncabezadoStyle}>
-                                Pendiente
-                            </th>
+                                <th
+                                    style={{
+                                        ...numeroEncabezadoStyle,
+                                        width: "8%",
+                                    }}
+                                >
+                                    Pendiente
+                                </th>
 
-                            <th style={numeroEncabezadoStyle}>
-                                Sobrante en linea
-                            </th>
+                                <th
+                                    style={{
+                                        ...numeroEncabezadoStyle,
+                                        width: "10%",
+                                    }}
+                                >
+                                    Sobrante en linea
+                                </th>
 
-                            <th style={centroEncabezadoStyle}>
-                                Estado
-                            </th>
+                                <th
+                                    style={{
+                                        ...centroEncabezadoStyle,
+                                        width: "11%",
+                                    }}
+                                >
+                                    Estado
+                                </th>
 
-                            <th
-                                style={{
-                                    ...centroEncabezadoStyle,
-                                    width: "250px",
-                                }}
-                            >
+                                <th
+                                    style={{
+                                        ...centroEncabezadoStyle,
+                                        width: "14%",
+                                    }}
+                                >
 
-                            </th>
-                        </tr>
-                    </thead>
+                                </th>
+                            </tr>
+                        </thead>
 
                     <tbody>
                         {materialesPaginados.map(
@@ -604,6 +662,7 @@ export function TablaPlanDiario({
                                     !completado &&
                                     !sinKitPics &&
                                     !posposicionPendiente &&
+                                    material.planDiario > 0 &&
                                     (
                                         puedeEscanearLibre ||
                                         esMaterialActual ||
@@ -769,7 +828,7 @@ export function TablaPlanDiario({
 
                                         <td
                                             style={
-                                                centroCeldaStyle
+                                                accionesCeldaStyle
                                             }
                                         >
                                             <div
@@ -779,8 +838,8 @@ export function TablaPlanDiario({
                                                     alignItems: "center",
                                                     justifyContent: "center",
                                                     gap: "6px",
-                                                    flexWrap: "nowrap",
-                                                    whiteSpace: "nowrap",
+                                                    flexWrap: "wrap",
+                                                    whiteSpace: "normal",
                                                 }}
                                             >
                                                 {puedeEscanear && (
@@ -795,6 +854,22 @@ export function TablaPlanDiario({
                                                             ...botonStyle,
                                                             background: "#2563eb",
                                                             color: "#ffffff",
+                                                        }}
+                                                    >
+                                                        Escanear
+                                                    </button>
+                                                )}
+
+                                                {material.planDiario <= 0 && (
+                                                    <button
+                                                        type="button"
+                                                        disabled
+                                                        style={{
+                                                            ...botonStyle,
+                                                            background: "#e2e8f0",
+                                                            color: "#64748b",
+                                                            cursor: "not-allowed",
+                                                            opacity: 0.75,
                                                         }}
                                                     >
                                                         Escanear
@@ -863,7 +938,8 @@ export function TablaPlanDiario({
                                                     !pospuesto &&
                                                     !posposicionPendiente &&
                                                     !completado &&
-                                                    !sinKitPics && (
+                                                    !sinKitPics &&
+                                                    material.planDiario > 0 && (
                                                         <button
                                                             type="button"
                                                             disabled
@@ -992,7 +1068,6 @@ const tablaStyle = {
     width: "100%",
     borderCollapse: "collapse",
     tableLayout: "fixed",
-    minWidth: "1050px",
 } as const;
 
 const encabezadoBaseStyle = {
@@ -1032,28 +1107,36 @@ const textoCeldaStyle = {
 
 const numeroCeldaStyle = {
     ...celdaBaseStyle,
+    padding: "7px 8px",
     textAlign: "right",
     fontVariantNumeric: "tabular-nums",
 } as const;
 
 const centroCeldaStyle = {
     ...celdaBaseStyle,
+    padding: "7px 8px",
     textAlign: "center",
+} as const;
+
+const accionesCeldaStyle = {
+    ...centroCeldaStyle,
+    background: "#ffffff",
 } as const;
 
 const estadoStyle = {
     display: "inline-flex",
     justifyContent: "center",
-    minWidth: "88px",
-    padding: "5px 9px",
+    minWidth: "78px",
+    maxWidth: "100%",
+    padding: "5px 7px",
     borderRadius: "999px",
-    fontSize: "11px",
+    fontSize: "10px",
     fontWeight: 800,
 } as const;
 
 const botonStyle = {
-    minWidth: "96px",
-    padding: "7px 11px",
+    minWidth: "84px",
+    padding: "7px 9px",
     border: "1px solid #93c5fd",
     borderRadius: "8px",
     fontWeight: 700,

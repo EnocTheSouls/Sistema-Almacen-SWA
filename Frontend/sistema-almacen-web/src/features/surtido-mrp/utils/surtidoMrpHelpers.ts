@@ -133,18 +133,23 @@ export function esCinta(material: MaterialPlanDiario): boolean {
     return empieza400 && esTP;
 }
 
-// Ordena materiales: tipo C primero, cintas al final, resto en medio.
+// Ordena materiales: primero lo pendiente / en proceso,
+// al final lo completado. Dentro de cada grupo se respeta
+// el orden original de la fila (uno por uno).
 export function ordenarMaterialesPlan(materiales: MaterialPlanDiario[]): MaterialPlanDiario[] {
-    return [...materiales].sort((a, b) => {
-        const aEsC = a.genericCode?.trim().toUpperCase() === "C";
-        const bEsC = b.genericCode?.trim().toUpperCase() === "C";
-        const aEsCinta = esCinta(a);
-        const bEsCinta = esCinta(b);
+    const indice = new Map<number, number>();
+    materiales.forEach((material, posicion) => {
+        indice.set(material.idBomDetalle, posicion);
+    });
 
-        if (aEsC && !bEsC) return -1;
-        if (!aEsC && bEsC) return 1;
-        if (aEsCinta && !bEsCinta) return 1;
-        if (!aEsCinta && bEsCinta) return -1;
-        return 0;
+    return [...materiales].sort((a, b) => {
+        const aCompletado = a.planDiario > 0 && a.pendiente <= 0;
+        const bCompletado = b.planDiario > 0 && b.pendiente <= 0;
+
+        if (aCompletado !== bCompletado) {
+            return aCompletado ? 1 : -1;
+        }
+
+        return (indice.get(a.idBomDetalle) ?? 0) - (indice.get(b.idBomDetalle) ?? 0);
     });
 }

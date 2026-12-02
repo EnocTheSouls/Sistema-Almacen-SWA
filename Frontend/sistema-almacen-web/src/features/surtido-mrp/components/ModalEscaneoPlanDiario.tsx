@@ -45,6 +45,8 @@ type ModalEscaneoPlanDiarioProps = {
 
     onSolicitarOmision: () => Promise<void>;
 
+    onSiguiente: () => void;
+
 
 };
 
@@ -61,6 +63,7 @@ export function ModalEscaneoPlanDiario({
     onSurtirTape,
     onSinKitPics,
     onSolicitarOmision,
+    onSiguiente,
 }: ModalEscaneoPlanDiarioProps) {
     const [
         serial,
@@ -113,10 +116,30 @@ export function ModalEscaneoPlanDiario({
         setErrorSeriales,
     ] = useState("");
 
+    // Palomita verde de confirmacion tras surtir correctamente.
+    const [
+        mostrarExito,
+        setMostrarExito,
+    ] = useState(false);
+
+    const temporizadorExitoRef =
+        useRef<number | null>(
+            null
+        );
+
     const inputRef =
         useRef<HTMLInputElement | null>(
             null
         );
+
+    // Referencia con el material mas reciente (incluye el
+    // pendiente actualizado tras cada escaneo).
+    const materialRef =
+        useRef(material);
+
+    useEffect(() => {
+        materialRef.current = material;
+    }, [material]);
 
 
     const enviandoRef =
@@ -146,8 +169,37 @@ export function ModalEscaneoPlanDiario({
                     temporizadorEscaneoRef.current
                 );
             }
+
+            if (
+                temporizadorExitoRef.current !==
+                null
+            ) {
+                window.clearTimeout(
+                    temporizadorExitoRef.current
+                );
+            }
         };
     }, []);
+
+    // Al cerrar o cambiar de material, reinicia la palomita.
+    useEffect(() => {
+        setMostrarExito(false);
+
+        if (
+            temporizadorExitoRef.current !==
+            null
+        ) {
+            window.clearTimeout(
+                temporizadorExitoRef.current
+            );
+
+            temporizadorExitoRef.current =
+                null;
+        }
+    }, [
+        abierto,
+        material?.idBomDetalle,
+    ]);
 
     useEffect(() => {
         if (
@@ -262,7 +314,8 @@ export function ModalEscaneoPlanDiario({
         if (
             !abierto ||
             procesando ||
-            consultandoPics
+            consultandoPics ||
+            mostrarExito
         ) {
             return;
         }
@@ -290,6 +343,7 @@ export function ModalEscaneoPlanDiario({
         abierto,
         procesando,
         consultandoPics,
+        mostrarExito,
         material?.idBomDetalle,
         disponibilidad?.estado,
     ]);
@@ -441,12 +495,14 @@ export function ModalEscaneoPlanDiario({
 
         enviandoRef.current = true;
 
+        let exito = false;
+
         try {
             // Oculta el resultado anterior.
             if (resultado) {
                 setSerial("");
             }
-            await (
+            exito = await (
                 material.esTape
                     ? onSurtirTape(
                         valorLimpio
@@ -471,10 +527,58 @@ export function ModalEscaneoPlanDiario({
 
             enviandoRef.current = false;
 
-            window.setTimeout(() => {
-                inputRef.current?.focus();
-                inputRef.current?.select();
-            }, 100);
+            if (exito) {
+
+                setMostrarExito(true);
+
+                if (
+                    temporizadorExitoRef.current !==
+                    null
+                ) {
+                    window.clearTimeout(
+                        temporizadorExitoRef.current
+                    );
+                }
+
+                temporizadorExitoRef.current =
+                    window.setTimeout(() => {
+                        temporizadorExitoRef.current =
+                            null;
+
+                        setMostrarExito(false);
+
+                        const pendienteActual =
+                            materialRef.current?.pendiente ??
+                            0;
+
+                        if (pendienteActual > 0) {
+
+                            // Sigue pendiente: permanece en el
+                            // mismo material y enfoca el input.
+                            window.setTimeout(() => {
+                                inputRef.current?.focus();
+                                inputRef.current?.select();
+                            }, 50);
+
+                        }
+                        else {
+
+                            // Completado al 100%: avanza al
+                            // siguiente material pendiente.
+                            onSiguiente();
+
+                        }
+                    }, 1500);
+
+            }
+            else {
+
+                window.setTimeout(() => {
+                    inputRef.current?.focus();
+                    inputRef.current?.select();
+                }, 100);
+
+            }
         }
     };
     const manejarEnvio = (
@@ -532,6 +636,22 @@ export function ModalEscaneoPlanDiario({
                 aria-labelledby="titulo-modal-plan"
                 style={modalStyle}
             >
+                {mostrarExito && (
+                    <div
+                        style={exitoOverlayStyle}
+                        role="status"
+                        aria-live="assertive"
+                    >
+                        <div style={exitoCheckStyle}>
+                            ✓
+                        </div>
+
+                        <span style={exitoTextStyle}>
+                            Surtido correctamente
+                        </span>
+                    </div>
+                )}
+
                 <header style={encabezadoStyle}>
                     <div>
                         <span style={etiquetaStyle}>
@@ -600,6 +720,21 @@ export function ModalEscaneoPlanDiario({
                         }
                     />
                 </div>
+                {material.kitEnLinea &&
+                    (
+                        resultado?.consumido ??
+                        material.consumido
+                    ) <= 0 && (
+                        <div style={kitSobranteStyle}>
+                            <span style={kitSobranteLabelStyle}>
+                                Kit del sobrante en línea
+                            </span>
+
+                            <strong style={kitSobranteValorStyle}>
+                                {material.kitEnLinea}
+                            </strong>
+                        </div>
+                    )}
                 {(
                     (resultado?.consumido ??
                         material.consumido) > 0
@@ -818,10 +953,7 @@ export function ModalEscaneoPlanDiario({
                                     value={serial}
                                     autoComplete="off"
                                     disabled={procesando}
-                                    readOnly={
-                                        esMovil &&
-                                        !tecladoActivo
-                                    }
+                                    readOnly={false}
                                     onTouchStart={() => {
                                         if (
                                             esMovil &&
@@ -1198,6 +1330,7 @@ const fondoStyle = {
 } as const;
 
 const modalStyle = {
+    position: "relative",
     width: "min(680px, 100%)",
     maxHeight: "calc(100vh - 40px)",
     overflowY: "auto",
@@ -1206,6 +1339,39 @@ const modalStyle = {
     background: "#ffffff",
     boxShadow:
         "0 24px 70px rgba(15, 23, 42, 0.28)",
+} as const;
+
+const exitoOverlayStyle = {
+    position: "absolute",
+    inset: 0,
+    zIndex: 5,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "12px",
+    borderRadius: "16px",
+    background: "rgba(220, 252, 231, 0.92)",
+} as const;
+
+const exitoCheckStyle = {
+    width: "72px",
+    height: "72px",
+    borderRadius: "999px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: "#16a34a",
+    color: "#ffffff",
+    fontSize: "40px",
+    fontWeight: 900,
+    lineHeight: 1,
+} as const;
+
+const exitoTextStyle = {
+    color: "#166534",
+    fontSize: "18px",
+    fontWeight: 800,
 } as const;
 
 const encabezadoStyle = {
@@ -1291,6 +1457,28 @@ const consultandoStyle = {
     fontWeight: 700,
 } as const;
 
+const kitSobranteStyle = {
+    marginTop: "14px",
+    padding: "12px 14px",
+    borderRadius: "10px",
+    border: "1px solid #dbe3ee",
+    background: "#f8fafc",
+    display: "flex",
+    flexDirection: "column",
+    gap: "3px",
+} as const;
+
+const kitSobranteLabelStyle = {
+    color: "#64748b",
+    fontSize: "12px",
+    fontWeight: 600,
+} as const;
+
+const kitSobranteValorStyle = {
+    color: "#17335f",
+    fontSize: "16px",
+    fontWeight: 800,
+} as const;
 
 const noDisponibleStyle = {
     display: "flex",

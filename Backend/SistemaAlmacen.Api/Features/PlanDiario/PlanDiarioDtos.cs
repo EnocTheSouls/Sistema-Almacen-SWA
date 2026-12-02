@@ -271,6 +271,12 @@ public sealed class MaterialPlanDiarioDto
         set;
     }
 
+    public string? KitEnLinea
+    {
+        get;
+        set;
+    }
+
     public bool SinKitPics
     {
         get;

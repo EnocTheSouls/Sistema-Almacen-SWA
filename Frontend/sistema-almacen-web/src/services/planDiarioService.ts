@@ -27,6 +27,7 @@ export interface MaterialPlanDiario {
     consumido: number;
     pendiente: number;
     enLinea: number;
+    kitEnLinea?: string | null;
     sinKitPics: boolean;
     esTape: boolean;
     tipoControl: string;

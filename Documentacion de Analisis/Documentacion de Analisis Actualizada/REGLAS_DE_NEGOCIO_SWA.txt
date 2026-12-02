@@ -1,0 +1,319 @@
+REGLAS DE NEGOCIO Y MODELO DE DATOS - SISTEMA WEB DE ALMACEN (SWA)
+Fecha: 2026-12-02
+Revision: completa (backend .NET 10 + frontend React 19 + base de datos MySQL 8)
+Alcance: codigo actual del repositorio y esquema real de almacen_db (72 objetos).
+
+====================================================================
+0. STACK Y CONFIGURACION GLOBAL
+====================================================================
+- Backend: .NET 10, minimal APIs + controllers. Puerto 5042. Version API 1.7.0.
+- Frontend: React 19 + TypeScript + Vite (puerto 5173).
+- Base de datos: MySQL 8, esquema almacen_db.
+- Cadena de conexion: ConnectionStrings:AlmacenDB (o variable DB_CONNECTION_STRING).
+  No esta en appsettings.json.
+- Autenticacion: JWT Bearer + BCrypt. Rate limit login: 5 intentos/min por IP (429).
+- Autorizacion: policies Admin, Operativo, Lectura.
+- SignalR: hub NotificacionHub en /hubs/notificaciones, grupos por rol,
+  token por query string access_token.
+- Cache: CatalogCache en memoria (expiracion 10 min).
+- Revocacion JWT: TokenRevocationStore por jti.
+- Logging: Serilog con X-Correlation-Id.
+- Health: /health, /health/ready, /health/live. Prometheus /metrics (puerto 9090).
+- CORS: FrontendRed (localhost:5173/5174 en dev; Cors:Origins en prod).
+- Headers: nosniff, X-Frame-Options DENY, Referrer-Policy no-referrer,
+  Permissions-Policy; HSTS+CSP solo produccion.
+- Errores en produccion: mensaje generico "Ocurrio un error interno.".
+- Swagger/OpenAPI solo en desarrollo.
+
+====================================================================
+1. SEGURIDAD Y AUTENTICACION
+====================================================================
+- Login: POST /api/auth/login (BCrypt) -> JWT.
+- Claims JWT: sub, unique_name, nameidentifier, name, role, idRol, jti.
+- Firma HMAC-SHA256 (Jwt:Key). Validacion estricta: issuer, audience, lifetime,
+  signing key, ClockSkew = 0 (rechazo inmediato al vencer).
+- Duracion por rol (normalizado): ADMINISTRADOR/SUPERVISOR/MATERIALISTA/
+  PRODUCCION/SURTIDOR = 9 horas; CONSULTA = 4 horas; otros = JwtSettings.DuracionMinutos.
+- Revocacion: si jti esta revocado -> "Token revocado.".
+- GET /api/auth/me: usuario autenticado.
+- Roles: usuarios.id_rol -> roles.id_rol.
+
+====================================================================
+2. CATALOGOS Y JERARQUIA
+====================================================================
+- Jerarquia: proyectos -> familias -> arneses -> bom -> bom_detalle -> materiales.
+- Familias pertenecen a un proyecto (familias.id_proyecto).
+- Arneses: numero_parte_arnes + nivel_diseno (unico). Estados ACTIVO/OBSOLETO/INACTIVO.
+  Flags mostrar_plan_diario y mostrar_mrp (visibilidad).
+- Estaciones: catalogo estaciones; pertenece a familia. La estacion es opcional;
+  solo materiales con asignacion (material_estacion / saldo_material_estacion) la muestran.
+- Zonas -> racks -> ubicaciones.
+- Materiales: numero_parte_material, descripcion, generic_code, unidad_medida.
+  generic_code se usa para clasificar tipos (C, P, W, S, D).
+- lineas_produccion: lineas de produccion por proyecto/familia.
+- material_conversion: define tape (tipo_control, unidades, rollos).
+- material_asignado_proyecto: N:M material-proyecto con ubicacion.
+- zona_proyecto: N:M zona-proyecto.
+
+====================================================================
+3. VISIBILIDAD / ADMINISTRACION DE DISENOS
+====================================================================
+- Un solo boton por diseno: inactivo -> "Activar"; activo -> "Desactivar"
+  (estado presionado), sin chip Visible/Oculto.
+- Al activar un diseno se habilitan plan diario y MRP (mostrar_plan_diario=1,
+  mostrar_mrp=1); al desactivar se ocultan.
+- ActualizarVisibilidadPlanAsync: UPDATE arneses SET mostrar_plan_diario=@visible
+  WHERE numero_parte_arnes=@numeroParte.
+- La visibilidad se hereda del plan.
+
+====================================================================
+4. BOM / DISENOS
+====================================================================
+- Un solo BOM vigente por arnes: ORDER BY vigente DESC, id_bom DESC LIMIT 1.
+- Comparacion de BOM filtra solo tipos C y P:
+  UPPER(TRIM(m.generic_code)) IN ('C','P'); excluye S y W.
+- Importacion BOM: importaciones_bom -> importacion_bom_detalle / staging_bom.
+- Cambios de diseno: cambios_diseno (anterior/nuevo), cambios_diseno_material.
+  Estados DETECTADO/AUTORIZADO. Autorizar: estado=AUTORIZADO, autorizado_por,
+  fecha_autorizacion=NOW(), observaciones.
+  Detalle: cambio mas reciente por numero_parte (id_cambio DESC LIMIT 1),
+  solo tipos C/P, clasifica AGREGADO/ELIMINADO.
+  Comparativo 5MF: compara las dos importaciones mas recientes por proyecto
+  (nunca entre proyectos); omite re-imports repetidos; descarta cambios con
+  DiasRestantes<0; solo DISEÑO_MODIFICADO y diseno anterior != nuevo.
+  NUEVO/ELIMINADO por llave numero_parte|diseno.
+  Comparativo sets_planeados por arnes entre dos importaciones (estado LIKE 'Completado%').
+
+====================================================================
+5. PLAN DIARIO (MRP) - REGLA PRINCIPAL
+====================================================================
+Normalizacion proyecto: RIVIAN/RIV 2/RIV2 -> RIV.
+
+Cantidad:
+- plan_diario = Reqd. Qty. del MRP import mas nuevo (arnes + material + ETA).
+  Reqd. Qty. ya es BOM Qty x sets (cociente constante 240; no multiplicar dos veces).
+- pendiente = GREATEST(plan_diario - consumido, 0).
+- Fallback: si el material no aparece en el MRP del dia, se usa el Reqd. Qty. del
+  grupo de materiales con el mismo BOM Qty (1->370, 2->740, 3->1110, 4->1480, ...).
+
+Emparejamiento material<->plan (cascada 1->2->3):
+1) Product No./Family del MRP = numero_parte_arnes exacto.
+2) Product No./Family = familia del arnes + ' ' + ultimos 4 digitos del arnes.
+3) familia del arnes LIKE familia del MRP + '%' (prefijo).
+Desempate: id_importacion DESC.
+
+Fila unica por arnes:
+- plan_semanal_arnes filtrado por fecha (fecha_inicio/fecha_final) y
+  ORDER BY id_importacion_5mf DESC, id_plan_semanal DESC LIMIT 1.
+- LEFT JOIN plan_semanal_arnes (sin gate 5MF: si no hay plan semanal igual se muestra).
+
+Filtros WHERE:
+- proyecto = @proyecto (case-insensitive, trimmed).
+- familia = @familia O familia LIKE @familia + ' %'.
+- a.id_arnes = @idArnes; a.estado='ACTIVO'; a.mostrar_plan_diario=1.
+- m.numero_parte_material <> '44237868'.
+- Excluye numero_fila>=9000 AND localizacion_bom='CONVEYER'.
+
+Materiales dummy (clasificacion D): se excluyen del plan y de los conteos
+(HashSet MaterialesDummyD, ~35 codigos: 13107474, 13107683, 13108682, 13107476,
+13200589, 13107279, 13107838, 13202081, 13107280, 13102853, 66100391, 13200112,
+13106509, 66105443, 13107828, 13107684, 13105471, 13202286, 13201297, 13202519,
+13106407, 13106146, 13106416, 13202460, 13106535, 13108725, 19005131, 61891134,
+13108732, 61897860, 13104371, 13103579, 13202874, 61880696, 13106590).
+
+Otros campos:
+- sets_calculados: sets_planeados<100 -> sets_planeados; else sets_planeados por 5 dias.
+- es_tape: existe en material_conversion.
+- tipo_control/unidad_plan/unidad_surtido: material_conversion o materiales.unidad_medida o 'UNIDAD'.
+- sin_kit_pics: EXISTS plan_diario_incidencias (SIN_KIT_PICS, SERIAL_ALTERNATIVO)
+  con fecha_produccion=@fechaProduccion.
+- pospuesto: posposicion estado AUTORIZADA.
+- posposicion_pendiente: estado PENDIENTE_AUTORIZACION.
+- ya_escaneado: consumido>0.
+- Orden: numero_parte_material (upper trimmed), id_detalle.
+
+Escaneo/consumos:
+- Consumos por dia en plan_diario_consumos (fecha_produccion, id_bom_detalle).
+- Incidencias: SIN_KIT_PICS, SERIAL_ALTERNATIVO (plan_diario_incidencias).
+- Posposiciones por dia: plan_diario_posposiciones (estados PENDIENTE_AUTORIZACION,
+  AUTORIZADA; causa, prioridad, fecha_resolucion; usuarios solicita/resuelve/reactiva).
+- Cierre: plan_diario_completado (materiales_completados, porcentaje_completado,
+  fecha_completado). Porcentaje = completados / total (total desde ObtenerMaterialesAsync,
+  ya sin dummy).
+- Fechas disponibles: conteo materiales_programados por fecha desde requerimientos_mrp
+  (vigente=TRUE, lunes-viernes, pendiente>0), excluyendo dummy.
+
+====================================================================
+6. 5MF
+====================================================================
+- Importar 5MF (Rivian/Stellantis) -> importaciones_5mf -> plan_semanal_arnes ->
+  comparativo por proyecto -> alertas.
+- plan_semanal_arnes: id_arnes, semana_iso, fecha_inicio, fecha_final,
+  sets_planeados, id_importacion_5mf, id_plan_semanal.
+- Short Plant Code = proyecto (WS/WL/DT/RIV/RIV2).
+- Product No./Family puede ser inconsistente (numero de arnes, familia, IP, vacio, codigo).
+- staging_5mf: staging de importacion con arnes/familia coincidente.
+- equivalencia_familia_5mf: equivalencias de familia para 5MF.
+
+====================================================================
+7. MRP / KITS (PICS)
+====================================================================
+- Import MRP hoja MRPFI230 -> importaciones_mrp -> requerimientos_mrp
+  (numero_material, cantidad_requerida, fecha_eta, familia, id_importacion).
+- Vista vista_surtido_mrp_diario: id_requerimiento, numero_material,
+  cantidad_requerida_dia, cantidad_surtida_dia, cantidad_pendiente_dia, fecha_eta,
+  proyecto, familia.
+- Import PICS (PICSFR010) -> importacion_pics -> material_kit.
+- material_kit: serial_caja, numero_material_origen, cantidad_inicial,
+  cantidad_disponible, estado_kit (DISPONIBLE/PARCIAL), fecha_importacion,
+  id_importacion_pics, activo.
+- Import PICS aditivo: INSERT si serial_caja no existe, UPDATE si ya existe;
+  sin DELETE ni desactivacion masiva.
+- Un serial_caja = un kit; total kits = seriales distintos.
+- material_kit_movimiento: movimientos de kit (id_material_kit, id_material_estacion,
+  id_requerimiento_mrp, id_usuario).
+
+====================================================================
+8. SURTIDO MRP
+====================================================================
+- Iniciar secuencia (fecha, proyecto, familia, turno): crea sesion surtidomrpsesion;
+  si ya existe -> 409 "Ya existe una sesion para la fecha, proyecto, familia y turno {turno}.".
+- Genera surtidomrpsecuencia desde vista_surtido_mrp_diario (orden = ROW_NUMBER
+  por id_requerimiento). Estado:
+  - COMPLETADO si cantidad_pendiente_dia <= 0.
+  - Primer pendiente: EN_PROCESO si cantidad_surtida_dia>0, else ACTUAL.
+  - Resto: BLOQUEADO.
+- Siguiente kit FIFO: material_kit activo, importacion_pics activo, estado
+  DISPONIBLE/PARCIAL, cantidad_disponible>0, numero_material_origen = material;
+  orden por fecha_importacion, id_material_kit LIMIT 1 (FIFO).
+  Si pendiente<=0 -> 409 "El requerimiento del dia ya esta completado.".
+  Si no hay kit -> 404 "No existe un kit recibido y disponible para este material.".
+- Escanear kit: 501 (no habilitado) "La solicitud de escaneo es valida. Falta habilitar el descuento FIFO.".
+- surtidomrpalerta: alertas de surtido MRP.
+- surtidomrpescaneo: escaneos de surtido MRP.
+
+====================================================================
+9. SOLICITUDES Y SURTIDO
+====================================================================
+- Flujo: crear solicitud -> surtir -> solicitud_surtido_registro -> movimiento_inventario.
+- solicitudes: id_estado -> estado_solicitud; id_proyecto, id_familia, id_estacion,
+  usuario_solicitud.
+- solicitud_detalle: id_solicitud, id_material, id_arnes, id_bom_detalle, id_estacion.
+- solicitud_surtido_registro: registro de surtido (requerido por la version actual).
+- Surtido actualiza inventario y deja registro.
+
+====================================================================
+10. INVENTARIO
+====================================================================
+- inventario: id_material, id_ubicacion (stock por ubicacion).
+- inventario_linea: id_proyecto, id_familia, id_bom, id_linea, id_material,
+  cantidad_disponible (inventario actual en linea, no por dia).
+- inventario_linea_movimientos: depende de inventario_linea (FK fk_movimiento_inventario);
+  para borrar inventario_linea primero se borran sus movimientos.
+- movimiento_inventario: id_solicitud, id_material, id_arnes, ubicacion origen/destino,
+  id_usuario.
+
+====================================================================
+11. QR / ETIQUETAS
+====================================================================
+- Un unico QR por material (numero de parte), sin agrupar por diseno.
+- Exportaciones: BomListExportService (lista BOM), MaterialBarcodeExportService
+  (codigos de barras), IpsExportService (IPS).
+
+====================================================================
+12. NOTIFICACIONES (SignalR)
+====================================================================
+- Hub /hubs/notificaciones [Authorize], grupos por rol, token por access_token.
+
+====================================================================
+13. MODELO DE DATOS - 72 OBJETOS (tablas + vistas)
+====================================================================
+Base y catalogos:
+  proyectos, familias, arneses, estaciones, zonas, racks, ubicaciones,
+  lineas_produccion, materiales, material_conversion, material_estacion,
+  saldo_material_estacion, material_asignado_proyecto, zona_proyecto, roles,
+  usuarios, estado_solicitud, bitacora.
+BOM y disenos:
+  bom, bom_detalle, importaciones_bom, importacion_bom_detalle, staging_bom,
+  cambios_diseno, cambios_diseno_detalle, cambios_diseno_material, transiciones_diseno.
+5MF y MRP:
+  importaciones_5mf, plan_semanal_arnes, plan_semanal_arnes_detalle,
+  equivalencia_familia_5mf, staging_5mf, importaciones_mrp, requerimientos_mrp.
+Plan diario:
+  plan_diario_arnes, plan_diario_consumos, plan_diario_incidencias,
+  plan_diario_posposiciones, plan_diario_posposicion_historial,
+  plan_diario_completado, plan_diario_aplicaciones_linea, plan_diario_pics,
+  plan_semanal_surtido.
+Inventario:
+  inventario, inventario_linea, inventario_linea_movimientos, movimiento_inventario.
+Solicitudes:
+  solicitudes, solicitud_detalle, solicitud_surtido_registro.
+Kits PICS:
+  importacion_pics, material_kit, material_kit_movimiento.
+Surtido MRP:
+  surtidomrpsesion, surtidomrpsecuencia, surtidomrpescaneo, surtidomrpalerta.
+Vistas:
+  vista_mrp_disponibilidad_kits, vista_mrp_plan_semanal,
+  vista_surtido_mrp_acumulado, vista_surtido_mrp_diario.
+Respaldos (no operativos):
+  arneses_backup_20261103, bom_backup_20261103, bom_detalle_backup_20261103,
+  respaldo_bom_20261111, respaldo_importaciones_5mf_20261006,
+  respaldo_plan_diario_consumos_13200764, respaldo_plan_diario_historial_20261030,
+  respaldo_plan_diario_incidencias_20261030, respaldo_plan_diario_posposiciones_20261030,
+  respaldo_requerimientos_mrp_20261030, solicitud_detalle_respaldo_20260928.
+
+====================================================================
+14. CLAVES FORANEAS PRINCIPALES
+====================================================================
+- arneses.id_familia -> familias.id_familia
+- familias.id_proyecto -> proyectos.id_proyecto
+- bom.id_arnes -> arneses.id_arnes; bom.id_importacion -> importaciones_bom.id_importacion
+- bom_detalle.id_bom -> bom.id_bom; bom_detalle.id_material -> materiales.id_material;
+  bom_detalle.id_estacion -> estaciones.id_estacion
+- cambios_diseno.id_bom_anterior/nuevo -> bom.id_bom; id_familia -> familias
+- cambios_diseno_material.id_cambio -> cambios_diseno; id_material -> materiales
+- plan_semanal_arnes.id_arnes -> arneses; id_importacion_5mf -> importaciones_5mf
+- plan_semanal_arnes_detalle.id_plan_semanal -> plan_semanal_arnes
+- requerimientos_mrp.id_material -> materiales; id_importacion -> importaciones_mrp
+- plan_diario_posposiciones.id_bom_detalle -> bom_detalle; id_proyecto/familia/material
+- plan_diario_posposicion_historial.id_posposicion -> plan_diario_posposiciones
+- plan_diario_aplicaciones_linea.id_bom_detalle -> bom_detalle
+- inventario_linea.id_proyecto/familia/bom/linea/material
+- inventario_linea_movimientos.id_inventario_linea -> inventario_linea;
+  id_bom_detalle -> bom_detalle; id_material_kit -> material_kit
+- material_kit.id_importacion_pics -> importacion_pics; id_material -> materiales
+- material_kit_movimiento.id_material_kit -> material_kit;
+  id_requerimiento_mrp -> requerimientos_mrp; id_material_estacion -> material_estacion
+- solicitudes.id_estado -> estado_solicitud; id_proyecto/familia/estacion
+- solicitud_detalle.id_solicitud -> solicitudes; id_material/arnes/bom_detalle/estacion
+- movimiento_inventario.id_solicitud -> solicitudes; id_material/arnes/ubicaciones
+- surtidomrpsecuencia.IdSesion -> surtidomrpsesion.IdSesion
+- usuarios.id_rol -> roles.id_rol; bitacora.id_usuario -> usuarios
+
+====================================================================
+15. RUTAS HTTP (resumen)
+====================================================================
+- GET / , GET /version, GET /health, /health/ready, /health/live, /metrics
+- POST /api/auth/login ; GET /api/auth/me
+- CRUD: /api/rol, /api/usuario, /api/proyecto, /api/familia, /api/arnes,
+  /api/zona, /api/rack, /api/ubicaciones, /api/material, /api/inventario,
+  /api/movimiento-inventario, /api/solicitud, /api/estacion, /api/estaciones
+- Importaciones: /api/bom-import, /api/five-mf-import, /api/material-station-import
+- Listas/export: /api/bom-list, /api/ips-export, /api/material-barcode-export
+- Alertas: /api/alerta-cambio-diseno
+- MRP/Kits: /api/mrp, /api/material-kit
+- Surtido MRP: /api/surtido-mrp
+- Plan diario: /api/plan-diario, /api/plan-diario-posposicion
+- Errores 5MF: GET /api/importaciones-5mf/{idImportacion}/errores
+- Bitacora: GET /api/bitacora
+- SignalR: /hubs/notificaciones
+- Nota: todas requieren JWT salvo /, /version, /health*, /metrics, /api/auth/login.
+
+====================================================================
+16. REGLAS DE DATOS / ESQUEMA
+====================================================================
+- Esquema versionado en SQL/ (almacen_db_v1..v6, v5_completo consolidado).
+- Aplicar en orden con usuario con permisos; almacen_app solo
+  SELECT/INSERT/UPDATE/DELETE.
+- No borrar datos ni esquema sin pedirlo explicitamente.
+- Respaldo completo con datos: SQL/respaldos/almacen_db_20261127_114901.sql.
