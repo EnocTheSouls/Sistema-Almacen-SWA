@@ -154,6 +154,12 @@ public sealed partial class PlanDiarioRepository
 
                 bd.plan_diario,
 
+                p.id_proyecto,
+
+                f.id_familia,
+
+                b.id_bom,
+
                 COALESCE(
                     (
                         SELECT
@@ -359,6 +365,21 @@ public sealed partial class PlanDiarioRepository
                 "id_material"
             );
 
+        var idProyecto =
+            reader.GetInt32(
+                "id_proyecto"
+            );
+
+        var idFamilia =
+            reader.GetInt32(
+                "id_familia"
+            );
+
+        var idBom =
+            reader.GetInt32(
+                "id_bom"
+            );
+
         var planDiario =
             reader.GetDecimal(
                 "plan_diario"
@@ -381,9 +402,30 @@ public sealed partial class PlanDiarioRepository
                     0
                 )
             FROM inventario_linea
-            WHERE id_material =
+            WHERE id_proyecto =
+                @idProyecto
+            AND id_familia =
+                @idFamilia
+            AND id_bom =
+                @idBom
+            AND id_material =
                 @idMaterial;
             """;
+
+        lineaCommand.Parameters.AddWithValue(
+            "@idProyecto",
+            idProyecto
+        );
+
+        lineaCommand.Parameters.AddWithValue(
+            "@idFamilia",
+            idFamilia
+        );
+
+        lineaCommand.Parameters.AddWithValue(
+            "@idBom",
+            idBom
+        );
 
         lineaCommand.Parameters.AddWithValue(
             "@idMaterial",
@@ -1314,42 +1356,122 @@ public sealed partial class PlanDiarioRepository
                     transaction;
 
                 planCommand.CommandText = """
+                WITH arnes_actual AS (
+                    SELECT
+                        a.id_arnes,
+                        a.numero_parte_arnes,
+                        f.nombre AS familia,
+                        RIGHT(
+                            REGEXP_REPLACE(
+                                UPPER(TRIM(a.numero_parte_arnes)),
+                                '[^0-9]',
+                                ''
+                            ),
+                            4
+                        ) AS arnes_4d
+                    FROM arneses AS a
+                    INNER JOIN familias AS f
+                        ON f.id_familia = a.id_familia
+                    WHERE a.id_arnes = (
+                        SELECT b.id_arnes
+                        FROM bom b
+                        WHERE b.id_bom = (
+                            SELECT bd.id_bom
+                            FROM bom_detalle bd
+                            WHERE bd.id_detalle = @idBomDetalle
+                        )
+                        LIMIT 1
+                    )
+                ),
+                mrp_ranked AS (
+                    SELECT
+                        r.numero_material,
+                        r.cantidad_requerida AS reqd_qty,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY r.numero_material
+                            ORDER BY
+                                CASE
+                                    WHEN UPPER(TRIM(r.familia)) =
+                                         UPPER(TRIM(act.numero_parte_arnes))
+                                        THEN 1
+                                    WHEN UPPER(TRIM(act.familia)) =
+                                         UPPER(TRIM(CONCAT(
+                                             r.familia,
+                                             ' ',
+                                             act.arnes_4d
+                                         )))
+                                        THEN 2
+                                    WHEN UPPER(TRIM(act.familia)) LIKE
+                                         CONCAT(
+                                             UPPER(TRIM(r.familia)),
+                                             '%'
+                                         )
+                                        THEN 3
+                                    ELSE 4
+                                END,
+                                r.id_importacion DESC
+                        ) AS rn
+                    FROM requerimientos_mrp AS r
+                    CROSS JOIN arnes_actual AS act
+                    WHERE r.fecha_eta = @fechaProduccion
+                      AND NULLIF(TRIM(r.familia), '') IS NOT NULL
+                      AND (
+                            UPPER(TRIM(r.familia)) =
+                                UPPER(TRIM(act.numero_parte_arnes))
+                            OR UPPER(TRIM(act.familia)) =
+                                UPPER(TRIM(CONCAT(
+                                    r.familia,
+                                    ' ',
+                                    act.arnes_4d
+                                )))
+                            OR UPPER(TRIM(act.familia)) LIKE
+                                CONCAT(
+                                    UPPER(TRIM(r.familia)),
+                                    '%'
+                                )
+                      )
+                ),
+                bom_qty_reqd AS (
+                    SELECT
+                        bd.cantidad_requerida AS bom_qty,
+                        MAX(r.reqd_qty) AS reqd_qty
+                    FROM mrp_ranked AS r
+                    INNER JOIN materiales AS m2
+                        ON UPPER(TRIM(m2.numero_parte_material)) =
+                           UPPER(TRIM(r.numero_material))
+                    INNER JOIN bom_detalle AS bd
+                        ON bd.id_material = m2.id_material
+                    INNER JOIN bom AS b
+                        ON b.id_bom = bd.id_bom
+                    INNER JOIN arnes_actual AS act
+                        ON act.id_arnes = b.id_arnes
+                    WHERE b.id_bom = (
+                        SELECT b3.id_bom
+                        FROM bom AS b3
+                        WHERE b3.id_arnes = act.id_arnes
+                        ORDER BY
+                            b3.vigente DESC,
+                            b3.id_bom DESC
+                        LIMIT 1
+                    )
+                    GROUP BY bd.cantidad_requerida
+                )
                 SELECT
                 psa.id_plan_semanal,
                 a.id_arnes,
                 b.id_bom,
                 bd.id_material,
 
-                ROUND(
-                    (
-                        CASE
-                            WHEN COALESCE(
-                                psa.sets_planeados,
-                                0
-                            ) < 100
-                            THEN COALESCE(
-                                psa.sets_planeados,
-                                0
-                            )
-                            ELSE
-                                COALESCE(
-                                    psa.sets_planeados,
-                                    0
-                                ) / 5
-                        END
-                    )
-                    *
-                    COALESCE(
-                        bd.cantidad_requerida,
-                        0
-                    ),
-                    2
+                COALESCE(
+                    reqd.reqd_qty,
+                    bqr.reqd_qty,
+                    0
                 ) AS plan_diario,
 
                 p.id_proyecto,
                 f.id_familia
 
-                            
+
                 FROM bom_detalle AS bd
 
                 INNER JOIN materiales AS m
@@ -1363,6 +1485,14 @@ public sealed partial class PlanDiarioRepository
                 INNER JOIN arneses AS a
                     ON a.id_arnes =
                        b.id_arnes
+
+                LEFT JOIN mrp_ranked AS reqd
+                    ON reqd.rn = 1
+                    AND UPPER(TRIM(reqd.numero_material)) =
+                        UPPER(TRIM(m.numero_parte_material))
+
+                LEFT JOIN bom_qty_reqd AS bqr
+                    ON bqr.bom_qty = bd.cantidad_requerida
 
                 INNER JOIN plan_semanal_arnes psa
                     ON psa.id_arnes =
@@ -1459,6 +1589,11 @@ public sealed partial class PlanDiarioRepository
                 planCommand.Parameters.AddWithValue(
                     "@fechaSurtido",
                     request.FechaSurtido.Date
+                );
+
+                planCommand.Parameters.AddWithValue(
+                    "@fechaProduccion",
+                    fechaProduccion
                 );
 
                 
@@ -1831,8 +1966,7 @@ public sealed partial class PlanDiarioRepository
             // fÃ­sicamente en lÃ­nea contra el pendiente.
             if (
                 inventarioLinea > 0 &&
-                pendientePlan > 0 &&
-                false
+                pendientePlan > 0
             )
             {
                 long idInventarioLinea;
