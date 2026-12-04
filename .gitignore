@@ -491,3 +491,11 @@ test-results/
 
 # Respaldos de base de datos (pueden contener datos reales)
 SQL/respaldos/
+Documentacion de Analisis/dumps/
+
+# Respaldos de codigo y archivos de prueba locales
+RespaldoRefactor/
+login.json
+Frontend/sistema-almacen-web/materials*.json
+Frontend/sistema-almacen-web/arneses.json
+Frontend/sistema-almacen-web/scan1.json

@@ -256,23 +256,28 @@ public sealed class MaterialKitImportService
 
                 cantidad_inicial =
                     CASE
-                        WHEN @tieneMovimientos = FALSE
-                        THEN @cantidadInicial
-                        ELSE cantidad_inicial
+                        WHEN estado_kit = 'CONSUMIDO'
+                        THEN cantidad_inicial
+                        ELSE @cantidadInicial
                     END,
 
                 cantidad_disponible =
                     CASE
-                        WHEN @tieneMovimientos = FALSE
+                        WHEN estado_kit = 'CONSUMIDO'
+                        THEN cantidad_disponible
+                        WHEN @estadoKit = 'POR_RECIBIR'
+                        THEN 0
+                        WHEN estado_kit = 'POR_RECIBIR'
                         THEN @cantidadDisponible
                         ELSE cantidad_disponible
                     END,
 
+                -- El estado del Excel manda, salvo un kit ya consumido.
                 estado_kit =
                     CASE
-                        WHEN @tieneMovimientos = FALSE
-                        THEN @estadoKit
-                        ELSE estado_kit
+                        WHEN estado_kit = 'CONSUMIDO'
+                        THEN 'CONSUMIDO'
+                        ELSE @estadoKit
                     END,
 
                 activo =

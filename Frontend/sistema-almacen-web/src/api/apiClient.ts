@@ -2,25 +2,23 @@ import axios from "axios";
 
 const TOKEN_KEY = "swa_token";
 
-// Obtiene automáticamente la IP o nombre
-// desde donde se abrió el frontend.
-const hostServidor =
-  window.location.hostname;
-
-const puertoApi =
-  import.meta.env.VITE_API_PORT ||
-  "5042";
-
-// URL general del backend, sin /api.
+// Origen de la API.
+// - Vacio: ruta relativa (produccion, nginx resuelve /api y /hubs).
+// - VITE_API_URL: URL absoluta para escenarios especiales.
+// En desarrollo Vite reenvia /api y /hubs al backend (ver vite.config.ts).
 export const apiBaseUrl =
-  `http://${hostServidor}:${puertoApi}`;
+  import.meta.env.VITE_API_URL ||
+  "";
 
 // Cliente general para endpoints /api.
+// El timeout es alto porque la importacion MRP/PICS puede tardar varios minutos.
 export const apiClient =
   axios.create({
     baseURL:
       `${apiBaseUrl}/api`,
+    timeout: 600000,
   });
+
 // Agrega automáticamente el JWT.
 apiClient.interceptors.request.use(
   (config) => {
@@ -83,3 +81,5 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+export { TOKEN_KEY };

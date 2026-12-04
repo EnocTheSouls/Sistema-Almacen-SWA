@@ -1,17 +1,16 @@
-version: '3.8'
-
 services:
   # MySQL Database
   db:
     image: mysql:8.0
     container_name: swa-db
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD en .env}
       MYSQL_DATABASE: ${DB_NAME:-almacen_db}
       MYSQL_USER: ${DB_USER:-almacen_app}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-apppass}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
     ports:
-      - "3306:3306"
+      # Solo loopback: MySQL no se expone a la red.
+      - "127.0.0.1:3306:3306"
     volumes:
       - db_data:/var/lib/mysql
       - ./SQL:/docker-entrypoint-initdb.d
@@ -28,10 +27,10 @@ services:
     image: mysql:8.0
     container_name: swa-backup
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD en .env}
       MYSQL_DATABASE: ${DB_NAME:-almacen_db}
       MYSQL_USER: ${DB_USER:-almacen_app}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-apppass}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
       BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-0 2 * * *}  # Daily at 2 AM
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
     volumes:
@@ -82,16 +81,17 @@ services:
       dockerfile: Dockerfile
     container_name: swa-backend
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ASPNETCORE_URLS: http://+:8080
-      DB_CONNECTION_STRING: Server=db;Port=3306;Database=${DB_NAME:-almacen_db};User ID=${DB_USER:-almacen_app};Password=${DB_PASSWORD:-apppass};
-      JWT_KEY: ${JWT_KEY:-your-super-secret-jwt-key-min-32-chars}
+      DB_CONNECTION_STRING: Server=db;Port=3306;Database=${DB_NAME:-almacen_db};User ID=${DB_USER:-almacen_app};Password=${DB_PASSWORD:?Define DB_PASSWORD en .env};
+      JWT_KEY: ${JWT_KEY:?Define JWT_KEY en .env (minimo 32 caracteres)}
       JWT_ISSUER: ${JWT_ISSUER:-SWA}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-SWA-Users}
-      CORS_ORIGINS: http://localhost:5173,http://localhost:80
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://swa.empresa.com}
       KeyVault__Uri: ${KEY_VAULT_URI:-}
     ports:
-      - "5042:8080"
+      # Solo loopback: el acceso externo pasa por nginx (TLS).
+      - "127.0.0.1:5042:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -118,7 +118,8 @@ services:
     image: prom/prometheus:latest
     container_name: swa-prometheus
     ports:
-      - "9090:9090"
+      # Solo loopback: Prometheus no se expone a la red.
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus_data:/prometheus
@@ -135,10 +136,11 @@ services:
     image: grafana/grafana:latest
     container_name: swa-grafana
     ports:
-      - "3000:3000"
+      # Solo loopback: Grafana no se expone a la red.
+      - "127.0.0.1:3000:3000"
     environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:?Define GRAFANA_USER en .env}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Define GRAFANA_PASSWORD en .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - ./monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/swa-dashboard.json

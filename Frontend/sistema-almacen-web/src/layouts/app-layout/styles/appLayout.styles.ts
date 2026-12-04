@@ -34,9 +34,10 @@ export const headerStyle = {
   alignItems: "center",
   justifyContent: "space-between",
   padding: "0 30px",
-  borderBottom:
-    "1px solid #e5e7eb",
-  background: "#ffffff",
+  // Fondo con leve degradado y linea de marca abajo.
+  background:
+    "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
+  boxShadow: "0 2px 8px rgba(16, 41, 87, 0.08)",
 };
 
 export const systemNameStyle = {
@@ -82,7 +83,9 @@ export const mainStyle = {
   padding: "30px",
   boxSizing: "border-box" as const,
 
-  background: "#f1f5f9",
+  // Degradado muy sutil: evita el fondo plano sin distraer.
+  background:
+    "linear-gradient(180deg, #f8fafc 0%, #f1f5f9 260px)",
 };
 
 export const modalOverlayStyle = {
@@ -95,6 +98,8 @@ export const modalOverlayStyle = {
   padding: "24px",
   background:
     "rgba(15, 23, 42, 0.62)",
+  backdropFilter: "blur(2px)",
+  WebkitBackdropFilter: "blur(2px)",
 };
 
 export const profileModalStyle = {

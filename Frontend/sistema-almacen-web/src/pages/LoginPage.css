@@ -44,6 +44,9 @@
   border:
     1px solid rgba(255, 255, 255, 0.22);
 
+  /* Acento de marca en la parte superior de la tarjeta. */
+  border-top: 4px solid #1c4e9c;
+
   border-radius: 14px;
 
   background: #ffffff;

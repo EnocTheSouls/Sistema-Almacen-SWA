@@ -134,7 +134,7 @@ public sealed partial class PlanDiarioRepository
                 Exitoso = false,
 
                 Mensaje =
-                    "SIN RECIBIR. El serial no existe o aÃºn no ha sido recibido en PICS."
+                    "SIN RECIBIR. El serial no existe en PICS, aún no ha sido recibido o ya fue consumido."
             };
         }
         await using var connection =
@@ -356,7 +356,7 @@ public sealed partial class PlanDiarioRepository
                 Exitoso = false,
 
                 Mensaje =
-                    "El arnÃ©s estÃ¡ inactivo u obsoleto y no puede surtirse."
+                    "El arnes estÃ¡ inactivo u obsoleto y no puede surtirse."
             };
         }
 
@@ -858,11 +858,6 @@ public sealed partial class PlanDiarioRepository
 
             await rolConnection.OpenAsync();
 
-
-            
-            
-            
-            
             await using var rolCommand =
                 rolConnection.CreateCommand();
 
@@ -1294,7 +1289,7 @@ public sealed partial class PlanDiarioRepository
                     }
 
                     return CrearError(
-                        "Serial no encontrado en PICS o pendiente de recepciÃ³n."
+                        "El serial no existe en PICS o está pendiente de recepción (SIN RECIBIR)."
                     );
                 }
 
@@ -1596,16 +1591,11 @@ public sealed partial class PlanDiarioRepository
                     fechaProduccion
                 );
 
-                
-                
-                
-
                 await using var reader =
                     await planCommand
                         .ExecuteReaderAsync();
 
 
-                
                 if (!await reader.ReadAsync())
                 {
                     await reader.DisposeAsync();
@@ -1673,7 +1663,7 @@ public sealed partial class PlanDiarioRepository
 
             decimal consumidoPlan;
 
-            // Calcula cuÃ¡nto se consumiÃ³ hoy
+            // Calcula cuÃ¡nto se consumiohoy
             // contra el detalle seleccionado.
             await using (
                 var consumidoCommand =
@@ -1795,17 +1785,6 @@ public sealed partial class PlanDiarioRepository
                     0
                 );
 
-            
-            
-            
-            
-            
-            
-            
-            
-            
-            
-            
             if (pendienteAntesDeLinea <= 0)
             {
                 await transaction.RollbackAsync();
@@ -1817,7 +1796,7 @@ public sealed partial class PlanDiarioRepository
 
             // Por ahora se inicializan en cero.
             // El inventario de lÃ­nea se aplicarÃ¡ fÃ­sicamente
-            // despuÃ©s de obtener el requerimiento MRP.
+            // despues de obtener el requerimiento MRP.
             var cantidadAplicadaLinea =
                 0m;
 
@@ -2028,10 +2007,7 @@ public sealed partial class PlanDiarioRepository
                             idBom
                         );
 
-                    
-                    
-                    
-                                        await using var reader =
+                    await using var reader =
                         await consultarLineaCommand
                             .ExecuteReaderAsync();
 
@@ -2126,7 +2102,7 @@ public sealed partial class PlanDiarioRepository
                     if (filasActualizadas != 1)
                     {
                         throw new InvalidOperationException(
-                            "El saldo en lÃ­nea cambiÃ³ durante la aplicaciÃ³n."
+                            "El saldo en lÃ­nea cambiodurante la aplicaciÃ³n."
                         );
                     }
                 }
@@ -2403,7 +2379,7 @@ public sealed partial class PlanDiarioRepository
             }
 
             // La caja completa sale fÃ­sicamente
-            // del almacÃ©n hacia la lÃ­nea.
+            // del almacen hacia la lÃ­nea.
             var cantidadEntregada =
                 cantidadDisponible;
 
@@ -2432,12 +2408,7 @@ public sealed partial class PlanDiarioRepository
                     0
                 );
 
-
-            
-            
-            
-            
-            // La caja completa ya saliÃ³ del almacÃ©n.
+            // La caja completa ya salió del almacén.
             var cantidadRestanteKit =
                 0m;
             // Actualiza el saldo del serial PICS.
@@ -2488,7 +2459,7 @@ public sealed partial class PlanDiarioRepository
                 if (filasActualizadas != 1)
                 {
                     throw new InvalidOperationException(
-                        "La cantidad del kit cambiÃ³ durante el escaneo."
+                        "La cantidad del kit cambiodurante el escaneo."
                     );
                 }
             }
@@ -2797,9 +2768,6 @@ public sealed partial class PlanDiarioRepository
                         idBom
                     );
 
-                    
-                    
-
                     await using var reader =
                     await consultarInventarioCommand
                         .ExecuteReaderAsync();
@@ -2868,7 +2836,7 @@ public sealed partial class PlanDiarioRepository
                     if (filasInventario != 1)
                     {
                         throw new InvalidOperationException(
-                            "El saldo en lÃ­nea cambiÃ³ durante el surtido."
+                            "El saldo en lÃ­nea cambiodurante el surtido."
                         );
                     }
                 }
@@ -3066,7 +3034,7 @@ public sealed partial class PlanDiarioRepository
             };
         }
 
-        catch
+        catch (Exception)
         {
             if (
                 transaction.Connection

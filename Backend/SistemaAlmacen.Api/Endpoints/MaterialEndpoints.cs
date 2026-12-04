@@ -403,7 +403,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "No se encontrÃ³ una estaciÃ³n activa con ese identificador."
+                                "No se encontrouna estaciÃ³n activa con ese identificador."
                         }
                     );
                 }
@@ -607,7 +607,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo genÃ©rico es obligatorio."
+                                "El cÃ³digo generico es obligatorio."
                         }
                     );
                 }
@@ -622,7 +622,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo genÃ©rico debe contener exactamente un carÃ¡cter."
+                                "El cÃ³digo generico debe contener exactamente un carÃ¡cter."
                         }
                     );
                 }
@@ -649,7 +649,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo genÃ©rico debe ser C, P, S o W."
+                                "El cÃ³digo generico debe ser C, P, S o W."
                         }
                     );
                 }
@@ -827,7 +827,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo genÃ©rico es obligatorio."
+                                "El cÃ³digo generico es obligatorio."
                         }
                     );
                 }
@@ -854,7 +854,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo genÃ©rico debe ser C, P, S o W."
+                                "El cÃ³digo generico debe ser C, P, S o W."
                         }
                     );
                 }
@@ -1035,7 +1035,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El cÃ³digo escaneado no es una etiqueta QR vÃ¡lida del Sistema Web de AlmacÃ©n."
+                "El cÃ³digo escaneado no es una etiqueta QR vÃ¡lida del Sistema Web de Almacen."
             );
         }
 
@@ -1222,7 +1222,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El identificador del arnÃ©s no es vÃ¡lido."
+                "El identificador del arnes no es vÃ¡lido."
             );
         }
 

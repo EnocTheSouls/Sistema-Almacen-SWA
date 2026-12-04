@@ -1367,6 +1367,15 @@ export function SurtidoMrpPage() {
 
         const intervalo =
             window.setInterval(() => {
+                // No sondear con la pestana oculta:
+                // evita descargar el plan completo en segundo plano.
+                if (
+                    document.visibilityState !==
+                    "visible"
+                ) {
+                    return;
+                }
+
                 void cargarPlanDiario(
                     fecha,
                     proyecto,
@@ -1908,29 +1917,11 @@ export function SurtidoMrpPage() {
         setResultadoEscaneo(null);
         setErrorEscaneo("");
 
-        const lista =
-            materialesPlanDiarioRef.current;
-
-        const idActual =
-            materialPlanSeleccionado?.idBomDetalle;
-
-        const siguiente =
-            lista.find(
-                (material) =>
-                    material.pendiente > 0 &&
-                    !material.sinKitPics &&
-                    !material.pospuesto &&
-                    !material.posposicionPendiente &&
-                    material.idBomDetalle !== idActual
-            ) ?? null;
-
-        if (siguiente) {
-            setMaterialPlanSeleccionado(siguiente);
-        }
-        else {
-            setMaterialPlanSeleccionado(null);
-            setModalEscaneoAbierto(false);
-        }
+        // Al terminar un material se regresa solo a la tabla
+        // (primera pagina), sin abrir el modal del primer material.
+        setMaterialPlanSeleccionado(null);
+        setModalEscaneoAbierto(false);
+        setPagina(1);
     };
 
     const manejarEscaneoPlanDiario =

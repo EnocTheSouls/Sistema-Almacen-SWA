@@ -23,7 +23,29 @@ public static class AuthEndpoints
         string, (int Intentos, DateTime BloqueadoHasta)> _intentos = new();
 
     private const int MaxIntentos = 5;
-    private static readonly TimeSpan Bloqueo = TimeSpan.FromMinutes(1);
+
+    // Bloqueo progresivo segun el numero de intentos fallidos.
+    private static readonly TimeSpan[] Bloqueos =
+    {
+        TimeSpan.FromMinutes(5),
+        TimeSpan.FromMinutes(15),
+        TimeSpan.FromMinutes(30)
+    };
+
+    // Devuelve el tiempo de bloqueo que corresponde a los intentos acumulados.
+    private static TimeSpan ObtenerBloqueo(int intentos)
+    {
+        if (intentos < MaxIntentos)
+        {
+            return TimeSpan.Zero;
+        }
+
+        var nivel = (intentos - MaxIntentos) / MaxIntentos;
+
+        return nivel < Bloqueos.Length
+            ? Bloqueos[nivel]
+            : Bloqueos[^1];
+    }
 
     private static void RegistrarFallido(string clave)
     {
@@ -37,11 +59,22 @@ public static class AuthEndpoints
             (1, DateTime.MinValue),
             (k, prev) =>
             {
-                var intentos = prev.Intentos + 1;
+                // Si el bloqueo anterior ya vencio, se reinicia el conteo.
+                var bloqueoVencido =
+                    prev.BloqueadoHasta != DateTime.MinValue &&
+                    prev.BloqueadoHasta <= DateTime.UtcNow;
+
+                var intentos =
+                    bloqueoVencido
+                        ? 1
+                        : prev.Intentos + 1;
+
                 var bloqueo =
                     intentos >= MaxIntentos
-                        ? DateTime.UtcNow.Add(Bloqueo)
+                        ? DateTime.UtcNow.Add(
+                            ObtenerBloqueo(intentos))
                         : DateTime.MinValue;
+
                 return (intentos, bloqueo);
             });
     }
@@ -78,11 +111,17 @@ public static class AuthEndpoints
             if (_intentos.TryGetValue(claveBloqueo, out var estado)
                 && estado.BloqueadoHasta > DateTime.UtcNow)
             {
+                var restante =
+                    estado.BloqueadoHasta - DateTime.UtcNow;
+
+                var minutos =
+                    Math.Max(1, (int)Math.Ceiling(restante.TotalMinutes));
+
                 return Results.Json(
                     new
                     {
                         mensaje =
-                            "Demasiados intentos. Espera un minuto e intenta de nuevo."
+                            $"Demasiados intentos. Espera {minutos} minuto(s) e intenta de nuevo."
                     },
                     statusCode:
                         StatusCodes.Status429TooManyRequests
@@ -292,8 +331,10 @@ public static class AuthEndpoints
 
         grupo.MapPost("/reset-password/{id:int}", async (
     int id,
+    ClaimsPrincipal principal,
     UsuarioRepository usuarioRepository,
-    PasswordService passwordService) =>
+    PasswordService passwordService,
+    BitacoraRepository bitacoraRepository) =>
 {
     var usuarioLogin =
         await usuarioRepository
@@ -339,6 +380,23 @@ public static class AuthEndpoints
             "No fue posible restablecer la contraseña."
         );
     }
+
+    // Audita el reseteo sin registrar nunca la contraseña temporal.
+    var idAdminTexto =
+        principal.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+    if (!int.TryParse(idAdminTexto, out var idAdminValido))
+    {
+        idAdminValido = 0;
+    }
+
+    await bitacoraRepository.RegistrarAsync(
+        idAdminValido,
+        "RESET_PASSWORD",
+        "usuarios",
+        usuarioLogin.IdUsuario.ToString(),
+        $"Reseteo de contraseña del usuario {usuarioLogin.NombreUsuario}.");
 
     return Results.Ok(new
     {
@@ -388,17 +446,17 @@ public static class AuthEndpoints
             "abcdefghijkmnopqrstuvwxyz" +
             "23456789";
 
-        var bytes =
-            RandomNumberGenerator.GetBytes(14);
+        const int longitud = 14;
 
         var resultado =
-            new char[bytes.Length];
+            new char[longitud];
 
-        for (var i = 0; i < bytes.Length; i++)
+        for (var i = 0; i < longitud; i++)
         {
             resultado[i] =
                 caracteres[
-                    bytes[i] % caracteres.Length
+                    RandomNumberGenerator
+                        .GetInt32(caracteres.Length)
                 ];
         }
 

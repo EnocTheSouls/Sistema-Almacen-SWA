@@ -537,7 +537,7 @@ public static class MrpEndpoints
                     return Results.Ok(
                         new
                         {
-                            mensaje = "El archivo semanal MRP se importÃ³ correctamente.",
+                            mensaje = "El archivo semanal MRP se importocorrectamente.",
 
                             advertencia = advertenciaPeriodo,
 
@@ -588,7 +588,7 @@ public static class MrpEndpoints
                 {
                     return Results.Problem(
                         title:
-                            "No se completÃ³ la importaciÃ³n MRP",
+                            "No se completola importaciÃ³n MRP",
 
                         detail:
                     "No fue posible completar la operacion.",

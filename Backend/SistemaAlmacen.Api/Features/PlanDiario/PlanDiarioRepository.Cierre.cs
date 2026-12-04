@@ -371,7 +371,7 @@ public sealed partial class PlanDiarioRepository
             {
                 Exitoso = true,
 
-                Mensaje = "Material marcado como agotado. La incidencia quedÃ³ registrada.",
+                Mensaje = "Material marcado como agotado. La incidencia quedoregistrada.",
 
                 IdMaterial =
                     idMaterial,
@@ -793,7 +793,7 @@ public sealed partial class PlanDiarioRepository
                     string.IsNullOrWhiteSpace(
                         request.Observaciones
                     )
-                        ? "Caja identificada Ãºnicamente mediante serial alternativo. No se descontÃ³ inventario PICS."
+                        ? "Caja identificada Ãºnicamente mediante serial alternativo. No se descontoinventario PICS."
                         : request.Observaciones.Trim()
                 );
 
@@ -812,7 +812,7 @@ public sealed partial class PlanDiarioRepository
                 Exitoso = true,
 
                 Mensaje =
-        $"SelecciÃ³n manual registrada. Serial: {serialReferencia}. Cantidad reportada: {request.Cantidad:N0}. No se modificÃ³ el inventario PICS.",
+        $"SelecciÃ³n manual registrada. Serial: {serialReferencia}. Cantidad reportada: {request.Cantidad:N0}. No se modificoel inventario PICS.",
 
                 IdMaterial = idMaterial,
                 NumeroParte = numeroParte,

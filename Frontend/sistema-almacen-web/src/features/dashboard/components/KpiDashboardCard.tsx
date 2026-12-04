@@ -34,8 +34,8 @@ export function KpiDashboardCard({
         <article
             className={
                 alerta
-                    ? "kpi-pendientes-alerta"
-                    : undefined
+                    ? "kpi-card kpi-pendientes-alerta"
+                    : "kpi-card"
             }
             style={{
                 ...dashboardKpiCardStyle,

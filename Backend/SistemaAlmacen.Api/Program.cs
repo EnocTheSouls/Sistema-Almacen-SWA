@@ -86,6 +86,10 @@ builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"))
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<BitacoraRepository>();
 
+// Purga periodica de tokens revocados (evita crecimiento en memoria).
+builder.Services.AddHostedService<
+    SistemaAlmacen.Api.Services.TokenRevocationCleanupService>();
+
 // Cache en memoria para catalogos (Paso 9: rendimiento).
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<CatalogCache>();
@@ -94,14 +98,17 @@ builder.Services.AddScoped<CatalogCache>();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton(sp => new MetricServer(port: 9090));
 
-// Health checks
+// Health checks para monitoreo (orquestadores, uptime, alertas).
 builder.Services.AddHealthChecks()
     .AddMySql(
         builder.Configuration.GetConnectionString("DefaultConnection") ??
         Environment.GetEnvironmentVariable("DB_CONNECTION_STRING") ??
         "Server=localhost;Port=3306;Database=almacen_db;User ID=almacen_app;Password=apppass;",
         name: "mysql",
-        tags: new[] { "db", "sql", "ready" });
+        tags: new[] { "db", "sql", "ready" })
+    .AddCheck(
+        "api",
+        () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy("API OK"));
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
@@ -141,11 +148,6 @@ builder.Services.AddAuthorization(opciones =>
         "Lectura",
         policy => policy.RequireAuthenticatedUser());
 });
-
-// Health checks para monitoreo (orquestadores, uptime, alertas).
-builder.Services.AddHealthChecks().AddCheck(
-    "api",
-    () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy("API OK"));
 
 // Limita el tamano maximo de las solicitudes (15 MB)
 builder.WebHost.ConfigureKestrel(
@@ -356,9 +358,9 @@ app.Use(async (context, next) =>
 // Log de cada request (metodo, ruta, codigo y latencia).
 app.UseSerilogRequestLogging();
 
-// Prometheus metrics
+// Prometheus metrics (protegido: expone rutas, latencias y volumen de operacion).
 app.UseHttpMetrics();
-app.MapMetrics("/metrics");
+app.MapMetrics("/metrics").RequireAuthorization("Admin");
 
 // Cabeceras de seguridad (no afectan el entorno de desarrollo).
 app.Use(async (context, next) =>
@@ -425,27 +427,6 @@ if (!app.Environment.IsDevelopment())
 app.UseCors(
     "FrontendRed"
 );
-
-// Cabeceras de seguridad basicas (no alteran la logica).
-app.Use(
-    async (context, next) =>
-    {
-        context.Response.Headers[
-            "X-Content-Type-Options"
-        ] = "nosniff";
-
-        context.Response.Headers[
-            "X-Frame-Options"
-        ] = "DENY";
-
-        context.Response.Headers[
-            "Referrer-Policy"
-        ] = "no-referrer";
-
-        await next();
-    }
-);
-
 
 if (app.Environment.IsDevelopment())
 {

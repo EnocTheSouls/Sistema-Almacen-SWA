@@ -28,7 +28,7 @@ public static class PlanDiarioEndpoints
                             materiales
                         );
                     }
-        );
+        ).RequireAuthorization();
 
         app.MapGet(
             "/api/plan-diario/arneses",
@@ -49,7 +49,7 @@ public static class PlanDiarioEndpoints
 
                 return Results.Ok(arneses);
             }
-        );
+        ).RequireAuthorization();
 
 
         app.MapPut(
@@ -74,7 +74,7 @@ public static class PlanDiarioEndpoints
              }
          );
      }
- );
+ ).RequireAuthorization("Admin");
 
 
         app.MapGet(
@@ -91,7 +91,7 @@ public static class PlanDiarioEndpoints
             fechas
         );
     }
-);
+).RequireAuthorization();
         app.MapPost(
             "/api/plan-diario/validar-serial",
             async (
@@ -208,7 +208,7 @@ public static class PlanDiarioEndpoints
                     resultado
                 );
             }
-        );
+        ).RequireAuthorization();
 
         app.MapGet(
     "/api/plan-diario/{idBomDetalle:long}/seriales",
@@ -229,7 +229,7 @@ public static class PlanDiarioEndpoints
             seriales
         );
     }
-);
+).RequireAuthorization();
 
         // Guarda un registro (snapshot) del surtido actual.
         app.MapPost(

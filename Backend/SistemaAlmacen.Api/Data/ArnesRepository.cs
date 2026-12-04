@@ -95,7 +95,7 @@ public sealed class ArnesRepository
         return arneses;
     }
 
-    // Obtiene un arnÃ©s por su identificador.
+    // Obtiene un arnes por su identificador.
     public async Task<Arnes?> ObtenerPorIdAsync(int idArnes)
     {
         await using var connection =
@@ -138,7 +138,7 @@ public sealed class ArnesRepository
         await using var reader =
             await command.ExecuteReaderAsync();
 
-        // Devuelve null cuando el arnÃ©s no existe.
+        // Devuelve null cuando el arnes no existe.
         if (!await reader.ReadAsync())
         {
             return null;
@@ -184,7 +184,7 @@ public sealed class ArnesRepository
     }
 
 
-    // Busca un arnÃ©s por nÃºmero de parte y nivel de diseÃ±o.
+    // Busca un arnes por nÃºmero de parte y nivel de diseÃ±o.
     public async Task<Arnes?> ObtenerPorNumeroYDisenoAsync(
         string numeroParteArnes,
         string nivelDiseno)
@@ -249,7 +249,7 @@ public sealed class ArnesRepository
             Convert.ToInt32(resultado)
         );
     }
-    // Busca un arnÃ©s existente o lo crea durante la importaciÃ³n.
+    // Busca un arnes existente o lo crea durante la importaciÃ³n.
     public async Task<Arnes?> ObtenerOCrearAsync(
     int idFamilia,
     string numeroParteArnes,
@@ -310,7 +310,7 @@ public sealed class ArnesRepository
             if (idFamiliaActual != idFamilia)
             {
                 throw new InvalidOperationException(
-                    $"El arnÃ©s {numeroParteLimpio} ya pertenece a otra familia."
+                    $"El arnes {numeroParteLimpio} ya pertenece a otra familia."
                 );
             }
 
@@ -346,7 +346,7 @@ public sealed class ArnesRepository
 
 
 
-    // Crea un arnÃ©s y devuelve el registro completo.
+    // Crea un arnes y devuelve el registro completo.
     public async Task<Arnes?> CrearAsync(
         int idFamilia,
         string numeroParteArnes,
@@ -436,7 +436,7 @@ public sealed class ArnesRepository
         // Consulta el registro para incluir familia y proyecto.
         return await ObtenerPorIdAsync(idArnes);
     }
-    // Actualiza los datos de un arnÃ©s existente.
+    // Actualiza los datos de un arnes existente.
     public async Task<bool> ActualizarAsync(
         int idArnes,
         int idFamilia,
@@ -530,7 +530,7 @@ public sealed class ArnesRepository
         var filasActualizadas =
             await command.ExecuteNonQueryAsync();
 
-        // Indica si el arnÃ©s fue actualizado.
+        // Indica si el arnes fue actualizado.
         return filasActualizadas > 0;
     }
 

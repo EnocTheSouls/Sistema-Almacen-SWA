@@ -1,0 +1,694 @@
+================================================================================
+SWA MASTER PORTFOLIO
+Sistema Web de Almacén y Abastecimiento
+Versión Portafolio Profesional v1.0
+================================================================================
+
+Autor
+[Tu Nombre]
+
+Rol Principal
+Arquitecto de Software  Desarrollador Full Stack
+
+Periodo de Desarrollo
+2026
+
+Duración
+3 Meses
+
+Tecnologías Principales
+React 19  TypeScript  .NET 10  MySQL 8  SignalR  JWT
+
+================================================================================
+RESUMEN EJECUTIVO
+================================================================================
+
+SWA (Sistema Web de Almacén y Abastecimiento) es una plataforma empresarial
+desarrollada para digitalizar y centralizar la operación de almacén de una
+planta de manufactura de arneses.
+
+El sistema reemplaza procesos operativos basados en Excel, registros físicos y
+documentación en papel, proporcionando trazabilidad completa, control de
+inventario, gestión de materiales, solicitudes, surtido, planeación y
+abastecimiento.
+
+La plataforma integra procesos de logística, almacén, producción y control de
+materiales dentro de una arquitectura moderna basada en React, .NET y MySQL.
+
+================================================================================
+PROBLEMA DE NEGOCIO
+================================================================================
+
+Situación Inicial
+
+- Operación basada en hojas Excel.
+- Registros físicos en papel.
+- Captura manual de movimientos.
+- Falta de trazabilidad de inventario.
+- Dificultad para controlar cobertura de material.
+- Procesos descentralizados.
+- Información duplicada entre áreas.
+
+Consecuencias
+
+- Errores de captura.
+- Retrabajos.
+- Baja visibilidad operativa.
+- Riesgo de desabasto.
+- Dependencia de procesos manuales.
+
+================================================================================
+OBJETIVOS DEL PROYECTO
+================================================================================
+
+1. Digitalizar la operación de almacén.
+2. Centralizar catálogos empresariales.
+3. Controlar inventario en tiempo real.
+4. Implementar trazabilidad completa.
+5. Gestionar solicitudes de material.
+6. Automatizar procesos de surtido.
+7. Monitorear cobertura de materiales.
+8. Integrar BOM y archivos 5MF.
+9. Controlar cambios de diseño.
+10. Generar indicadores operativos.
+
+================================================================================
+MI PARTICIPACIÓN
+================================================================================
+
+Responsable directo de
+
+- Levantamiento de procesos.
+- Análisis funcional.
+- Diseño de arquitectura.
+- Diseño de base de datos.
+- Desarrollo Backend.
+- Desarrollo Frontend.
+- Diseño de APIs.
+- Seguridad.
+- Auditoría.
+- Versionamiento.
+- Integración de procesos.
+- Testing.
+- Documentación.
+- Soporte técnico.
+
+Participación estimada
+
+100% Diseño Técnico
+100% Backend
+100% Frontend
+100% Base de Datos
+100% Seguridad
+100% Documentación
+
+================================================================================
+ARQUITECTURA GENERAL
+================================================================================
+
+                    React 19 + TypeScript
+                               
+                               
+                               V
+
+                     API REST ASP.NET Core
+                              .NET 10
+
+                               
+                               
+                               V
+
+                         Services Layer
+
+                               
+                               
+                               V
+
+                      Repository Pattern
+
+                               
+                               
+                               V
+
+                           MySQL 8
+
+                               
+                               
+                               V
+
+                       Almacenamiento
+
+Tiempo Real
+
+Frontend
+    
+    
+SignalR
+    
+    
+Backend
+
+================================================================================
+ARQUITECTURA IMPLEMENTADA
+================================================================================
+
+Frontend
+
+- React 19
+- TypeScript
+- Vite
+- React Router 7
+- Axios
+- SignalR Client
+- React Barcode
+
+Backend
+
+- ASP.NET Core .NET 10
+- Minimal APIs
+- JWT Authentication
+- SignalR
+- Serilog
+- MySqlConnector
+
+Persistencia
+
+- MySQL 8
+- SQL Versionado
+- Repositorios ADO.NET
+
+================================================================================
+MÉTRICAS DEL SISTEMA
+================================================================================
+
+Backend
+
+- 24 Endpoints principales
+- 12 Servicios de negocio
+- 23 Repositorios
+- 29 Entidades
+- 47 DTOs
+- 1 Hub SignalR
+
+Frontend
+
+- SPA Empresarial
+- Routing protegido por roles
+- Gestión de sesión JWT
+- Integración en tiempo real
+
+Base de Datos
+
+- Más de 20 tablas principales
+- Relaciones FK documentadas
+- Modelo relacional normalizado
+
+================================================================================
+MÓDULOS IMPLEMENTADOS
+================================================================================
+
+1. Autenticación
+
+Funciones
+
+- Inicio de sesión
+- Cambio de contraseña
+- Restablecimiento de contraseña
+
+Tecnologías
+
+- JWT
+- PBKDF2
+- Roles
+
+--------------------------------------------------------------------------------
+
+2. Catálogos
+
+- Proyectos
+- Familias
+- Estaciones
+- Arneses
+- Materiales
+- Zonas
+- Racks
+- Ubicaciones
+- Usuarios
+- Roles
+
+--------------------------------------------------------------------------------
+
+3. Materiales
+
+Funciones
+
+- CRUD
+- Relación con estaciones
+- Códigos QR únicos
+- Importación masiva
+
+--------------------------------------------------------------------------------
+
+4. Inventario
+
+Funciones
+
+- Entradas
+- Salidas
+- Escaneo
+- Kardex
+- Ajustes
+
+--------------------------------------------------------------------------------
+
+5. Solicitudes
+
+Funciones
+
+- Creación de solicitudes
+- Seguimiento
+- Dashboard
+- Asignación
+- Entrega
+
+--------------------------------------------------------------------------------
+
+6. Surtido
+
+Funciones
+
+- Secuencia de surtido
+- Escaneo de material
+- Confirmación de movimientos
+- Validación operativa
+
+--------------------------------------------------------------------------------
+
+7. MRP
+
+Funciones
+
+- Importación de requerimientos
+- Planeación
+- Filtros
+- Secuencias
+
+--------------------------------------------------------------------------------
+
+8. Kits
+
+Funciones
+
+- Importación
+- Control de recepción
+- Identificación individual
+
+--------------------------------------------------------------------------------
+
+9. BOM
+
+Funciones
+
+- Importación BOM
+- Relaciones Arnés-Material
+- Versionamiento
+
+--------------------------------------------------------------------------------
+
+10. 5MF
+
+Funciones
+
+- Importación
+- Históricos
+- Comparativos
+- Planeación semanal
+
+--------------------------------------------------------------------------------
+
+11. Cambios de Diseño
+
+Funciones
+
+- Comparativo por proyecto
+- Alertas
+- Inventario afectado
+
+--------------------------------------------------------------------------------
+
+12. Plan Diario
+
+Funciones
+
+- Reposición
+- Posposición
+- Control por día
+
+--------------------------------------------------------------------------------
+
+13. QR
+
+Funciones
+
+- Generación automática
+- Etiquetas
+- Escaneo
+
+--------------------------------------------------------------------------------
+
+14. Auditoría
+
+Funciones
+
+- Bitácora completa
+- Registro de acciones
+- Historial de transacciones
+
+--------------------------------------------------------------------------------
+
+15. Notificaciones
+
+Funciones
+
+- Actualización en tiempo real
+- Eventos operativos
+- Alertas
+
+================================================================================
+MODELO DE NEGOCIO
+================================================================================
+
+Proyecto
+    
+    +-- Familia
+            
+            +-- Arnés
+                    
+                    +-- BOM
+                            
+                            +-- Materiales
+
+================================================================================
+FLUJO OPERATIVO PRINCIPAL
+================================================================================
+
+5MF  BOM
+      
+      V
+
+Inventario
+      
+      V
+
+Ubicación
+      
+      V
+
+Producción
+      
+      V
+
+Solicitud
+      
+      V
+
+Surtido
+      
+      V
+
+Descuento Inventario
+      
+      V
+
+Cobertura
+
+================================================================================
+REGLAS DE NEGOCIO
+================================================================================
+
+1. Una ubicación contiene únicamente un material.
+
+2. Un material puede existir en múltiples ubicaciones.
+
+3. Un material puede pertenecer a múltiples proyectos.
+
+4. Todo movimiento genera trazabilidad.
+
+5. El inventario se descuenta al confirmar surtido.
+
+6. Toda acción queda registrada en bitácora.
+
+7. Existe un único código QR por material.
+
+8. La cobertura se calcula mediante
+
+    Cobertura = Inventario Disponible  Consumo Diario
+
+Clasificación
+
+Rojo       1 día
+Amarillo  1 - 1.5 días
+Verde      1.5 días
+
+================================================================================
+MODELO DE DATOS
+================================================================================
+
+Base de Datos
+
+almacen_db
+
+Principales Entidades
+
+- proyectos
+- familias
+- estaciones
+- arneses
+- materiales
+- zonas
+- racks
+- ubicaciones
+- inventario
+- solicitudes
+- movimiento_inventario
+- bitacora
+- bom
+- bom_detalle
+- material_asignado_proyecto
+- solicitud_surtido_registro
+
+================================================================================
+DIAGRAMA ENTIDAD-RELACIÓN
+================================================================================
+
+Archivo
+
+MER_SWA_Real_v1.0.png
+
+Características
+
+- Integridad referencial completa.
+- Claves foráneas reales.
+- Modelo normalizado.
+- Relaciones documentadas.
+- Arquitectura alineada con negocio.
+
+================================================================================
+SEGURIDAD IMPLEMENTADA
+================================================================================
+
+Autenticación
+
+- JWT HMAC-SHA256
+- Validación de issuer
+- Validación de audience
+- Validación de expiración
+- ClockSkew = 0
+
+Autorización
+
+Roles
+
+- Administrador
+- Supervisor
+- Materialista
+- Producción
+- Surtidor
+- Consulta
+
+Políticas
+
+- Admin
+- Operativo
+- Lectura
+
+Protecciones
+
+- Rate Limiting
+- CORS
+- CSP
+- HSTS
+- X-Frame-Options
+- Referrer Policy
+- Permissions Policy
+
+Contraseñas
+
+- PBKDF2
+- PasswordHasher ASP.NET
+
+================================================================================
+OBSERVABILIDAD
+================================================================================
+
+- Serilog
+- Structured Logging
+- Correlation Id
+- Health Checks
+- Problem Details
+- API Versioning
+
+Endpoint
+
+GET health
+
+================================================================================
+DEVOPS Y CALIDAD
+================================================================================
+
+Control de Versiones
+
+- Git
+- GitHub
+
+Integración Continua
+
+- GitHub Actions
+
+Pruebas Backend
+
+- xUnit
+
+Pruebas Frontend
+
+- Vitest
+- Testing Library
+
+================================================================================
+AUDITORÍA DE SEGURIDAD
+================================================================================
+
+Hallazgos corregidos
+
+[OK]
+Corrección de enumeración de usuarios por tiempo.
+
+[OK]
+Endpoint databasetest limitado a Development.
+
+[OK]
+Reducción de duración de JWT de 12 a 9 horas.
+
+Pendientes
+
+[Pendiente]
+Cookie HttpOnly.
+
+[Pendiente]
+Bloqueo temporal por usuario.
+
+================================================================================
+ESTADO ACTUAL DEL SISTEMA
+================================================================================
+
+Compilación Backend
+
+0 errores
+0 warnings
+
+Compilación Frontend
+
+Build OK
+Lint OK
+Tests OK
+
+Observabilidad
+
+Health Check Operativo
+
+Seguridad
+
+Nivel Alto para entorno empresarial interno.
+
+================================================================================
+PENDIENTES TÉCNICOS
+================================================================================
+
+P1
+
+Versionar completamente
+
+- importaciones_mrp
+- requerimientos_mrp
+- importaciones_5mf
+- cambios_diseno
+- alertas_diseno
+- plan_diario
+- material_kit
+
+P2
+
+Pruebas de Integración.
+
+P3
+
+Migración a Dapper.
+
+P4
+
+JWT mediante Cookie HttpOnly.
+
+P5
+
+Mejora UX escaneo móvil.
+
+================================================================================
+LOGROS TÉCNICOS DESTACADOS
+================================================================================
+
+- Sistema empresarial desarrollado en 3 meses.
+- Arquitectura multicapa completa.
+- Seguridad empresarial implementada.
+- Integración React + .NET + MySQL.
+- Tiempo real mediante SignalR.
+- Modelo relacional completo.
+- Auditoría integral.
+- Trazabilidad de inventario.
+- Control de cobertura.
+- Gestión de cambios de diseño.
+- Integración MRP.
+- Integración BOM.
+- Integración 5MF.
+- Documentación AS-BUILT.
+- Diccionario de Datos.
+- Documentación de Traspaso.
+- Auditoría de Seguridad.
+
+================================================================================
+CONCLUSIÓN
+================================================================================
+
+SWA es una plataforma empresarial para gestión de almacén y abastecimiento
+desarrollada sobre React 19, ASP.NET Core .NET 10 y MySQL 8.
+
+El sistema centraliza inventario, solicitudes, surtido, BOM, MRP,
+cambios de diseño, trazabilidad y monitoreo operativo mediante una arquitectura
+moderna, escalable y documentada.
+
+El proyecto fue diseñado, desarrollado, documentado y puesto en operación
+principalmente por un solo desarrollador durante un periodo aproximado de
+tres meses.
+
+================================================================================
+FIN DEL PORTAFOLIO
+================================================================================

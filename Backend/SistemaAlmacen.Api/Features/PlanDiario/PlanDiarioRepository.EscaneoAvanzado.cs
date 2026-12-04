@@ -302,7 +302,7 @@ public sealed partial class PlanDiarioRepository
                     "AGOTADO",
 
                 Mensaje =
-                    "No se encontrÃ³ el material seleccionado."
+                    "No se encontroel material seleccionado."
             };
         }
 
@@ -491,7 +491,7 @@ public sealed partial class PlanDiarioRepository
 
         try
         {
-            // Confirma que el usuario exista, estÃ© activo
+            // Confirma que el usuario exista, este activo
             // y obtiene su rol real desde la base de datos.
             await using (
                 var usuarioCommand =
@@ -1005,7 +1005,7 @@ public sealed partial class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El arnÃ©s estÃ¡ inactivo, obsoleto o el material no estÃ¡ configurado como Tape."
+                        "El arnes estÃ¡ inactivo, obsoleto o el material no estÃ¡ configurado como Tape."
                     );
                 }
 

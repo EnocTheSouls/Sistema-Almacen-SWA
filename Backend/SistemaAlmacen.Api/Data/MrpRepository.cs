@@ -1,3 +1,4 @@
+using System.Text;
 using MySqlConnector;
 using SistemaAlmacen.Api.Dtos.Mrp;
 using SistemaAlmacen.Api.Models.Mrp;
@@ -341,113 +342,212 @@ public sealed class MrpRepository
             MySqlDbType.Bool
         );
 
-        foreach (
-            var requerimiento
-            in requerimientos
-        )
-        {
-            command.Parameters[
-                "@idImportacion"
-            ].Value = idImportacion;
+        // Insercion por lotes: un solo INSERT por lote
+        // en lugar de uno por renglon.
+        const int tamanoLote = 500;
 
-            command.Parameters[
-                "@numeroRequisicion"
-            ].Value =
-                ValorODbNull(
+        var columnas = new[]
+        {
+            "id_importacion",
+            "numero_requisicion",
+            "numero_material",
+            "id_material",
+            "nombre_material",
+            "tipo_material",
+            "familia",
+            "id_familia",
+            "proyecto",
+            "id_proyecto",
+            "fecha_eta",
+            "cantidad_requerida",
+            "pack_size",
+            "bolsas_necesarias",
+            "tipo_coincidencia",
+            "requiere_revision"
+        };
+
+        var sufijos = new[]
+        {
+            "idImportacion",
+            "numeroRequisicion",
+            "numeroMaterial",
+            "idMaterial",
+            "nombreMaterial",
+            "tipoMaterial",
+            "familia",
+            "idFamilia",
+            "proyecto",
+            "idProyecto",
+            "fechaEta",
+            "cantidadRequerida",
+            "packSize",
+            "bolsasNecesarias",
+            "tipoCoincidencia",
+            "requiereRevision"
+        };
+
+        var lista = requerimientos.ToArray();
+        var total = lista.Length;
+
+        for (var inicio = 0; inicio < total; inicio += tamanoLote)
+        {
+            var fin =
+                Math.Min(inicio + tamanoLote, total);
+
+            var sentencia =
+                new StringBuilder();
+
+            sentencia.Append(
+                "INSERT INTO requerimientos_mrp (");
+
+            sentencia.Append(
+                string.Join(", ", columnas));
+
+            sentencia.Append(") VALUES ");
+
+            for (var i = inicio; i < fin; i++)
+            {
+                if (i > inicio)
+                {
+                    sentencia.Append(", ");
+                }
+
+                sentencia.Append("(");
+
+                for (var c = 0; c < columnas.Length; c++)
+                {
+                    if (c > 0)
+                    {
+                        sentencia.Append(", ");
+                    }
+
+                    sentencia.Append(
+                        $"@v{i}_{sufijos[c]}");
+                }
+
+                sentencia.Append(")");
+            }
+
+            command.CommandText =
+                sentencia.ToString();
+
+            command.Parameters.Clear();
+
+            for (var i = inicio; i < fin; i++)
+            {
+                var requerimiento = lista[i];
+
+                command.Parameters.Add(
+                    $"@v{i}_idImportacion",
+                    MySqlDbType.Int64
+                ).Value = idImportacion;
+
+                command.Parameters.Add(
+                    $"@v{i}_numeroRequisicion",
+                    MySqlDbType.VarChar
+                ).Value = ValorODbNull(
                     requerimiento.NumeroRequisicion
                 );
 
-            command.Parameters[
-                "@numeroMaterial"
-            ].Value =
-                requerimiento
-                    .NumeroMaterial
-                    .Trim();
+                command.Parameters.Add(
+                    $"@v{i}_numeroMaterial",
+                    MySqlDbType.VarChar
+                ).Value =
+                    requerimiento.NumeroMaterial.Trim();
 
-            command.Parameters[
-                "@idMaterial"
-            ].Value =
-                requerimiento.IdMaterial.HasValue
-                    ? requerimiento.IdMaterial.Value
-                    : DBNull.Value;
+                command.Parameters.Add(
+                    $"@v{i}_idMaterial",
+                    MySqlDbType.Int32
+                ).Value =
+                    requerimiento.IdMaterial.HasValue
+                        ? requerimiento.IdMaterial.Value
+                        : DBNull.Value;
 
-            command.Parameters[
-                "@nombreMaterial"
-            ].Value =
-                ValorODbNull(
+                command.Parameters.Add(
+                    $"@v{i}_nombreMaterial",
+                    MySqlDbType.VarChar
+                ).Value = ValorODbNull(
                     requerimiento.NombreMaterial
                 );
 
-            command.Parameters[
-                "@tipoMaterial"
-            ].Value =
-                ValorODbNull(
+                command.Parameters.Add(
+                    $"@v{i}_tipoMaterial",
+                    MySqlDbType.VarChar
+                ).Value = ValorODbNull(
                     requerimiento.TipoMaterial
                 );
 
-            command.Parameters[
-                "@familia"
-            ].Value =
-                ValorODbNull(
+                command.Parameters.Add(
+                    $"@v{i}_familia",
+                    MySqlDbType.VarChar
+                ).Value = ValorODbNull(
                     requerimiento.Familia
                 );
 
-            command.Parameters[
-                "@idFamilia"
-            ].Value =
-                requerimiento.IdFamilia.HasValue
-                    ? requerimiento.IdFamilia.Value
-                    : DBNull.Value;
+                command.Parameters.Add(
+                    $"@v{i}_idFamilia",
+                    MySqlDbType.Int32
+                ).Value =
+                    requerimiento.IdFamilia.HasValue
+                        ? requerimiento.IdFamilia.Value
+                        : DBNull.Value;
 
-            command.Parameters[
-                "@proyecto"
-            ].Value =
-                ValorODbNull(
+                command.Parameters.Add(
+                    $"@v{i}_proyecto",
+                    MySqlDbType.VarChar
+                ).Value = ValorODbNull(
                     requerimiento.Proyecto
                 );
 
-            command.Parameters[
-                "@idProyecto"
-            ].Value =
-                requerimiento.IdProyecto.HasValue
-                    ? requerimiento.IdProyecto.Value
-                    : DBNull.Value;
+                command.Parameters.Add(
+                    $"@v{i}_idProyecto",
+                    MySqlDbType.Int32
+                ).Value =
+                    requerimiento.IdProyecto.HasValue
+                        ? requerimiento.IdProyecto.Value
+                        : DBNull.Value;
 
-            command.Parameters[
-                "@fechaEta"
-            ].Value =
-                requerimiento.FechaEta.Date;
+                command.Parameters.Add(
+                    $"@v{i}_fechaEta",
+                    MySqlDbType.Date
+                ).Value =
+                    requerimiento.FechaEta.Date;
 
-            command.Parameters[
-                "@cantidadRequerida"
-            ].Value =
-                requerimiento.CantidadRequerida;
+                command.Parameters.Add(
+                    $"@v{i}_cantidadRequerida",
+                    MySqlDbType.Decimal
+                ).Value =
+                    requerimiento.CantidadRequerida;
 
-            command.Parameters[
-                "@packSize"
-            ].Value =
-                requerimiento.PackSize;
+                command.Parameters.Add(
+                    $"@v{i}_packSize",
+                    MySqlDbType.Decimal
+                ).Value =
+                    requerimiento.PackSize;
 
-            command.Parameters[
-                "@bolsasNecesarias"
-            ].Value =
-                requerimiento.BolsasNecesarias;
+                command.Parameters.Add(
+                    $"@v{i}_bolsasNecesarias",
+                    MySqlDbType.Int32
+                ).Value =
+                    requerimiento.BolsasNecesarias;
 
-            command.Parameters[
-                "@tipoCoincidencia"
-            ].Value =
-                string.IsNullOrWhiteSpace(
-                    requerimiento.TipoCoincidencia
-                )
-                    ? "SIN_COINCIDENCIA"
-                    : requerimiento
-                        .TipoCoincidencia
-                        .Trim();
+                command.Parameters.Add(
+                    $"@v{i}_tipoCoincidencia",
+                    MySqlDbType.VarChar
+                ).Value =
+                    string.IsNullOrWhiteSpace(
+                        requerimiento.TipoCoincidencia)
+                        ? "SIN_COINCIDENCIA"
+                        : requerimiento
+                            .TipoCoincidencia
+                            .Trim();
 
-            command.Parameters[
-                "@requiereRevision"
-            ].Value =
-                requerimiento.RequiereRevision;
+                command.Parameters.Add(
+                    $"@v{i}_requiereRevision",
+                    MySqlDbType.Bool
+                ).Value =
+                    requerimiento.RequiereRevision;
+            }
 
             await command.ExecuteNonQueryAsync();
         }

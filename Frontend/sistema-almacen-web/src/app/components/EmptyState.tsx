@@ -26,7 +26,22 @@ export function EmptyState({
         color: "#64748b",
       }}
     >
-      {icon ?? <DefaultIcon />}
+      {icon ?? (
+        <span
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 56,
+            height: 56,
+            borderRadius: "50%",
+            background: "#f1f5f9",
+            marginBottom: 4,
+          }}
+        >
+          <DefaultIcon />
+        </span>
+      )}
       <strong style={{ color: "#334155", fontSize: 16 }}>{title}</strong>
       {message ? (
         <span style={{ fontSize: 14, maxWidth: 420 }}>{message}</span>

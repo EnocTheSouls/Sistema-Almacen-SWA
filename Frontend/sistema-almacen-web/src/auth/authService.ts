@@ -96,12 +96,7 @@ export function estaAutenticado(): boolean {
     }
 
     return true;
-  } catch (error) {
-    console.error(
-      "El token guardado no es válido:",
-      error
-    );
-
+  } catch {
     cerrarSesion();
     return false;
   }

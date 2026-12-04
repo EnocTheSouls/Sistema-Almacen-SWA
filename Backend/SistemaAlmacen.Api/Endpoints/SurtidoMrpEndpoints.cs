@@ -1707,7 +1707,7 @@ public static class SurtidoMrpEndpoints
                         idSesionExistente.Value
                     );
 
-                // ProtecciÃ³n por si se creÃ³ una sesiÃ³n
+                // ProtecciÃ³n por si se creouna sesiÃ³n
                 // sin generar sus renglones.
                 if (totalItems == 0)
                 {
@@ -1872,7 +1872,7 @@ public static class SurtidoMrpEndpoints
                 new
                 {
                     mensaje =
-                        "La secuencia de surtido se iniciÃ³ correctamente.",
+                        "La secuencia de surtido se iniciocorrectamente.",
 
                     idSesion,
 
@@ -2187,7 +2187,7 @@ public static class SurtidoMrpEndpoints
                     new
                     {
                         mensaje =
-                            "No se encontrÃ³ el requerimiento MRP."
+                            "No se encontroel requerimiento MRP."
                     }
                 );
             }

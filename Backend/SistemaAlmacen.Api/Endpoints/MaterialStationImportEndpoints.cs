@@ -82,7 +82,7 @@ public static class MaterialStationImportEndpoints
                 new
                 {
                     mensaje =
-                        "La asignaciÃ³n de estaciones terminÃ³ correctamente.",
+                        "La asignaciÃ³n de estaciones terminocorrectamente.",
 
                     resultado
                 }
@@ -124,3 +124,4 @@ public static class MaterialStationImportEndpoints
         }
     }
 }
+ 

@@ -133,18 +133,18 @@ export function Sidebar({
 
       background:
         activa
-          ? "linear-gradient(90deg, rgba(37, 99, 235, 0.34) 0%, rgba(96, 165, 250, 0.12) 100%)"
+          ? "rgba(255, 255, 255, 0.12)"
           : "transparent",
 
       boxShadow:
         activa
-          ? "inset 3px 0 0 #60a5fa"
+          ? "inset 2px 0 0 #93c5fd"
           : "none",
 
       color:
         activa
           ? "#ffffff"
-          : "#dbeafe",
+          : "#cbd5e1",
 
       fontSize: "14px",
 
@@ -461,6 +461,11 @@ export function Sidebar({
                   to={opcion.ruta}
                   onClick={
                     cerrarMenuMovil
+                  }
+                  className={
+                    rutaActiva(opcion.ruta)
+                      ? "swa-nav-link swa-nav-link--activa"
+                      : "swa-nav-link"
                   }
                   style={linkStyle(
                     opcion.ruta

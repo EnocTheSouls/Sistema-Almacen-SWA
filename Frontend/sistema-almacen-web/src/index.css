@@ -10,14 +10,21 @@
   --swa-success: #16a34a;
   --swa-error: #dc2626;
   --swa-radius: 12px;
+  --swa-radius-sm: 8px;
   --swa-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  --swa-shadow-sm: 0 1px 2px rgba(16, 41, 87, 0.06);
+  --swa-shadow-md: 0 8px 24px rgba(16, 41, 87, 0.1);
   --swa-focus: 0 0 0 3px rgba(37, 99, 235, 0.35);
+  --swa-transition: 160ms cubic-bezier(0.4, 0, 0.2, 1);
 
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: "Inter", "Segoe UI Variable", "Segoe UI",
+    system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   color: var(--swa-text);
   background: #102957;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 * {
@@ -47,6 +54,51 @@ textarea {
   font-family: inherit;
 }
 
+/* Navegacion lateral: realce neutro, sin color fuerte. */
+.swa-nav-link:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+}
+
+.swa-nav-link--activa:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Transiciones suaves y consistentes en toda la app */
+button,
+a,
+input,
+select,
+textarea,
+.swa-card,
+.swa-table-scroll tbody tr {
+  transition:
+    background-color var(--swa-transition),
+    border-color var(--swa-transition),
+    color var(--swa-transition),
+    box-shadow var(--swa-transition),
+    transform var(--swa-transition);
+}
+
+/* Botones: respuesta al pasar el mouse */
+button:not(:disabled):hover {
+  filter: brightness(0.97);
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Seleccion de texto con el color de marca */
+::selection {
+  background: rgba(28, 78, 156, 0.16);
+}
+
 /* Accesibilidad: foco visible solo con teclado */
 :focus-visible {
   outline: none;
@@ -57,6 +109,7 @@ textarea {
 /* Tablas: encabezado fijo al hacer scroll */
 table {
   border-collapse: collapse;
+  width: 100%;
 }
 
 /* Contenedor con scroll horizontal para tablas anchas */
@@ -65,17 +118,78 @@ table {
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  border-radius: var(--swa-radius-sm);
 }
 
 thead th {
   position: sticky;
   top: 0;
   z-index: 2;
+  /* Encabezado neutro: sin bloque de color, legible en tablas y modales. */
   background: #f1f5f9;
+  color: #102957;
   text-align: left;
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding-top: 11px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--swa-border);
 }
 
-/* Objetivos táctiles cómodos en móvil/escaneo */
+/* Cuerpo de tabla: filas mas legibles y con realce claro. */
+tbody td {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+tbody tr:hover td {
+  background: #eaf1fb !important;
+}
+
+/* Filas: separacion sutil y realce al pasar el mouse */
+tbody td {
+  border-bottom: 1px solid var(--swa-border);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover td {
+  background: rgba(28, 78, 156, 0.04);
+}
+
+/* Barras de desplazamiento discretas y coherentes */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c3cede transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #c3cede;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #a9b6c9;
+  background-clip: content-box;
+}
+
+/* Objetivos tactiles comodos en movil/escaneo */
 @media (max-width: 768px) {
   button,
   .swa-touch,
@@ -86,7 +200,7 @@ thead th {
   input,
   select,
   textarea {
-    font-size: 16px; /* evita zoom automático en iOS */
+    font-size: 16px; /* evita zoom automatico en iOS */
   }
 }
 
@@ -95,6 +209,8 @@ thead th {
   main {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    /* Menos margen en pantallas pequenas: aprovecha el ancho */
+    padding: 16px !important;
   }
   img {
     max-width: 100%;
@@ -115,6 +231,10 @@ thead th {
     padding-top: 6px !important;
     padding-bottom: 6px !important;
   }
+
+  thead th {
+    font-size: 0.75rem;
+  }
 }
 
 /* Respeta la preferencia de movimiento reducido */
@@ -125,3 +245,4 @@ thead th {
     transition-duration: 0.001ms !important;
   }
 }
+

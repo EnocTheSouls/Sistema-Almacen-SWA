@@ -52,7 +52,7 @@ public static class IpsExportEndpoints
         {
             return Results.Problem(
                 title:
-                    "No se encontrÃ³ la plantilla IPS.",
+                    "No se encontrola plantilla IPS.",
                 detail:
                     "No fue posible completar la operacion.",
                 statusCode:

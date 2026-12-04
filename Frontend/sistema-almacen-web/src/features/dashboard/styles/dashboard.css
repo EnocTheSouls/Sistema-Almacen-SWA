@@ -1,3 +1,15 @@
+/* Elevacion sutil al pasar el mouse sobre las tarjetas KPI. */
+.kpi-card {
+  transition:
+    transform 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(16, 41, 87, 0.16);
+}
+
 /* Señal visual para solicitudes pendientes. */
 .kpi-pendientes-alerta {
   animation:

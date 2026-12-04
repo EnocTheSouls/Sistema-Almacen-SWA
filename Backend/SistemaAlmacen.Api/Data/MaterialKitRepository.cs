@@ -80,6 +80,14 @@ public sealed class MaterialKitRepository
           AND mk.activo = TRUE
           AND m.activo = TRUE
 
+          -- Solo kits recibidos y con existencias pueden surtirse.
+          AND mk.estado_kit IN (
+              'DISPONIBLE',
+              'PARCIAL'
+          )
+
+          AND mk.cantidad_disponible > 0
+
         LIMIT 1;
         """;
 

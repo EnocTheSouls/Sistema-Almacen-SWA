@@ -75,8 +75,9 @@ const toastBaseStyle: CSSProperties = {
   color: "#ffffff",
   fontSize: 14,
   fontWeight: 600,
-  boxShadow: "0 8px 24px rgba(15, 23, 42, 0.25)",
+  boxShadow: "0 12px 28px rgba(15, 23, 42, 0.28)",
   animation: "swaToastIn 0.18s ease-out",
+  borderLeft: "3px solid rgba(255, 255, 255, 0.35)",
 };
 
 function variantStyle(type: ToastType): CSSProperties {

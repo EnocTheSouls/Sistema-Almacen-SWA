@@ -49,7 +49,7 @@ export const dashboardDateStyle = {
 export const dashboardIconButtonStyle = {
     width: "44px",
     height: "44px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid #dbe3ee",
     borderRadius: "9px",
     background: "#ffffff",
     color: "#102957",
@@ -75,12 +75,16 @@ export const dashboardKpiCardStyle = {
     padding: "22px",
     borderRadius: "12px",
     textAlign: "center" as const,
+    boxShadow: "0 8px 24px rgba(16, 41, 87, 0.1)",
+    transition:
+        "box-shadow 160ms cubic-bezier(0.4, 0, 0.2, 1), transform 160ms cubic-bezier(0.4, 0, 0.2, 1)",
 };
 
 export const dashboardKpiNumberStyle = {
-    fontSize: "46px",
+    fontSize: "52px",
     fontWeight: "800",
     lineHeight: 1,
+    letterSpacing: "-0.02em",
 };
 
 export const dashboardKpiTitleStyle = {
@@ -102,11 +106,10 @@ export const pendingSectionStyle = {
     minHeight: "260px",
     padding: "22px",
     boxSizing: "border-box" as const,
-    border: "1px solid #cbd5e1",
+    border: "1px solid #dbe3ee",
     borderRadius: "12px",
     background: "#f5f7fb",
-    boxShadow:
-        "0 6px 20px rgba(15, 23, 42, 0.07)",
+    boxShadow: "0 8px 24px rgba(16, 41, 87, 0.1)",
 };
 
 export const pendingHeaderStyle = {
@@ -149,7 +152,7 @@ export const pendingEmptyStyle = {
     padding: "38px",
     boxSizing: "border-box" as const,
     border: "1px dashed #cbd5e1",
-    borderRadius: "10px",
+    borderRadius: "8px",
     background: "#f8fafc",
     color: "#64748b",
     fontSize: "15px",
@@ -161,8 +164,8 @@ export const operationalTableContainerStyle = {
     maxWidth: "100%",
     minWidth: 0,
     overflowX: "auto" as const,
-    border: "1px solid #cbd5e1",
-    borderRadius: "10px",
+    border: "1px solid #dbe3ee",
+    borderRadius: "8px",
     background: "#ffffff",
     boxSizing: "border-box" as const,
 };
@@ -263,7 +266,7 @@ export const designAlertsSectionStyle = {
     marginTop: "20px",
     padding: "22px",
     boxSizing: "border-box" as const,
-    border: "1px solid #cbd5e1",
+    border: "1px solid #dbe3ee",
     borderRadius: "12px",
     background: "#f5f7fb",
     boxShadow:
@@ -314,7 +317,7 @@ export const designAlertsEmptyStyle = {
     padding: "38px",
     boxSizing: "border-box" as const,
     border: "1px dashed #cbd5e1",
-    borderRadius: "10px",
+    borderRadius: "8px",
     background: "#f8fafc",
     color: "#64748b",
     fontSize: "15px",
@@ -328,7 +331,7 @@ export const designAlertsTableContainerStyle = {
     overflowX: "auto" as const,
     overflowY: "hidden" as const,
     border: "1px solid #e2e8f0",
-    borderRadius: "10px",
+    borderRadius: "8px",
     boxSizing: "border-box" as const,
 };
 
@@ -437,7 +440,7 @@ export const designModalPaginationStyle = {
 export const designModalPaginationButtonStyle = {
     minHeight: "42px",
     padding: "8px 16px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid #dbe3ee",
     borderRadius: "8px",
     background: "#ffffff",
     color: "#102957",
@@ -513,7 +516,7 @@ export const dashboardMainContainerStyle = {
 
 export const dashboardLoadingStyle = {
     padding: "45px",
-    borderRadius: "10px",
+    borderRadius: "8px",
     background: "#f8fafc",
     color: "#64748b",
     fontSize: "16px",

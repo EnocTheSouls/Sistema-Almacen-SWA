@@ -632,7 +632,7 @@ else
                     )
                     {
                         throw new InvalidOperationException(
-                            "Todos los materiales escaneados deben incluir detalle BOM, arnÃ©s y estaciÃ³n."
+                            "Todos los materiales escaneados deben incluir detalle BOM, arnes y estaciÃ³n."
                         );
                     }
 
@@ -723,7 +723,7 @@ else
                     if (relacionesValidas != 1)
                     {
                         throw new InvalidOperationException(
-                            $"El material {detalle.IdMaterial} no corresponde al proyecto, familia, arnÃ©s, estaciÃ³n o detalle BOM indicado."
+                            $"El material {detalle.IdMaterial} no corresponde al proyecto, familia, arnes, estaciÃ³n o detalle BOM indicado."
                         );
                     }
                 }
@@ -1662,7 +1662,7 @@ else
                 Codigo =
                     "SURTIDO_CORRECTO",
                 Mensaje =
-                    "La cantidad surtida se registrÃ³ correctamente.",
+                    "La cantidad surtida se registrocorrectamente.",
                 Solicitud =
                     solicitudActualizada
             };

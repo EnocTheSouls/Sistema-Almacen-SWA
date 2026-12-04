@@ -1,0 +1,543 @@
+================================================================================
+CASOS DE USO COMPLETOS - SISTEMA WEB DE ALMACEN (SWA)
+Version: 2.0 (exhaustiva)
+Fecha: 04/12/2026
+Alcance: todos los endpoints reales del backend .NET 10
+Total de casos de uso: 150
+================================================================================
+
+CONVENCIONES
+    - Actor por defecto: ADMINISTRADOR y SUPERVISOR (roles con acceso).
+    - "Todos" incluye OPERADOR y CONSULTA si el rol lo permite.
+    - Cada CU corresponde a un endpoint HTTP real del sistema.
+
+--------------------------------------------------------------------------------
+1. AUTENTICACION Y SESION  (base: /api/auth)
+--------------------------------------------------------------------------------
+CU-001  POST /api/auth/login
+        Iniciar sesion. Valida credenciales, aplica bloqueo progresivo
+        (5/15/30 min tras 5 intentos) y entrega JWT con rol e idUsuario.
+
+CU-002  POST /api/auth/logout
+        Cerrar sesion. Revoca el token (jti) en el almacen de revocados.
+
+CU-003  GET /api/auth/me
+        Consultar datos del usuario autenticado (claims del token).
+
+CU-004  PUT /api/auth/cambiar-password
+        Cambiar la contrasena propia validando la contrasena actual.
+
+CU-005  POST /api/auth/reset-password/{id}
+        Restablecer contrasena de un usuario. Genera una temporal y audita
+        el evento en bitacora (RESET_PASSWORD) sin registrarla.
+
+--------------------------------------------------------------------------------
+2. USUARIOS  (base: /api/usuarios)
+--------------------------------------------------------------------------------
+CU-006  GET  /api/usuarios
+        Consultar listado de usuarios.
+
+CU-007  GET  /api/usuarios/{idUsuario}
+        Consultar detalle de un usuario.
+
+CU-008  POST /api/usuarios
+        Crear usuario con rol y datos de acceso.
+
+CU-009  PUT  /api/usuarios/{idUsuario}
+        Editar usuario (datos y rol).
+
+--------------------------------------------------------------------------------
+3. ROLES  (base: /api/roles)
+--------------------------------------------------------------------------------
+CU-010  GET    /api/roles
+        Consultar catalogo de roles.
+
+CU-011  GET    /api/roles/{idRol}
+        Consultar detalle de un rol.
+
+CU-012  POST   /api/roles
+        Crear rol.
+
+CU-013  PUT    /api/roles/{idRol}
+        Editar rol.
+
+CU-014  DELETE /api/roles/{idRol}
+        Eliminar rol.
+
+--------------------------------------------------------------------------------
+4. PROYECTOS  (base: /api/proyectos)
+--------------------------------------------------------------------------------
+CU-015  GET    /api/proyectos
+        Consultar proyectos.
+
+CU-016  GET    /api/proyectos/{idProyecto}
+        Consultar detalle de un proyecto.
+
+CU-017  POST   /api/proyectos
+        Crear proyecto.
+
+CU-018  PUT    /api/proyectos/{idProyecto}
+        Editar proyecto.
+
+CU-019  DELETE /api/proyectos/{idProyecto}
+        Eliminar proyecto.
+
+CU-020  GET    /api/proyectos/materiales-estaciones
+        Consultar materiales con sus estaciones asignadas.
+
+CU-021  PUT    /api/proyectos/bom-detalles/{idDetalle}/estacion
+        Asignar o cambiar la estacion de un detalle de BOM.
+
+--------------------------------------------------------------------------------
+5. FAMILIAS  (base: /api/familias)
+--------------------------------------------------------------------------------
+CU-022  GET    /api/familias
+        Consultar familias.
+
+CU-023  GET    /api/familias/{idFamilia}
+        Consultar detalle de una familia.
+
+CU-024  POST   /api/familias
+        Crear familia.
+
+CU-025  PUT    /api/familias/{idFamilia}
+        Editar familia.
+
+CU-026  DELETE /api/familias/{idFamilia}
+        Eliminar familia.
+
+--------------------------------------------------------------------------------
+6. ESTACIONES  (base: /api/estaciones)
+--------------------------------------------------------------------------------
+CU-027  GET    /api/estaciones
+        Consultar estaciones.
+
+CU-028  GET    /api/estaciones/{idEstacion}
+        Consultar detalle de una estacion.
+
+CU-029  GET    /api/estaciones/familia/{idFamilia}
+        Consultar estaciones de una familia.
+
+CU-030  POST   /api/estaciones
+        Crear estacion.
+
+CU-031  PUT    /api/estaciones/{idEstacion}
+        Editar estacion.
+
+CU-032  PATCH  /api/estaciones/{idEstacion}/estado
+        Activar o desactivar estacion.
+
+CU-033  DELETE /api/estaciones/{idEstacion}
+        Eliminar estacion.
+
+--------------------------------------------------------------------------------
+7. MATERIALES  (base: /api/materiales)
+--------------------------------------------------------------------------------
+CU-034  GET    /api/materiales
+        Consultar materiales con filtros.
+
+CU-035  GET    /api/materiales/{idMaterial}
+        Consultar detalle de un material.
+
+CU-036  GET    /api/materiales/numero-parte/{numeroParte}
+        Consultar material por numero de parte.
+
+CU-037  POST   /api/materiales/validar-qr
+        Validar codigo QR de un material.
+
+CU-038  GET    /api/materiales/{idMaterial}/contexto-estacion/{idEstacion}
+        Consultar contexto del material en una estacion.
+
+CU-039  GET    /api/materiales/{idMaterial}/estaciones
+        Consultar estaciones asignadas a un material.
+
+CU-040  POST   /api/materiales/{idMaterial}/estaciones
+        Asignar estacion a un material.
+
+CU-041  DELETE /api/materiales/{idMaterial}/estaciones/{idEstacion}
+        Quitar estacion de un material.
+
+CU-042  POST   /api/materiales
+        Crear material.
+
+CU-043  PUT    /api/materiales/{idMaterial}
+        Editar material.
+
+CU-044  PATCH  /api/materiales/{idMaterial}/estado
+        Activar o desactivar material.
+
+CU-045  DELETE /api/materiales/{idMaterial}
+        Eliminar material.
+
+--------------------------------------------------------------------------------
+8. EXPORTACIONES Y CODIGOS QR
+--------------------------------------------------------------------------------
+CU-046  GET /api/materiales/exportar-codigos-qr
+        Exportar codigos QR de materiales.
+
+CU-047  GET /api/ips/exportar-listas
+        Exportar listas IPS por proyecto.
+
+--------------------------------------------------------------------------------
+9. IMPORTACIONES
+--------------------------------------------------------------------------------
+CU-048  POST /api/material-kits/importar
+        Importar kits PICS. Regla: el estado del archivo manda
+        (Recibido -> DISPONIBLE; Sin recibir -> POR_RECIBIR).
+
+CU-049  POST /api/materiales/importar-estaciones
+        Importar estaciones de materiales.
+
+CU-050  POST /api/bom/importar
+        Importar BOM.
+
+CU-051  GET  /api/bom/historial
+        Consultar historial de importaciones BOM.
+
+CU-052  GET  /api/bom/historial/{idImportacion}/detalle
+        Consultar detalle de una importacion BOM.
+
+CU-053  GET  /api/bom-list/{proyecto}
+        Consultar BOM de un proyecto.
+
+CU-054  GET  /api/bom-list/{proyecto}/revisar
+        Revisar BOM de un proyecto.
+
+CU-055  POST /api/5mf/importar
+        Importar archivo 5MF.
+
+CU-056  GET  /api/5mf/cambios
+        Consultar cambios detectados del 5MF.
+
+CU-057  GET  /api/5mf/cambios/detalle/{numeroParte}
+        Consultar detalle de un cambio del 5MF.
+
+CU-058  POST /api/5mf/visibilidad-plan
+        Cambiar visibilidad del plan para un 5MF.
+
+CU-059  GET  /api/5mf/historial
+        Consultar historial de importaciones 5MF.
+
+CU-060  GET  /api/5mf/historial/{idImportacion}/detalle
+        Consultar detalle de una importacion 5MF.
+
+CU-061  GET  /api/5mf/plan-historial
+        Consultar historial de planes 5MF.
+
+CU-062  GET  /api/importaciones-5mf/{idImportacion}/errores
+        Consultar errores de una importacion 5MF.
+
+CU-063  POST /api/mrp/importar
+        Importar archivo MRP. Genera requerimientos semanales.
+
+CU-064  GET  /api/mrp/requerimientos
+        Consultar requerimientos MRP.
+
+CU-065  GET  /api/mrp/filtros
+        Consultar filtros disponibles del MRP.
+
+--------------------------------------------------------------------------------
+10. ARNESES Y DISENOS  (base: /api/arneses)
+--------------------------------------------------------------------------------
+CU-066  GET  /api/arneses
+        Consultar arneses.
+
+CU-067  GET  /api/arneses/{idArnes}
+        Consultar detalle de un arnes.
+
+CU-068  POST /api/arneses
+        Crear arnes.
+
+CU-069  PUT  /api/arneses/{idArnes}
+        Editar arnes.
+
+CU-070  GET  /api/arneses/administracion
+        Consultar tabla de administracion de disenios.
+
+CU-071  GET  /api/arneses/versiones/{numeroParte}
+        Consultar versiones de un arnes.
+
+CU-072  PUT  /api/arneses/{idArnes}/mostrar-mrp
+        Mostrar u ocultar el MRP de un arnes.
+
+CU-073  PUT  /api/arneses/{idArnes}/mostrar-plan-diario
+        Mostrar u ocultar el plan diario de un arnes.
+
+CU-074  PUT  /api/arneses/{idArnes}/visibilidad
+        Cambiar visibilidad general del arnes.
+
+--------------------------------------------------------------------------------
+11. CAMBIOS DE DISENO Y ALERTAS
+--------------------------------------------------------------------------------
+CU-075  GET /api/alertas-diseno
+        Consultar alertas de cambio de diseno.
+
+CU-076  GET /api/cambios-diseno
+        Consultar cambios de diseno.
+
+CU-077  GET /api/cambios-diseno/{idCambio}/materiales
+        Consultar materiales de un cambio de diseno.
+
+CU-078  GET /api/cambios-diseno/{idCambio}/inventario-afectado
+        Consultar inventario afectado por un cambio.
+
+CU-079  GET /api/comparativo-5mf
+        Consultar comparativo 5MF.
+
+CU-080  GET /api/comparativo-arneses
+        Consultar comparativo de arneses.
+
+--------------------------------------------------------------------------------
+12. INVENTARIO  (base: /api/inventario)
+--------------------------------------------------------------------------------
+CU-081  GET  /api/inventario
+        Consultar inventario.
+
+CU-082  GET  /api/inventario/{idInventario}
+        Consultar detalle de inventario.
+
+CU-083  GET  /api/inventario/material/{idMaterial}
+        Consultar inventario por material.
+
+CU-084  GET  /api/inventario/ubicacion/{idUbicacion}
+        Consultar inventario por ubicacion.
+
+CU-085  GET  /api/inventario/escanear/{codigo}
+        Escanear codigo de inventario.
+
+CU-086  GET  /api/inventario/material/{idMaterial}/ubicacion/{idUbicacion}
+        Consultar inventario por material y ubicacion.
+
+CU-087  POST /api/inventario/entrada
+        Registrar entrada de inventario.
+
+CU-088  POST /api/inventario/salida
+        Registrar salida de inventario.
+
+--------------------------------------------------------------------------------
+13. MOVIMIENTOS DE INVENTARIO  (base: /api/movimientos-inventario)
+--------------------------------------------------------------------------------
+CU-089  GET /api/movimientos-inventario
+        Consultar movimientos.
+
+CU-090  GET /api/movimientos-inventario/material/{idMaterial}
+        Consultar movimientos por material.
+
+CU-091  GET /api/movimientos-inventario/solicitud/{idSolicitud}
+        Consultar movimientos por solicitud.
+
+CU-092  GET /api/movimientos-inventario/filtro
+        Consultar movimientos con filtros.
+
+--------------------------------------------------------------------------------
+14. UBICACIONES, RACKS Y ZONAS
+--------------------------------------------------------------------------------
+CU-093  GET  /api/ubicaciones
+        Consultar ubicaciones.
+CU-094  GET  /api/ubicaciones/{idUbicacion}
+        Consultar detalle de ubicacion.
+CU-095  POST /api/ubicaciones
+        Crear ubicacion.
+
+CU-096  GET  /api/racks
+        Consultar racks.
+CU-097  GET  /api/racks/{idRack}
+        Consultar detalle de rack.
+CU-098  POST /api/racks
+        Crear rack.
+
+CU-099  GET  /api/zonas
+        Consultar zonas.
+CU-100  GET  /api/zonas/{idZona}
+        Consultar detalle de zona.
+CU-101  POST /api/zonas
+        Crear zona.
+
+--------------------------------------------------------------------------------
+15. SOLICITUDES DE MATERIALES  (base: /api/solicitudes)
+--------------------------------------------------------------------------------
+CU-102  GET    /api/solicitudes
+        Consultar solicitudes.
+
+CU-103  GET    /api/solicitudes/pendientes
+        Consultar solicitudes pendientes.
+
+CU-104  GET    /api/solicitudes/mias
+        Consultar mis solicitudes.
+
+CU-105  GET    /api/solicitudes/dashboard
+        Consultar indicadores del tablero de solicitudes.
+
+CU-106  GET    /api/solicitudes/estado/{idEstado}
+        Consultar solicitudes por estado.
+
+CU-107  GET    /api/solicitudes/filtro
+        Consultar solicitudes con filtros.
+
+CU-108  GET    /api/solicitudes/{idSolicitud}
+        Consultar detalle de una solicitud.
+
+CU-109  POST   /api/solicitudes
+        Crear solicitud de materiales.
+
+CU-110  PATCH  /api/solicitudes/{idSolicitud}/estado
+        Cambiar estado de una solicitud.
+
+CU-111  POST   /api/solicitudes/{idSolicitud}/surtir
+        Registrar surtido de una solicitud.
+
+CU-112  DELETE /api/solicitudes/{idSolicitud}/materiales/{idDetalle}
+        Eliminar un material de la solicitud.
+
+CU-113  GET    /api/solicitudes/surtido-registros
+        Consultar registros de surtido.
+
+--------------------------------------------------------------------------------
+16. SURTIDO MRP  (base: /api/surtido-mrp)
+--------------------------------------------------------------------------------
+CU-114  GET  /api/surtido-mrp/fechas
+        Consultar fechas disponibles.
+
+CU-115  GET  /api/surtido-mrp/proyectos
+        Consultar proyectos disponibles.
+
+CU-116  GET  /api/surtido-mrp/familias
+        Consultar familias disponibles.
+
+CU-117  GET  /api/surtido-mrp/materiales
+        Consultar materiales del surtido.
+
+CU-118  GET  /api/surtido-mrp/secuencia
+        Consultar secuencia de surtido.
+
+CU-119  POST /api/surtido-mrp/iniciar-secuencia
+        Iniciar secuencia de surtido.
+
+CU-120  POST /api/surtido-mrp/escanear-kit
+        Escanear kit en el surtido MRP.
+
+CU-121  GET  /api/surtido-mrp/kits-no-recibidos
+        Consultar kits no recibidos.
+
+CU-122  GET  /api/surtido-mrp/kits-individuales
+        Consultar kits individuales.
+
+CU-123  GET  /api/surtido-mrp/requerimientos/{idRequerimiento}/siguiente-kit
+        Consultar el siguiente kit de un requerimiento.
+
+--------------------------------------------------------------------------------
+17. PLAN DIARIO DE PRODUCCION  (base: /api/plan-diario)
+--------------------------------------------------------------------------------
+CU-124  GET /api/plan-diario/materiales
+        Consultar plan diario (material, plan, entregado, pendiente,
+        sobrante en linea, estado).
+
+CU-125  GET /api/plan-diario/arneses
+        Consultar arneses del plan diario.
+
+CU-126  PUT /api/plan-diario/planes/{idPlanSemanal}/fecha-corrida
+        Cambiar fecha de corrida del plan.
+
+CU-127  GET /api/plan-diario/fechas-disponibles
+        Consultar fechas disponibles del plan.
+
+CU-128  POST /api/plan-diario/validar-serial
+        Validar serial antes de escanear (verifica kit recibido y
+        existencias).
+
+CU-129  POST /api/plan-diario/escanear
+        Escanear kit y registrar consumo.
+        Regla: aplicado = MIN(cantidadKit, pendientePlan);
+               excedente = cantidadKit - aplicado.
+
+CU-130  POST /api/plan-diario/surtir-tape
+        Surtir cinta (tape) confirmando la cantidad requerida.
+
+CU-131  POST /api/plan-diario/sin-kit-pics
+        Registrar incidencia SIN KIT PICS.
+
+CU-132  POST /api/plan-diario/serial-alternativo
+        Registrar serial alternativo del kit.
+
+CU-133  GET /api/plan-diario/materiales/{idBomDetalle}/disponibilidad-pics
+        Consultar disponibilidad PICS de un material.
+
+CU-134  GET /api/plan-diario/{idBomDetalle}/seriales
+        Consultar seriales surtidos de un material.
+
+CU-135  POST /api/plan-diario/cerrar
+        Cerrar el plan diario.
+
+--------------------------------------------------------------------------------
+18. POSPOSICIONES  (base: /api/plan-diario/posposiciones)
+--------------------------------------------------------------------------------
+CU-136  POST /api/plan-diario/posposiciones
+        Solicitar posposicion de un material.
+
+CU-137  POST /api/plan-diario/posposiciones/resolver
+        Resolver (autorizar) una posposicion.
+
+CU-138  POST /api/plan-diario/posposiciones/reactivar
+        Reactivar un material pospuesto.
+
+CU-139  GET  /api/plan-diario/posposiciones/pendientes
+        Consultar posposiciones pendientes.
+
+--------------------------------------------------------------------------------
+19. BITACORA Y KARDEX
+--------------------------------------------------------------------------------
+CU-140  GET /api/bitacora
+        Consultar bitacora general.
+
+CU-141  GET /api/bitacora/5mf
+        Consultar bitacora de importaciones 5MF.
+
+CU-142  GET /api/bitacora/5mf/errores
+        Consultar errores de bitacora 5MF.
+
+--------------------------------------------------------------------------------
+20. SISTEMA, SALUD Y TIEMPO REAL
+--------------------------------------------------------------------------------
+CU-143  GET / 
+        Endpoint raiz de verificacion.
+
+CU-144  GET /version
+        Consultar version del sistema.
+
+CU-145  GET /health
+        Verificar salud general (API + MySQL).
+
+CU-146  GET /health/ready
+        Verificar disponibilidad (incluye base de datos).
+
+CU-147  GET /health/live
+        Verificar que el proceso esta vivo.
+
+CU-148  GET /metrics
+        Consultar metricas Prometheus (solo ADMINISTRADOR).
+
+CU-149  GET /api/database/test
+        Probar conexion a base de datos (solo Development + ADMINISTRADOR).
+
+CU-150  /hubs/notificaciones
+        Conectarse al hub de notificaciones en tiempo real (SignalR).
+
+--------------------------------------------------------------------------------
+REGLAS DE NEGOCIO ASOCIADAS
+--------------------------------------------------------------------------------
+RN-01  El plan diario se calcula del MRP (reqd_qty) y del BOM seleccionado.
+RN-02  Solo se escanean kits recibidos (DISPONIBLE / PARCIAL) con existencias.
+RN-03  Un kit CONSUMIDO no se resucita al reimportar.
+RN-04  aplicado = MIN(cantidadKit, pendientePlan); excedente = kit - aplicado.
+RN-05  El sobrante en linea es saldo acumulado de solo lectura.
+RN-06  Al escanear, el estado del material pasa a consumido.
+RN-07  Si el sobrante en linea supera el plan, se conserva la diferencia.
+RN-08  El boton Escanear se deshabilita con estado NO PROGRAMADO.
+RN-09  La comparacion de BOM filtra tipos C y P.
+RN-10  Un unico QR por material (numero de parte).
+RN-11  Al completar un material, el modal cierra y la tabla vuelve a la
+       pagina 1 sin abrir el primer material.
+
+================================================================================
+FIN DEL DOCUMENTO
+================================================================================

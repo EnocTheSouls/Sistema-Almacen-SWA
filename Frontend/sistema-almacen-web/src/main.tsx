@@ -13,6 +13,13 @@ const styleEl = document.createElement("style");
 styleEl.textContent = skeletonKeyframes;
 document.head.appendChild(styleEl);
 
+// En produccion no se registra detalle de errores en consola:
+// evita exponer tokens, rutas o datos de negocio al usuario final.
+if (import.meta.env.PROD) {
+  console.error = () => {};
+  console.warn = () => {};
+}
+
 createRoot(
   document.getElementById("root")!,
 ).render(

@@ -8,6 +8,10 @@ import {
     obtenerArnesesAdministracion
 } from "../services/administracionDisenosService";
 
+import {
+    obtenerMensajeError
+} from "../features/materiales/utils/materialError.utils";
+
 import { Layout as AppLayout }
     from "../layouts/app-layout/AppLayout";
 
@@ -97,10 +101,12 @@ export function AdministracionDisenosPage() {
         try {
             const data = await obtenerArnesesAdministracion();
             setArneses(data);
-        } catch (error: any) {
+        } catch (error) {
             setMensajeError(
-                error?.response?.data?.mensaje ??
-                "No fue posible cargar los diseños."
+                obtenerMensajeError(
+                    error,
+                    "No fue posible cargar los diseños."
+                )
             );
         } finally {
             setCargando(false);
@@ -118,13 +124,15 @@ export function AdministracionDisenosPage() {
                 if (activo) {
                     setArneses(data);
                 }
-            } catch (error: any) {
-                if (activo) {
-                    setMensajeError(
-                        error?.response?.data?.mensaje ??
+        } catch (error) {
+            if (activo) {
+                setMensajeError(
+                    obtenerMensajeError(
+                        error,
                         "No fue posible cargar los diseños."
-                    );
-                }
+                    )
+                );
+            }
             } finally {
                 if (activo) {
                     setCargando(false);
@@ -149,10 +157,12 @@ export function AdministracionDisenosPage() {
             );
 
             await cargar();
-        } catch (error: any) {
+        } catch (error) {
             setMensajeError(
-                error?.response?.data?.mensaje ??
-                "No fue posible actualizar el diseño."
+                obtenerMensajeError(
+                    error,
+                    "No fue posible actualizar el diseño."
+                )
             );
         } finally {
             setGuardandoId(null);

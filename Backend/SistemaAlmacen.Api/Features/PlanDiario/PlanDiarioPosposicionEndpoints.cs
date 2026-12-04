@@ -7,8 +7,13 @@ public static class
         MapPlanDiarioPosposicionEndpoints(
             this IEndpointRouteBuilder app)
     {
-        app.MapPost(
-            "/api/plan-diario/posposiciones",
+        var grupo = app
+            .MapGroup("/api/plan-diario/posposiciones")
+            .WithTags("Posposiciones plan diario")
+            .RequireAuthorization();
+
+        grupo.MapPost(
+            "",
             async (
                 SolicitarPosposicionDto request,
                 PlanDiarioPosposicionRepository
@@ -25,8 +30,8 @@ public static class
             }
         );
 
-        app.MapPost(
-            "/api/plan-diario/posposiciones/resolver",
+        grupo.MapPost(
+            "/resolver",
             async (
                 ResolverPosposicionDto request,
                 PlanDiarioPosposicionRepository
@@ -41,10 +46,10 @@ public static class
                     ? Results.Ok(resultado)
                     : Results.BadRequest(resultado);
             }
-        );
+        ).RequireAuthorization("Admin");
 
-        app.MapPost(
-            "/api/plan-diario/posposiciones/reactivar",
+        grupo.MapPost(
+            "/reactivar",
             async (
                 ReactivarPosposicionDto request,
                 PlanDiarioPosposicionRepository
@@ -59,10 +64,10 @@ public static class
                     ? Results.Ok(resultado)
                     : Results.BadRequest(resultado);
             }
-        );
+        ).RequireAuthorization("Admin");
 
-        app.MapGet(
-            "/api/plan-diario/posposiciones/pendientes",
+        grupo.MapGet(
+            "/pendientes",
             async (
                 PlanDiarioPosposicionRepository
                     repository
