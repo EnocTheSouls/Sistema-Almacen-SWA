@@ -416,7 +416,7 @@ export function UserListPage() {
 
       const confirmar =
         window.confirm(
-          `Â¿Deseas ${accion} al usuario ${usuario.nombreUsuario}?`
+          `¿Deseas ${accion} al usuario ${usuario.nombreUsuario}?`
         );
 
       if (!confirmar) {
@@ -930,7 +930,7 @@ function obtenerMensajeError(
     ) {
       return mensaje;
     }
-
+    
     const detalle =
       error.response
         ?.data?.detail;
@@ -1215,6 +1215,7 @@ const modalActionsStyle = {
   gap: "9px",
   marginTop: "22px",
 };
+
 const resetPasswordButtonStyle = {
   minHeight: "34px",
   padding: "6px 11px",

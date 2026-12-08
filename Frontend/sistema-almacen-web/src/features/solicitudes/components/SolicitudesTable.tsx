@@ -327,6 +327,8 @@ const tableStyle = {
   // En móvil se desplaza dentro del contenedor.
   minWidth: "920px",
 
+  minHegth:"520px",
+
   borderCollapse:
     "collapse" as const,
 

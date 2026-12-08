@@ -1918,10 +1918,9 @@ export function SurtidoMrpPage() {
         setErrorEscaneo("");
 
         // Al terminar un material se regresa solo a la tabla
-        // (primera pagina), sin abrir el modal del primer material.
+        // conservando la página/posición actual.
         setMaterialPlanSeleccionado(null);
         setModalEscaneoAbierto(false);
-        setPagina(1);
     };
 
     const manejarEscaneoPlanDiario =

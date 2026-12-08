@@ -244,6 +244,54 @@ public sealed partial class PlanDiarioRepository
                     LIMIT 1
                 )
                 GROUP BY bd.cantidad_requerida
+            ),
+            historico_saldo AS (
+                SELECT
+                    bd.id_detalle AS id_bom_detalle,
+                    SUM(
+                        COALESCE(c.cantidad_consumida, 0) - r.cantidad_requerida
+                    ) AS saldo_anterior
+                FROM requerimientos_mrp AS r
+                CROSS JOIN arnes_actual AS act
+                INNER JOIN materiales AS m2
+                    ON UPPER(TRIM(m2.numero_parte_material)) =
+                       UPPER(TRIM(r.numero_material))
+                INNER JOIN bom_detalle AS bd
+                    ON bd.id_material = m2.id_material
+                INNER JOIN bom AS b
+                    ON b.id_bom = bd.id_bom
+                LEFT JOIN plan_diario_consumos AS c
+                    ON c.id_bom_detalle = bd.id_detalle
+                   AND c.fecha_produccion = r.fecha_eta
+                WHERE b.id_bom = (
+                    SELECT b3.id_bom
+                    FROM bom AS b3
+                    WHERE b3.id_arnes = act.id_arnes
+                    ORDER BY
+                        b3.vigente DESC,
+                        b3.id_bom DESC
+                    LIMIT 1
+                )
+                  AND r.fecha_eta < @fechaProduccion
+                  AND NULLIF(TRIM(r.familia), '') IS NOT NULL
+                  AND (
+                        UPPER(TRIM(r.familia)) =
+                            UPPER(TRIM(act.numero_parte_arnes))
+                        OR UPPER(TRIM(act.familia)) =
+                            UPPER(
+                                TRIM(CONCAT(
+                                    r.familia,
+                                    ' ',
+                                    act.arnes_4d
+                                ))
+                            )
+                        OR UPPER(TRIM(act.familia)) LIKE
+                            CONCAT(
+                                UPPER(TRIM(r.familia)),
+                                '%'
+                            )
+                  )
+                GROUP BY bd.id_detalle
             )
             SELECT
                 bd.id_detalle AS id_bom_detalle,
@@ -383,51 +431,75 @@ public sealed partial class PlanDiarioRepository
                     ELSE NULL
                 END AS rollos_consumidos,
 
-                NULL AS rollos_pendientes,
-                
-
-                CASE
+            NULL AS rollos_pendientes,
+                 
+            
+            CASE
                 WHEN mc.id_material IS NOT NULL
                 THEN
+                    GREATEST(
                     COALESCE(
                         inventario_linea_actual.cantidad_disponible,
+                        inventario_linea_fallback.cantidad_disponible,
                         0
                     )
-                    *
-                    mc.metros_por_rollo
-                ELSE NULL
+                    + COALESCE(hs.saldo_anterior, 0),
+                    0
+                )
+                *
+                mc.metros_por_rollo
+            ELSE NULL
             END AS metros_equivalentes_en_linea,
 
             CASE
                 WHEN mc.id_material IS NOT NULL
-                THEN COALESCE(
-                    inventario_linea_actual.cantidad_disponible,
-                    0
-                )
+                THEN
+                    GREATEST(
+                        COALESCE(
+                            inventario_linea_actual.cantidad_disponible,
+                            inventario_linea_fallback.cantidad_disponible,
+                            0
+                        )
+                        + COALESCE(hs.saldo_anterior, 0),
+                        0
+                    )
                 ELSE NULL
             END AS rollos_en_linea,
 
-            COALESCE(
-                inventario_linea_actual.cantidad_disponible,
+            GREATEST(
+                COALESCE(
+                    inventario_linea_actual.cantidad_disponible,
+                    inventario_linea_fallback.cantidad_disponible,
+                    0
+                )
+                + COALESCE(hs.saldo_anterior, 0),
                 0
             ) AS en_linea,
 
-                COALESCE(
-                    inventario_linea_actual.cantidad_disponible,
+                GREATEST(
+                    COALESCE(
+                        inventario_linea_actual.cantidad_disponible,
+                        inventario_linea_fallback.cantidad_disponible,
+                        0
+                    )
+                    + COALESCE(hs.saldo_anterior, 0),
                     0
                 ) AS material_en_linea,
 
                 (
-                    SELECT mk.serial_caja
-                    FROM inventario_linea_movimientos ilm
-                    INNER JOIN material_kit mk
-                        ON mk.id_material_kit =
-                           ilm.id_material_kit
-                    WHERE ilm.id_inventario_linea =
-                        inventario_linea_actual.id_inventario_linea
-                    ORDER BY ilm.id_movimiento DESC
-                    LIMIT 1
-                ) AS kit_en_linea,
+                SELECT mk.serial_caja
+                FROM inventario_linea_movimientos ilm
+                INNER JOIN material_kit mk
+                    ON mk.id_material_kit =
+                       ilm.id_material_kit
+                WHERE ilm.id_inventario_linea =
+                    COALESCE(
+                        inventario_linea_actual.id_inventario_linea,
+                        inventario_linea_fallback.id_inventario_linea
+                    )
+                ORDER BY ilm.id_movimiento DESC
+                LIMIT 1
+            ) AS kit_en_linea,
 
                 f.nombre AS familia,
 
@@ -589,6 +661,17 @@ public sealed partial class PlanDiarioRepository
 
                 AND inventario_linea_actual.id_material =
                     bd.id_material
+
+            -- Fallback: buscar inventario solo por proyecto + material
+            LEFT JOIN inventario_linea
+                    AS inventario_linea_fallback
+                ON inventario_linea_fallback.id_proyecto =
+                    p.id_proyecto
+                AND inventario_linea_fallback.id_material =
+                    bd.id_material
+
+            LEFT JOIN historico_saldo AS hs
+                ON hs.id_bom_detalle = bd.id_detalle
 
             LEFT JOIN plan_diario_posposiciones
             AS posposicion_actual
