@@ -1,4 +1,4 @@
-﻿using MySqlConnector;
+using MySqlConnector;
 using SistemaAlmacen.Api.Data;
 
 namespace SistemaAlmacen.Api.Features.PlanDiario;
@@ -459,8 +459,8 @@ public sealed partial class PlanDiarioRepository
                           0
                       )
                       - COALESCE(
-                          inventario_linea_actual.cantidad_disponible,
-                          inventario_linea_fallback.cantidad_disponible,
+                          COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_actual.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
+                          COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_fallback.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
                           0
                       )
                       + COALESCE(pp.consumo_previo, 0),
@@ -487,8 +487,8 @@ public sealed partial class PlanDiarioRepository
                 THEN
                     GREATEST(
                     COALESCE(
-                        inventario_linea_actual.cantidad_disponible,
-                        inventario_linea_fallback.cantidad_disponible,
+                        COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_actual.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
+                        COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_fallback.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
                         0
                     )
                     + COALESCE(hs.saldo_anterior, 0),
@@ -504,8 +504,8 @@ public sealed partial class PlanDiarioRepository
                 THEN
                     GREATEST(
                         COALESCE(
-                            inventario_linea_actual.cantidad_disponible,
-                            inventario_linea_fallback.cantidad_disponible,
+                            COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_actual.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
+                            COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_fallback.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
                             0
                         )
                         + COALESCE(hs.saldo_anterior, 0),
@@ -535,8 +535,8 @@ public sealed partial class PlanDiarioRepository
                   )
                   ELSE GREATEST(
                       COALESCE(
-                          inventario_linea_actual.cantidad_disponible,
-                          inventario_linea_fallback.cantidad_disponible,
+                          COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_actual.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
+                          COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_fallback.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
                           0
                       )
                       - COALESCE(reqd.reqd_qty, bqr.reqd_qty, 0)
@@ -547,8 +547,8 @@ public sealed partial class PlanDiarioRepository
 
                 GREATEST(
                     COALESCE(
-                        inventario_linea_actual.cantidad_disponible,
-                        inventario_linea_fallback.cantidad_disponible,
+                        COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_actual.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
+                        COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_fallback.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
                         0
                     )
                     + COALESCE(hs.saldo_anterior, 0),
