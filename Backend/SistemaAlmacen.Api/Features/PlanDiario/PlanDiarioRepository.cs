@@ -292,6 +292,48 @@ public sealed partial class PlanDiarioRepository
                             )
                   )
                 GROUP BY bd.id_detalle
+            ),
+            origin_date AS (
+                SELECT
+                    c.id_bom_detalle,
+                    MAX(c.fecha_produccion) AS fecha_origen
+                FROM plan_diario_consumos AS c
+                WHERE COALESCE(c.cantidad_excedente_linea, 0) > 0
+                GROUP BY c.id_bom_detalle
+            ),
+            prior_plans AS (
+                SELECT
+                    bd.id_detalle AS id_bom_detalle,
+                    COALESCE(SUM(r.cantidad_requerida), 0) AS consumo_previo
+                FROM requerimientos_mrp AS r
+                CROSS JOIN arnes_actual AS act
+                INNER JOIN materiales AS m2
+                    ON UPPER(TRIM(m2.numero_parte_material)) =
+                       UPPER(TRIM(r.numero_material))
+                INNER JOIN bom_detalle AS bd
+                    ON bd.id_material = m2.id_material
+                INNER JOIN bom AS b
+                    ON b.id_bom = bd.id_bom
+                INNER JOIN origin_date AS od
+                    ON od.id_bom_detalle = bd.id_detalle
+                WHERE b.id_bom = (
+                    SELECT b3.id_bom
+                    FROM bom AS b3
+                    WHERE b3.id_arnes = act.id_arnes
+                    ORDER BY b3.vigente DESC, b3.id_bom DESC
+                    LIMIT 1
+                )
+                  AND r.fecha_eta > od.fecha_origen
+                  AND r.fecha_eta < @fechaProduccion
+                  AND NULLIF(TRIM(r.familia), '') IS NOT NULL
+                  AND (
+                        UPPER(TRIM(r.familia)) =
+                            UPPER(TRIM(act.numero_parte_arnes))
+                        OR UPPER(TRIM(act.familia)) =
+                            UPPER(TRIM(CONCAT(r.familia, ' ', act.arnes_4d)))
+                        OR UPPER(TRIM(act.familia)) LIKE CONCAT(UPPER(TRIM(r.familia)), '%')
+                  )
+                GROUP BY bd.id_detalle
             )
             SELECT
                 bd.id_detalle AS id_bom_detalle,
@@ -407,15 +449,21 @@ public sealed partial class PlanDiarioRepository
                         bqr.reqd_qty,
                         0
                     )
-                    - COALESCE(
-                        (
-                            SELECT SUM(c.cantidad_consumida)
-                            FROM plan_diario_consumos AS c
-                            WHERE c.id_bom_detalle = bd.id_detalle
-                              AND c.fecha_produccion = @fechaProduccion
-                        ),
-                        0
-                    ),
+                      - COALESCE(
+                          (
+                              SELECT SUM(c.cantidad_consumida)
+                              FROM plan_diario_consumos AS c
+                              WHERE c.id_bom_detalle = bd.id_detalle
+                                AND c.fecha_produccion = @fechaProduccion
+                          ),
+                          0
+                      )
+                      - COALESCE(
+                          inventario_linea_actual.cantidad_disponible,
+                          inventario_linea_fallback.cantidad_disponible,
+                          0
+                      )
+                      + COALESCE(pp.consumo_previo, 0),
                     0
                 ) AS pendiente,
 
@@ -466,15 +514,36 @@ public sealed partial class PlanDiarioRepository
                 ELSE NULL
             END AS rollos_en_linea,
 
-            GREATEST(
-                COALESCE(
-                    inventario_linea_actual.cantidad_disponible,
-                    inventario_linea_fallback.cantidad_disponible,
-                    0
-                )
-                + COALESCE(hs.saldo_anterior, 0),
-                0
-            ) AS en_linea,
+              CASE
+                  WHEN COALESCE(
+                      (
+                          SELECT SUM(c.cantidad_excedente_linea)
+                          FROM plan_diario_consumos AS c
+                          WHERE c.id_bom_detalle = bd.id_detalle
+                            AND c.fecha_produccion = @fechaProduccion
+                      ),
+                      0
+                  ) > 0
+                  THEN COALESCE(
+                      (
+                          SELECT SUM(c.cantidad_excedente_linea)
+                          FROM plan_diario_consumos AS c
+                          WHERE c.id_bom_detalle = bd.id_detalle
+                            AND c.fecha_produccion = @fechaProduccion
+                      ),
+                      0
+                  )
+                  ELSE GREATEST(
+                      COALESCE(
+                          inventario_linea_actual.cantidad_disponible,
+                          inventario_linea_fallback.cantidad_disponible,
+                          0
+                      )
+                      - COALESCE(reqd.reqd_qty, bqr.reqd_qty, 0)
+                      - COALESCE(pp.consumo_previo, 0),
+                      0
+                  )
+              END AS en_linea,
 
                 GREATEST(
                     COALESCE(
@@ -671,7 +740,10 @@ public sealed partial class PlanDiarioRepository
                     bd.id_material
 
             LEFT JOIN historico_saldo AS hs
-                ON hs.id_bom_detalle = bd.id_detalle
+                  ON hs.id_bom_detalle = bd.id_detalle
+
+            LEFT JOIN prior_plans AS pp
+                  ON pp.id_bom_detalle = bd.id_detalle
 
             LEFT JOIN plan_diario_posposiciones
             AS posposicion_actual

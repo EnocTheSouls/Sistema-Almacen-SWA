@@ -697,10 +697,15 @@ export function ModalEscaneoPlanDiario({
 
                     <Dato
                         etiqueta="Aplicado al plan"
-                        valor={
-                            resultado?.consumido ??
-                            material.consumido
-                        }
+                          valor={
+                              (resultado?.consumido ?? material.consumido) > 0
+                                  ? (resultado?.consumido ?? material.consumido)
+                                  : Math.max(
+                                        (material.planDiario ?? 0) -
+                                            (material.pendiente ?? 0),
+                                        0
+                                    )
+                          }
                     />
 
                     <Dato
