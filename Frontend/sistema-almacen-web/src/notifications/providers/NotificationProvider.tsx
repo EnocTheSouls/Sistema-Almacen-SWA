@@ -29,6 +29,10 @@ import {
 } from "../../auth/userSession";
 
 import {
+  estaAutenticado,
+} from "../../auth/authService";
+
+import {
   crearConexionNotificaciones,
   iniciarConexion,
 } from "../../services/notificacionService";
@@ -114,6 +118,11 @@ export function NotificationProvider({
       obtenerUsuarioActual();
 
     if (!token || !usuario) {
+      return;
+    }
+
+    // Validar que el token no haya expirado antes de conectar SignalR
+    if (!estaAutenticado()) {
       return;
     }
 

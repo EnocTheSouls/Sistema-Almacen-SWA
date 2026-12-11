@@ -1,36 +1,7 @@
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export function SessionExpiredPage() {
   const navigate = useNavigate();
-
-  const [segundos, setSegundos] =
-    useState(8);
-
-  useEffect(() => {
-    // Garantiza que el token inválido quede eliminado.
-    localStorage.removeItem("swa_token");
-
-    const intervalo = window.setInterval(() => {
-      setSegundos((valorActual) => {
-        if (valorActual <= 1) {
-          window.clearInterval(intervalo);
-
-          navigate("/login", {
-            replace: true,
-          });
-
-          return 0;
-        }
-
-        return valorActual - 1;
-      });
-    }, 1000);
-
-    return () => {
-      window.clearInterval(intervalo);
-    };
-  }, [navigate]);
 
   const volverAlInicio = () => {
     navigate("/login", {
@@ -112,10 +83,8 @@ export function SessionExpiredPage() {
             fontSize: "14px",
           }}
         >
-          Regresarás al inicio de sesión
-          en{" "}
-          <strong>{segundos}</strong>{" "}
-          segundos.
+          Presiona el botón para volver
+          al inicio de sesión.
         </p>
 
         <button

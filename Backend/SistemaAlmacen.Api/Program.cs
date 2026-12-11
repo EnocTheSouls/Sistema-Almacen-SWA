@@ -149,14 +149,23 @@ builder.Services.AddAuthorization(opciones =>
         policy => policy.RequireAuthenticatedUser());
 });
 
-// Limita el tamano maximo de las solicitudes (15 MB)
+// Limita el tamano maximo de las solicitudes (500 MB para importaciones grandes one-shot).
 builder.WebHost.ConfigureKestrel(
     opciones =>
     {
-        opciones.Limits.MaxRequestBodySize =
-            15 * 1024 * 1024;
+        opciones.Limits.MaxRequestBodySize = 500 * 1024 * 1024;
+        opciones.Limits.KeepAliveTimeout = TimeSpan.FromHours(2);
+        opciones.Limits.RequestHeadersTimeout = TimeSpan.FromMinutes(5);
+        opciones.Limits.MinRequestBodyDataRate = null;
     }
 );
+
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 500L * 1024L * 1024L;
+    options.ValueLengthLimit = int.MaxValue;
+    options.MultipartHeadersLengthLimit = int.MaxValue;
+});
 
 // Limite de intentos de inicio de sesion por IP.
 builder.Services.AddRateLimiter(

@@ -2591,12 +2591,9 @@ public sealed partial class PlanDiarioRepository
                     request.IdUsuario
                 );
 
-                
                 await insertarCommand
                     .ExecuteNonQueryAsync();
 
-
-                
                 idConsumo =
                     insertarCommand.LastInsertedId;
             }
@@ -2604,9 +2601,9 @@ public sealed partial class PlanDiarioRepository
             // disponible bajo responsabilidad de lÃ­nea.
             decimal saldoFinalLinea;
             await using (
-    var saldoLineaCommand =
-        connection.CreateCommand()
-)
+                var saldoLineaCommand =
+                    connection.CreateCommand()
+            )
             {
                 saldoLineaCommand.Transaction =
                     transaction;
@@ -3051,4 +3048,480 @@ public sealed partial class PlanDiarioRepository
 
     // Obtiene los dÃ­as hÃ¡biles del MRP vigente
     // y los cruza con la existencia actual de PICS.
+}
+
+public sealed partial class PlanDiarioRepository
+{
+    // Revierte el ltimo escaneo registrado para un material
+    // del plan diario: restaura inventario_lnea y material_kit,
+    // y elimina los registros de consumo y movimiento.
+    public async Task<ResultadoDeshacerEscaneoDto>
+        DeshacerUltimoConsumoAsync(
+            DeshacerEscaneoDto request)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var transaction =
+            await connection.BeginTransactionAsync();
+
+        try
+        {
+            // Busca el ltimo consumo no revertido para este material y fecha.
+            await using var buscarCmd =
+                connection.CreateCommand();
+
+            buscarCmd.Transaction = transaction;
+            buscarCmd.CommandTimeout = 30;
+            buscarCmd.CommandText = """
+                SELECT
+                    pc.id_consumo,
+                    pc.serial_kit,
+                    pc.cantidad_consumida,
+                    pc.cantidad_aplicada_linea,
+                    pc.id_material,
+                    pc.id_material_kit,
+                    pc.id_proyecto,
+                    pc.id_familia,
+                    bd.id_bom
+                FROM plan_diario_consumos pc
+                INNER JOIN bom_detalle bd
+                    ON bd.id_detalle = pc.id_bom_detalle
+                WHERE pc.id_bom_detalle = @idBomDetalle
+                  AND pc.fecha_produccion = @fechaProduccion
+                ORDER BY pc.fecha_consumo DESC
+                LIMIT 1;
+                """;
+
+            buscarCmd.Parameters.AddWithValue(
+                "@idBomDetalle",
+                request.IdBomDetalle
+            );
+
+            buscarCmd.Parameters.AddWithValue(
+                "@fechaProduccion",
+                request.FechaSurtido.Date
+            );
+
+            await using var reader =
+                await buscarCmd.ExecuteReaderAsync();
+
+            if (!await reader.ReadAsync())
+            {
+                await transaction.RollbackAsync();
+
+                return new ResultadoDeshacerEscaneoDto
+                {
+                    Exitoso = false,
+                    Mensaje = "No hay consumo registrado para revertir en este material y fecha.",
+                    IdBomDetalle = request.IdBomDetalle
+                };
+            }
+
+            long idConsumo =
+                Convert.ToInt64(reader["id_consumo"]);
+
+            string serialKit =
+                Convert.ToString(reader["serial_kit"]) ?? string.Empty;
+
+            decimal cantidadConsumida =
+                Convert.ToDecimal(reader["cantidad_consumida"]);
+
+            decimal cantidadAplicadaLinea =
+                Convert.ToDecimal(reader["cantidad_aplicada_linea"]);
+
+            int idMaterial =
+                Convert.ToInt32(reader["id_material"]);
+
+            int idProyecto =
+                Convert.ToInt32(reader["id_proyecto"]);
+
+            int idFamilia =
+                Convert.ToInt32(reader["id_familia"]);
+
+            long? idMaterialKit =
+                reader.IsDBNull(reader.GetOrdinal("id_material_kit"))
+                    ? null
+                    : (long?)Convert.ToInt64(reader["id_material_kit"]);
+
+            long? idBom =
+                reader.IsDBNull(reader.GetOrdinal("id_bom"))
+                    ? null
+                    : (long?)Convert.ToInt64(reader["id_bom"]);
+
+            await reader.CloseAsync();
+
+            // Encuentra el inventario de línea asociado.
+            long idInventarioLinea;
+            decimal saldoAnteriorLinea;
+
+            await using var lineaCmd =
+                connection.CreateCommand();
+
+            lineaCmd.Transaction = transaction;
+            lineaCmd.CommandTimeout = 30;
+
+            if (idBom.HasValue)
+            {
+                lineaCmd.CommandText = """
+                    SELECT
+                        il.id_inventario_linea,
+                        il.cantidad_disponible
+                    FROM inventario_linea il
+                    WHERE il.id_proyecto = @idProyecto
+                      AND il.id_familia = @idFamilia
+                      AND il.id_bom = @idBom
+                      AND il.id_material = @idMaterial
+                    LIMIT 1;
+                    """;
+
+                lineaCmd.Parameters.AddWithValue(
+                    "@idBom",
+                    idBom.Value
+                );
+            }
+            else
+            {
+                lineaCmd.CommandText = """
+                    SELECT
+                        il.id_inventario_linea,
+                        il.cantidad_disponible
+                    FROM inventario_linea il
+                    WHERE il.id_proyecto = @idProyecto
+                      AND il.id_familia = @idFamilia
+                      AND il.id_material = @idMaterial
+                    LIMIT 1;
+                    """;
+            }
+
+            lineaCmd.Parameters.AddWithValue(
+                "@idProyecto",
+                idProyecto
+            );
+
+            lineaCmd.Parameters.AddWithValue(
+                "@idFamilia",
+                idFamilia
+            );
+
+            lineaCmd.Parameters.AddWithValue(
+                "@idMaterial",
+                idMaterial
+            );
+
+            await using var lineaReader =
+                await lineaCmd.ExecuteReaderAsync();
+
+            if (!await lineaReader.ReadAsync())
+            {
+                await lineaReader.CloseAsync();
+                await transaction.RollbackAsync();
+
+                return new ResultadoDeshacerEscaneoDto
+                {
+                    Exitoso = false,
+                    Mensaje = "No se encontró el inventario de línea asociado al material.",
+                    IdBomDetalle = request.IdBomDetalle
+                };
+            }
+
+            idInventarioLinea =
+                Convert.ToInt64(lineaReader["id_inventario_linea"]);
+
+            saldoAnteriorLinea =
+                Convert.ToDecimal(lineaReader["cantidad_disponible"]);
+
+            await lineaReader.CloseAsync();
+
+            decimal saldoNuevoLinea =
+                saldoAnteriorLinea + cantidadAplicadaLinea;
+
+            // Restaura el saldo de lnea.
+            await using var restaurarLineaCmd =
+                connection.CreateCommand();
+
+            restaurarLineaCmd.Transaction = transaction;
+            restaurarLineaCmd.CommandTimeout = 30;
+            restaurarLineaCmd.CommandText = """
+                UPDATE inventario_linea
+                SET
+                    cantidad_disponible = @saldoNuevo,
+                    fecha_actualizacion = CURRENT_TIMESTAMP
+                WHERE id_inventario_linea = @idInventarioLinea
+                  AND cantidad_disponible = @saldoAnterior;
+                """;
+
+            restaurarLineaCmd.Parameters.AddWithValue(
+                "@saldoNuevo",
+                saldoNuevoLinea
+            );
+
+            restaurarLineaCmd.Parameters.AddWithValue(
+                "@idInventarioLinea",
+                idInventarioLinea
+            );
+
+            restaurarLineaCmd.Parameters.AddWithValue(
+                "@saldoAnterior",
+                saldoAnteriorLinea
+            );
+
+            var filasLinea =
+                await restaurarLineaCmd.ExecuteNonQueryAsync();
+
+            if (filasLinea != 1)
+            {
+                await transaction.RollbackAsync();
+
+                return new ResultadoDeshacerEscaneoDto
+                {
+                    Exitoso = false,
+                    Mensaje = "El saldo de lnea cambi durante la reversin.",
+                    IdBomDetalle = request.IdBomDetalle
+                };
+            }
+
+            // Registra el movimiento de reversin en lnea.
+            await using var movimientoReversionCmd =
+                connection.CreateCommand();
+
+            movimientoReversionCmd.Transaction = transaction;
+            movimientoReversionCmd.CommandTimeout = 30;
+            movimientoReversionCmd.CommandText = """
+                INSERT INTO inventario_linea_movimientos (
+                    id_inventario_linea,
+                    fecha_operacion,
+                    id_bom_detalle,
+                    id_material_kit,
+                    tipo_movimiento,
+                    cantidad,
+                    saldo_anterior,
+                    saldo_nuevo,
+                    observaciones,
+                    id_usuario
+                )
+                VALUES (
+                    @idInventarioLinea,
+                    @fechaOperacion,
+                    @idBomDetalle,
+                    @idMaterialKit,
+                    'REVERSION_ESCANEO',
+                    @cantidad,
+                    @saldoAnterior,
+                    @saldoNuevo,
+                    @observaciones,
+                    @idUsuario
+                );
+                """;
+
+            movimientoReversionCmd.Parameters.AddWithValue(
+                "@idInventarioLinea",
+                idInventarioLinea
+            );
+
+            movimientoReversionCmd.Parameters.AddWithValue(
+                "@fechaOperacion",
+                request.FechaSurtido.Date
+            );
+
+            movimientoReversionCmd.Parameters.AddWithValue(
+                "@idBomDetalle",
+                request.IdBomDetalle
+            );
+
+            movimientoReversionCmd.Parameters.AddWithValue(
+                "@idMaterialKit",
+                (object?)idMaterialKit ?? DBNull.Value
+            );
+
+            movimientoReversionCmd.Parameters.AddWithValue(
+                "@cantidad",
+                cantidadAplicadaLinea
+            );
+
+            movimientoReversionCmd.Parameters.AddWithValue(
+                "@saldoAnterior",
+                saldoAnteriorLinea
+            );
+
+            movimientoReversionCmd.Parameters.AddWithValue(
+                "@saldoNuevo",
+                saldoNuevoLinea
+            );
+
+            movimientoReversionCmd.Parameters.AddWithValue(
+                "@observaciones",
+                $"Reversi\u00f3n de escaneo serial {serialKit}."
+            );
+
+            movimientoReversionCmd.Parameters.AddWithValue(
+                "@idUsuario",
+                request.IdUsuario
+            );
+
+            await movimientoReversionCmd.ExecuteNonQueryAsync();
+
+            // Elimina el movimiento de aplicacin original de lnea.
+            await using var eliminarMovimientoCmd =
+                connection.CreateCommand();
+
+            eliminarMovimientoCmd.Transaction = transaction;
+            eliminarMovimientoCmd.CommandTimeout = 30;
+            eliminarMovimientoCmd.CommandText = """
+                DELETE FROM inventario_linea_movimientos
+                WHERE id_inventario_linea = @idInventarioLinea
+                  AND fecha_operacion = @fechaOperacion
+                  AND id_bom_detalle = @idBomDetalle
+                  AND tipo_movimiento = 'APLICACION_PLAN'
+                  AND cantidad = @cantidad
+                  AND id_usuario = @idUsuario
+                LIMIT 1;
+                """;
+
+            eliminarMovimientoCmd.Parameters.AddWithValue(
+                "@idInventarioLinea",
+                idInventarioLinea
+            );
+
+            eliminarMovimientoCmd.Parameters.AddWithValue(
+                "@fechaOperacion",
+                request.FechaSurtido.Date
+            );
+
+            eliminarMovimientoCmd.Parameters.AddWithValue(
+                "@idBomDetalle",
+                request.IdBomDetalle
+            );
+
+            eliminarMovimientoCmd.Parameters.AddWithValue(
+                "@cantidad",
+                cantidadAplicadaLinea
+            );
+
+            eliminarMovimientoCmd.Parameters.AddWithValue(
+                "@idUsuario",
+                request.IdUsuario
+            );
+
+            await eliminarMovimientoCmd.ExecuteNonQueryAsync();
+
+            // Restaura el stock del kit si aplica.
+            if (idMaterialKit.HasValue)
+            {
+                await using var restaurarKitCmd =
+                    connection.CreateCommand();
+
+                restaurarKitCmd.Transaction = transaction;
+                restaurarKitCmd.CommandTimeout = 30;
+                restaurarKitCmd.CommandText = """
+                    UPDATE material_kit
+                    SET
+                        cantidad_disponible = cantidad_disponible + @cantidad,
+                        estado_kit = 'DISPONIBLE',
+                        fecha_actualizacion = CURRENT_TIMESTAMP
+                    WHERE id_material_kit = @idMaterialKit;
+                    """;
+
+                restaurarKitCmd.Parameters.AddWithValue(
+                    "@cantidad",
+                    cantidadConsumida
+                );
+
+                restaurarKitCmd.Parameters.AddWithValue(
+                    "@idMaterialKit",
+                    idMaterialKit.Value
+                );
+
+                await restaurarKitCmd.ExecuteNonQueryAsync();
+            }
+
+            // Elimina el registro de consumo original.
+            await using var eliminarConsumoCmd =
+                connection.CreateCommand();
+
+            eliminarConsumoCmd.Transaction = transaction;
+            eliminarConsumoCmd.CommandTimeout = 30;
+            eliminarConsumoCmd.CommandText = """
+                DELETE FROM plan_diario_consumos
+                WHERE id_consumo = @idConsumo;
+                """;
+
+            eliminarConsumoCmd.Parameters.AddWithValue(
+                "@idConsumo",
+                idConsumo
+            );
+
+            await eliminarConsumoCmd.ExecuteNonQueryAsync();
+
+            // Calcula el nuevo pendiente sumando consumos restantes.
+            decimal nuevoPendiente = 0;
+
+            await using var pendienteCmd =
+                connection.CreateCommand();
+
+            pendienteCmd.Transaction = transaction;
+            pendienteCmd.CommandTimeout = 30;
+            pendienteCmd.CommandText = """
+                SELECT
+                    COALESCE(
+                        bd.plan_diario,
+                        0
+                    ) - COALESCE((
+                        SELECT SUM(pc.cantidad_aplicada_linea)
+                        FROM plan_diario_consumos pc
+                        WHERE pc.id_bom_detalle = @idBomDetalle
+                          AND pc.fecha_produccion = @fechaProduccion
+                    ), 0) AS pendiente
+                FROM bom_detalle bd
+                WHERE bd.id_detalle = @idBomDetalle;
+                """;
+
+            pendienteCmd.Parameters.AddWithValue(
+                "@idBomDetalle",
+                request.IdBomDetalle
+            );
+
+            pendienteCmd.Parameters.AddWithValue(
+                "@fechaProduccion",
+                request.FechaSurtido.Date
+            );
+
+            var resultadoPendiente =
+                await pendienteCmd.ExecuteScalarAsync();
+
+            if (resultadoPendiente is not null &&
+                resultadoPendiente is not DBNull)
+            {
+                nuevoPendiente = Convert.ToDecimal(resultadoPendiente);
+                if (nuevoPendiente < 0) nuevoPendiente = 0;
+            }
+
+            await transaction.CommitAsync();
+
+            return new ResultadoDeshacerEscaneoDto
+            {
+                Exitoso = true,
+                Mensaje = $"Escaneo revertido. Serial {serialKit} deshacido.",
+                IdBomDetalle = request.IdBomDetalle,
+                SerialKitRevertido = serialKit,
+                CantidadRevertida = cantidadAplicadaLinea,
+                NuevoPendiente = nuevoPendiente,
+                NuevoSaldoLinea = saldoNuevoLinea
+            };
+        }
+        catch (Exception)
+        {
+            if (
+                transaction.Connection
+                is not null
+            )
+            {
+                await transaction.RollbackAsync();
+            }
+
+            throw;
+        }
+    }
 }

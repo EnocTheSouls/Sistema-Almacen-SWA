@@ -46,19 +46,7 @@ export function EncabezadoSurtidoMrp({
                         type="button"
                         onClick={onImportarMrp}
                         disabled={importandoMrp}
-                        style={{
-                            ...importButtonStyle,
-
-                            opacity:
-                                importandoMrp
-                                    ? 0.65
-                                    : 1,
-
-                            cursor:
-                                importandoMrp
-                                    ? "not-allowed"
-                                    : "pointer",
-                        }}
+                        style={importButtonStyle}
                     >
                         {importandoMrp
                             ? "Importando..."

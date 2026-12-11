@@ -6,15 +6,7 @@ interface GraficaAvancePlanProps {
     materiales: MaterialPlanDiario[];
 }
 
-interface SegmentoPastel {
-    indice: number;
-    cantidadGrupo: number;
-    completadosGrupo: number;
-    porcentajeInicio: number;
-    porcentajeFin: number;
-    porcentajeCompletadoFin: number;
-    color: string;
-}
+
 
 export function GraficaAvancePlan({
     materiales,
@@ -27,136 +19,31 @@ export function GraficaAvancePlan({
                 material.planDiario > 0
         );
 
-    const totalMateriales =
-        materialesConPlan.length;
+    const totalMateriales = materialesConPlan.length;
 
-    const materialesCompletados =
-        materialesConPlan.filter(
-            (material) =>
-                material.pendiente <= 0
-        ).length;
+    const getEstadoReal = (m: MaterialPlanDiario): "COMPLETADO" | "EN_PROCESO" | "NO_INICIADO" => {
+        if (m.pendiente <= 0) return "COMPLETADO";
+        if ((m.consumido ?? 0) > 0 || (m.entregado ?? 0) > 0) return "EN_PROCESO";
+        return "NO_INICIADO";
+    };
 
-    const porcentajeTotal =
-        totalMateriales > 0
-            ? Math.round(
-                (
-                    materialesCompletados /
-                    totalMateriales
-                ) * 100
-            )
-            : 0;
+    const totalCompletados = materialesConPlan.filter((m) => getEstadoReal(m) === "COMPLETADO").length;
+    const totalEnProceso = materialesConPlan.filter((m) => getEstadoReal(m) === "EN_PROCESO").length;
 
-    const cantidadPorGrupo = 10;
-
-    const totalGrupos =
-        totalMateriales > 0
-            ? Math.ceil(
-                totalMateriales /
-                cantidadPorGrupo
-            )
-            : 0;
-
-    const colores = [
-        "#2563eb",
-        "#7db7f5",
-    ];
-
-    const segmentos: SegmentoPastel[] =
-        Array.from(
-            {
-                length: totalGrupos,
-            },
-            (_, indice) => {
-                const inicioGrupo =
-                    indice *
-                    cantidadPorGrupo;
-
-                const cantidadGrupo =
-                    Math.min(
-                        cantidadPorGrupo,
-                        totalMateriales -
-                        inicioGrupo
-                    );
-
-                const completadosGrupo =
-                    Math.min(
-                        Math.max(
-                            materialesCompletados -
-                            inicioGrupo,
-                            0
-                        ),
-                        cantidadGrupo
-                    );
-
-                const porcentajeInicio =
-                    (
-                        inicioGrupo /
-                        totalMateriales
-                    ) * 100;
-
-                const porcentajeFin =
-                    (
-                        (
-                            inicioGrupo +
-                            cantidadGrupo
-                        ) /
-                        totalMateriales
-                    ) * 100;
-
-                const porcentajeCompletadoFin =
-                    (
-                        (
-                            inicioGrupo +
-                            completadosGrupo
-                        ) /
-                        totalMateriales
-                    ) * 100;
-
-                return {
-                    indice,
-                    cantidadGrupo,
-                    completadosGrupo,
-                    porcentajeInicio,
-                    porcentajeFin,
-                    porcentajeCompletadoFin,
-                    color:
-                        colores[
-                        indice %
-                        colores.length
-                        ],
-                };
-            }
-        );
+    const porcentajeTotal = totalMateriales > 0 ? Math.round((totalCompletados / totalMateriales) * 100) : 0;
+    const porcentajeCompletado = totalMateriales > 0 ? (totalCompletados / totalMateriales) * 100 : 0;
+    const porcentajeEnProceso = totalMateriales > 0 ? (totalEnProceso / totalMateriales) * 100 : 0;
 
     const partesGradiente: string[] = [];
-
-    segmentos.forEach(
-        (segmento) => {
-            // Parte completada del bloque.
-            if (
-                segmento.completadosGrupo >
-                0
-            ) {
-                partesGradiente.push(
-                    `${segmento.color} ` +
-                    `${segmento.porcentajeInicio}% ` +
-                    `${segmento.porcentajeCompletadoFin}%`
-                );
-            }
-
-            // Parte pendiente del mismo bloque.
-            if (
-                segmento.completadosGrupo <
-                segmento.cantidadGrupo
-            ) {
-                partesGradiente.push(
-                    `#e7eef8 ` +
-                    `${segmento.porcentajeCompletadoFin}% ` +
-                    `${segmento.porcentajeFin}%`
-                );
-            }
-        }
-    );
+    if (totalCompletados > 0) {
+        partesGradiente.push("#22c55e 0% " + porcentajeCompletado + "%");
+    }
+    if (totalEnProceso > 0) {
+        partesGradiente.push("#fef08a " + porcentajeCompletado + "% " + (porcentajeCompletado + porcentajeEnProceso) + "%");
+    }
+    if (totalCompletados + totalEnProceso < totalMateriales) {
+        partesGradiente.push("#e7eef8 " + (porcentajeCompletado + porcentajeEnProceso) + "% 100%");
+    }
 
     const fondoPastel =
         totalMateriales > 0
@@ -182,7 +69,7 @@ export function GraficaAvancePlan({
                         porcentajeTotal
                     }
                     title={
-                        `${materialesCompletados} de ` +
+                        `${totalCompletados} de ` +
                         `${totalMateriales} materiales completados`
                     }
                     style={{
@@ -202,7 +89,7 @@ export function GraficaAvancePlan({
 
                 <div style={informacionStyle}>
                     <strong style={cantidadStyle}>
-                        {materialesCompletados}
+                        {totalCompletados}
                     </strong>
 
                     <span style={separadorTextoStyle}>

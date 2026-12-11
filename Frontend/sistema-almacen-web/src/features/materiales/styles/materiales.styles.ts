@@ -124,36 +124,38 @@ export const modalActionsStyle = {
 };
 
 export const primaryButtonStyle = {
-  minHeight: "43px",
-  padding: "10px 18px",
+  minHeight: "40px",
+  padding: "8px 15px",
 
-  border: "none",
-  borderRadius: "9px",
+  border:
+    "1px solid #cbd5e1",
 
-  background: "#1c4e9c",
-  color: "#ffffff",
+  borderRadius: "8px",
 
-  fontSize: "14px",
-  fontWeight: "700",
+  background: "#ffffff",
+  color: "#1c4e9c",
+
+  fontSize: "13.5px",
+  fontWeight: "800",
 
   cursor: "pointer",
   whiteSpace: "nowrap" as const,
 };
 
 export const secondaryButtonStyle = {
-  minHeight: "43px",
-  padding: "10px 17px",
+  minHeight: "40px",
+  padding: "8px 15px",
 
   border:
     "1px solid #cbd5e1",
 
-  borderRadius: "9px",
+  borderRadius: "8px",
 
   background: "#ffffff",
-  color: "#334155",
+  color: "#1c4e9c",
 
-  fontSize: "14px",
-  fontWeight: "700",
+  fontSize: "13.5px",
+  fontWeight: "800",
 
   cursor: "pointer",
   whiteSpace: "nowrap" as const,

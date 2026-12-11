@@ -111,7 +111,7 @@ public static class MaterialKitEndpoints
                             "No se pudo importar la lista de kits",
 
                         detail:
-                            "Ocurrió un error al procesar el archivo Excel.",
+                            ex.Message,
 
                         statusCode:
                             StatusCodes
@@ -124,6 +124,7 @@ public static class MaterialKitEndpoints
             "ImportarMaterialKits"
         )
         .DisableAntiforgery()
+        .DisableRequestTimeout()
         .RequireAuthorization(
             policy =>
                 policy.RequireRole(

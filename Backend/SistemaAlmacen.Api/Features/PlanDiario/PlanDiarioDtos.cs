@@ -822,3 +822,29 @@ public sealed class ResultadoCierrePlanDiarioDto
 
     public decimal PorcentajeCompletado { get; set; }
 }
+
+public sealed class DeshacerEscaneoDto
+{
+    public long IdBomDetalle { get; set; }
+
+    public DateTime FechaSurtido { get; set; }
+
+    public int IdUsuario { get; set; }
+}
+
+public sealed class ResultadoDeshacerEscaneoDto
+{
+    public bool Exitoso { get; set; }
+
+    public string Mensaje { get; set; } = string.Empty;
+
+    public long? IdBomDetalle { get; set; }
+
+    public string? SerialKitRevertido { get; set; }
+
+    public decimal? CantidadRevertida { get; set; }
+
+    public decimal? NuevoPendiente { get; set; }
+
+    public decimal? NuevoSaldoLinea { get; set; }
+}

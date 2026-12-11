@@ -499,28 +499,18 @@ export const headerActionsStyle = {
     gap: "10px",
 };
 
-export const importKitsButtonStyle = {
-    minHeight: "40px",
-    padding: "8px 15px",
-    border: "1px solid #1d4ed8",
-    borderRadius: "8px",
-    background: "#1d4ed8",
-    color: "#ffffff",
-    fontSize: "13.5px",
-    fontWeight: "800",
-    cursor: "pointer",
-};
 export const importButtonStyle = {
     minHeight: "40px",
     padding: "8px 15px",
-    border: "1px solid #102957",
+    border: "1px solid #cbd5e1",
     borderRadius: "8px",
-    background: "#102957",
-    color: "#ffffff",
+    background: "#ffffff",
+    color: "#1c4e9c",
     fontSize: "13.5px",
     fontWeight: "800",
     cursor: "pointer",
 };
+export const importKitsButtonStyle = importButtonStyle;
 
 
 export const formGroupFullStyle = {

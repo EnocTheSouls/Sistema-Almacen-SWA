@@ -47,6 +47,8 @@ type ModalEscaneoPlanDiarioProps = {
 
     onSiguiente: () => void;
 
+    onDeshacerEscaneo: () => Promise<void>;
+
 
 };
 
@@ -64,6 +66,7 @@ export function ModalEscaneoPlanDiario({
     onSinKitPics,
     onSolicitarOmision,
     onSiguiente,
+    onDeshacerEscaneo,
 }: ModalEscaneoPlanDiarioProps) {
     const [
         serial,
@@ -601,6 +604,18 @@ export function ModalEscaneoPlanDiario({
         void procesarSerial(
             serial
         );
+    };
+
+    const manejarDeshacer = async () => {
+        if (procesando) {
+            return;
+        }
+
+        try {
+            await onDeshacerEscaneo();
+        } catch {
+            // El error ya se maneja en el padre o se muestra via resultado.
+        }
     };
     if (
         !abierto ||
@@ -1283,6 +1298,35 @@ export function ModalEscaneoPlanDiario({
                             </button>
                         )}
 
+                    {!material.esTape &&
+                        seriales.length > 0 &&
+                        !procesando && (
+                            <button
+                                type="button"
+                                disabled={procesando}
+                                onClick={() => {
+                                    void manejarDeshacer();
+                                }}
+                                style={{
+                                    ...botonDeshacerStyle,
+
+                                    opacity:
+                                        procesando
+                                            ? 0.6
+                                            : 1,
+
+                                    cursor:
+                                        procesando
+                                            ? "not-allowed"
+                                            : "pointer",
+                                }}
+                            >
+                                {procesando
+                                    ? "Revirtiendo..."
+                                    : "Deshacer ultimo escaneo"}
+                            </button>
+                        )}
+
                     <button
                         type="button"
                         disabled={procesando}
@@ -1747,6 +1791,20 @@ const botonPasarSiguienteStyle = {
 
     background: "#ffffff",
     color: "#c2410c",
+
+    fontWeight: 800,
+} as const;
+
+const botonDeshacerStyle = {
+    alignSelf: "flex-start",
+    minHeight: "42px",
+    padding: "0 16px",
+
+    border: "1px solid #b91c1c",
+    borderRadius: "8px",
+
+    background: "#ffffff",
+    color: "#b91c1c",
 
     fontWeight: 800,
 } as const;

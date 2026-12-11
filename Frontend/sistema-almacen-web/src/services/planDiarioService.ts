@@ -364,3 +364,34 @@ export async function cerrarPlanDiario(
 
     return respuesta.data;
 }
+
+export type DeshacerEscaneoRequest = {
+    idBomDetalle: number;
+    fechaSurtido: string;
+    idUsuario: number;
+};
+
+export type DeshacerEscaneoResultado = {
+    exitoso: boolean;
+    mensaje: string;
+    idBomDetalle: number | null;
+    serialKitRevertido: string | null;
+    cantidadRevertida: number | null;
+    nuevoPendiente: number | null;
+    nuevoSaldoLinea: number | null;
+};
+
+// Revierte el ltimo escaneo registrado para un material.
+export async function deshacerUltimoEscaneo(
+    solicitud: DeshacerEscaneoRequest
+) {
+    const respuesta =
+        await apiClient.post<
+            DeshacerEscaneoResultado
+        >(
+            "/plan-diario/deshacer-escaneo",
+            solicitud
+        );
+
+    return respuesta.data;
+}

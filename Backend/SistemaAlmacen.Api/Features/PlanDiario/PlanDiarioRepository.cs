@@ -127,6 +127,7 @@ public sealed partial class PlanDiarioRepository
             WITH arnes_actual AS (
                 SELECT
                     a.id_arnes,
+                    a.id_familia,
                     a.numero_parte_arnes,
                     f.nombre AS familia,
                     RIGHT(
@@ -150,23 +151,21 @@ public sealed partial class PlanDiarioRepository
                 FROM requerimientos_mrp AS r2
                 CROSS JOIN arnes_actual AS act
                 WHERE r2.fecha_eta < @fechaProduccion
-                  AND NULLIF(TRIM(r2.familia), '') IS NOT NULL
                   AND (
-                        UPPER(TRIM(r2.familia)) =
-                            UPPER(TRIM(act.numero_parte_arnes))
-                        OR UPPER(TRIM(act.familia)) =
-                            UPPER(
-                                TRIM(CONCAT(
-                                    r2.familia,
-                                    ' ',
-                                    act.arnes_4d
-                                ))
+                        r2.id_familia = act.id_familia
+                        OR (
+                            r2.id_familia IS NULL
+                            AND NULLIF(TRIM(r2.familia), '') IS NOT NULL
+                            AND (
+                                  UPPER(TRIM(r2.familia)) = UPPER(TRIM(act.numero_parte_arnes))
+                                  OR UPPER(TRIM(act.familia)) = UPPER(TRIM(CONCAT(r2.familia, ' ', act.arnes_4d)))
+                                  OR UPPER(TRIM(act.familia)) LIKE CONCAT(UPPER(TRIM(r2.familia)), '%')
+                                  OR UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')) = UPPER(REPLACE(TRIM(r2.familia),'CNR','CORNER'))
+                                  OR UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')) LIKE CONCAT(UPPER(REPLACE(TRIM(r2.familia),'CNR','CORNER')), '%')
+                                  OR TRIM(REPLACE(REPLACE(UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')),' RR ',' '),' FR ',' '))
+                                     = TRIM(REPLACE(REPLACE(UPPER(REPLACE(TRIM(r2.familia),'CNR','CORNER')),' RR ',' '),' FR ',' '))
                             )
-                        OR UPPER(TRIM(act.familia)) LIKE
-                            CONCAT(
-                                UPPER(TRIM(r2.familia)),
-                                '%'
-                            )
+                        )
                   )
                 GROUP BY
                     r2.numero_material,
@@ -180,6 +179,8 @@ public sealed partial class PlanDiarioRepository
                         PARTITION BY r.numero_material
                         ORDER BY
                             CASE
+                                WHEN r.id_familia = act.id_familia
+                                    THEN 0
                                 WHEN UPPER(TRIM(r.familia)) =
                                      UPPER(TRIM(act.numero_parte_arnes))
                                     THEN 1
@@ -203,21 +204,21 @@ public sealed partial class PlanDiarioRepository
                 FROM requerimientos_mrp AS r
                 CROSS JOIN arnes_actual AS act
                 WHERE r.fecha_eta = @fechaProduccion
-                  AND NULLIF(TRIM(r.familia), '') IS NOT NULL
                   AND (
-                        UPPER(TRIM(r.familia)) =
-                            UPPER(TRIM(act.numero_parte_arnes))
-                        OR UPPER(TRIM(act.familia)) =
-                            UPPER(TRIM(CONCAT(
-                                r.familia,
-                                ' ',
-                                act.arnes_4d
-                            )))
-                        OR UPPER(TRIM(act.familia)) LIKE
-                            CONCAT(
-                                UPPER(TRIM(r.familia)),
-                                '%'
+                        r.id_familia = act.id_familia
+                        OR (
+                            r.id_familia IS NULL
+                            AND NULLIF(TRIM(r.familia), '') IS NOT NULL
+                            AND (
+                                  UPPER(TRIM(r.familia)) = UPPER(TRIM(act.numero_parte_arnes))
+                                  OR UPPER(TRIM(act.familia)) = UPPER(TRIM(CONCAT(r.familia, ' ', act.arnes_4d)))
+                                  OR UPPER(TRIM(act.familia)) LIKE CONCAT(UPPER(TRIM(r.familia)), '%')
+                                  OR UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')) = UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER'))
+                                  OR UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')) LIKE CONCAT(UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER')), '%')
+                                  OR TRIM(REPLACE(REPLACE(UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')),' RR ',' '),' FR ',' '))
+                                     = TRIM(REPLACE(REPLACE(UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER')),' RR ',' '),' FR ',' '))
                             )
+                        )
                   )
             ),
             bom_qty_reqd AS (
@@ -273,23 +274,21 @@ public sealed partial class PlanDiarioRepository
                     LIMIT 1
                 )
                   AND r.fecha_eta < @fechaProduccion
-                  AND NULLIF(TRIM(r.familia), '') IS NOT NULL
                   AND (
-                        UPPER(TRIM(r.familia)) =
-                            UPPER(TRIM(act.numero_parte_arnes))
-                        OR UPPER(TRIM(act.familia)) =
-                            UPPER(
-                                TRIM(CONCAT(
-                                    r.familia,
-                                    ' ',
-                                    act.arnes_4d
-                                ))
+                        r.id_familia = act.id_familia
+                        OR (
+                            r.id_familia IS NULL
+                            AND NULLIF(TRIM(r.familia), '') IS NOT NULL
+                            AND (
+                                  UPPER(TRIM(r.familia)) = UPPER(TRIM(act.numero_parte_arnes))
+                                  OR UPPER(TRIM(act.familia)) = UPPER(TRIM(CONCAT(r.familia, ' ', act.arnes_4d)))
+                                  OR UPPER(TRIM(act.familia)) LIKE CONCAT(UPPER(TRIM(r.familia)), '%')
+                                  OR UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')) = UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER'))
+                                  OR UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')) LIKE CONCAT(UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER')), '%')
+                                  OR TRIM(REPLACE(REPLACE(UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')),' RR ',' '),' FR ',' '))
+                                     = TRIM(REPLACE(REPLACE(UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER')),' RR ',' '),' FR ',' '))
                             )
-                        OR UPPER(TRIM(act.familia)) LIKE
-                            CONCAT(
-                                UPPER(TRIM(r.familia)),
-                                '%'
-                            )
+                        )
                   )
                 GROUP BY bd.id_detalle
             ),
@@ -325,13 +324,21 @@ public sealed partial class PlanDiarioRepository
                 )
                   AND r.fecha_eta > od.fecha_origen
                   AND r.fecha_eta < @fechaProduccion
-                  AND NULLIF(TRIM(r.familia), '') IS NOT NULL
                   AND (
-                        UPPER(TRIM(r.familia)) =
-                            UPPER(TRIM(act.numero_parte_arnes))
-                        OR UPPER(TRIM(act.familia)) =
-                            UPPER(TRIM(CONCAT(r.familia, ' ', act.arnes_4d)))
-                        OR UPPER(TRIM(act.familia)) LIKE CONCAT(UPPER(TRIM(r.familia)), '%')
+                        r.id_familia = act.id_familia
+                        OR (
+                            r.id_familia IS NULL
+                            AND NULLIF(TRIM(r.familia), '') IS NOT NULL
+                            AND (
+                                  UPPER(TRIM(r.familia)) = UPPER(TRIM(act.numero_parte_arnes))
+                                  OR UPPER(TRIM(act.familia)) = UPPER(TRIM(CONCAT(r.familia, ' ', act.arnes_4d)))
+                                  OR UPPER(TRIM(act.familia)) LIKE CONCAT(UPPER(TRIM(r.familia)), '%')
+                                  OR UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')) = UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER'))
+                                  OR UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')) LIKE CONCAT(UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER')), '%')
+                                  OR TRIM(REPLACE(REPLACE(UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')),' RR ',' '),' FR ',' '))
+                                     = TRIM(REPLACE(REPLACE(UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER')),' RR ',' '),' FR ',' '))
+                            )
+                        )
                   )
                 GROUP BY bd.id_detalle
             )

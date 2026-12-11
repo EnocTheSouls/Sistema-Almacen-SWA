@@ -298,26 +298,27 @@ export function TablaPlanDiario({
 
                                
                                 return (
-                                    <button
+                                    <div
                                         key={material.idBomDetalle}
-                                        type="button"
-                                        disabled={!puedeEscanear}
+                                        role="button"
+                                        tabIndex={0}
                                         onClick={() => {
-
-                                        
-
-                                            if (!puedeEscanear) {
-                                                return;
-                                            }
-
                                             onEscanear(material);
+                                        }}
+                                        onKeyDown={(e) => {
+                                            if (
+                                                e.key === "Enter" ||
+                                                e.key === " "
+                                            ) {
+                                                e.preventDefault();
+                                                onEscanear(material);
+                                            }
                                         }}
                                         style={{
                                             ...tarjetaMaterialStyle,
-                                            opacity: puedeEscanear ? 1 : 0.6,
-                                            cursor: puedeEscanear
-                                                ? "pointer"
-                                                : "not-allowed",
+                                            touchAction: "manipulation",
+                                            WebkitTapHighlightColor:
+                                                "transparent",
                                         }}
                                     >
                                         <div
@@ -354,8 +355,6 @@ export function TablaPlanDiario({
                                                     {material.descripcion}
                                                 </div>
                                             </div>
-
-
                                         </div>
 
                                         <div
@@ -446,9 +445,7 @@ export function TablaPlanDiario({
                                                 </span>
                                             </div>
                                         </div>
-
-
-                                    </button>
+                                    </div>
                                 );
                             }
                         )}
@@ -549,7 +546,7 @@ export function TablaPlanDiario({
                                 <th
                                     style={{
                                         ...textoEncabezadoStyle,
-                                        width: "28%",
+                                        width: "20%",
                                     }}
                                 >
                                     Material Name
@@ -1126,7 +1123,7 @@ const accionesCeldaStyle = {
 const estadoStyle = {
     display: "inline-flex",
     justifyContent: "center",
-    minWidth: "78px",
+    minWidth: "55px",
     maxWidth: "100%",
     padding: "5px 7px",
     borderRadius: "999px",
@@ -1135,7 +1132,7 @@ const estadoStyle = {
 } as const;
 
 const botonStyle = {
-    minWidth: "84px",
+    minWidth: "59px",
     padding: "7px 9px",
     border: "1px solid #93c5fd",
     borderRadius: "8px",
@@ -1152,7 +1149,7 @@ const paginacionStyle = {
 } as const;
 
 const botonPaginaStyle = {
-    minWidth: "100px",
+    minWidth: "70px",
     padding: "8px 14px",
     border: "1px solid #cbd5e1",
     borderRadius: "8px",
@@ -1163,7 +1160,7 @@ const botonPaginaStyle = {
 } as const;
 
 const paginaActualStyle = {
-    minWidth: "70px",
+    minWidth: "49px",
     textAlign: "center",
     color: "#475569",
     fontWeight: 700,

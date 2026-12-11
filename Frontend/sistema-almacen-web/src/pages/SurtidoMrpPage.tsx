@@ -103,6 +103,7 @@ import {
     resolverPosposicion,
     solicitarPosposicion,
     cerrarPlanDiario,
+    deshacerUltimoEscaneo,
 } from "../services/planDiarioService";
 
 import type {
@@ -272,6 +273,7 @@ export function SurtidoMrpPage() {
     ] = useState(
         filtrosGuardados.familia
     );
+   
 
     const [
         busqueda,
@@ -1149,7 +1151,7 @@ export function SurtidoMrpPage() {
     }, [
         fecha,
     ]);
-
+    
     // Carga las familias cuando
     // cambia el proyecto.
     useEffect(() => {
@@ -1569,7 +1571,7 @@ export function SurtidoMrpPage() {
         if (esFechaFutura(fecha)) {
             setErrorEscaneo(
                 "No se permite registrar incidencias "
-                + "en una fecha posterior al d�a actual."
+                + "en una fecha posterior al dia actual."
             );
 
             return;
@@ -1742,7 +1744,7 @@ export function SurtidoMrpPage() {
                     .toUpperCase()
             ) {
                 setErrorEscaneo(
-                    "El n�mero de parte capturado "
+                    "El numero de parte capturado "
                     + "no corresponde al Tape actual."
                 );
 
@@ -1921,6 +1923,71 @@ export function SurtidoMrpPage() {
         // conservando la página/posición actual.
         setMaterialPlanSeleccionado(null);
         setModalEscaneoAbierto(false);
+    };
+
+    const manejarDeshacerEscaneo = async () => {
+        if (
+            !materialPlanSeleccionado ||
+            !fecha ||
+            !proyecto ||
+            !familia
+        ) {
+            setErrorEscaneo(
+                "No se pudo identificar el material para deshacer."
+            );
+            return;
+        }
+
+        if (idUsuarioActual <= 0) {
+            setErrorEscaneo(
+                "No se pudo identificar al usuario actual."
+            );
+            return;
+        }
+
+        try {
+            setProcesandoEscaneo(true);
+            setErrorEscaneo("");
+
+            const resultado =
+                await deshacerUltimoEscaneo({
+                    idBomDetalle:
+                        materialPlanSeleccionado.idBomDetalle,
+                    fechaSurtido: fecha,
+                    idUsuario: idUsuarioActual,
+                });
+
+            setResultadoEscaneo(null);
+
+            if (!resultado.exitoso) {
+                setErrorEscaneo(
+                    resultado.mensaje ||
+                    "No se pudo deshacer el ltimo escaneo."
+                );
+                return;
+            }
+
+            // Recarga el plan para reflejar el nuevo pendiente y saldo.
+            await cargarPlanDiario(
+                fecha,
+                proyecto,
+                familia
+            );
+
+            setErrorEscaneo(
+                resultado.mensaje ||
+                "ltimo escaneo deshacido correctamente."
+            );
+        } catch (errorActual) {
+            setErrorEscaneo(
+                obtenerMensajeError(
+                    errorActual,
+                    "No se pudo deshacer el ltimo escaneo."
+                )
+            );
+        } finally {
+            setProcesandoEscaneo(false);
+        }
     };
 
     const manejarEscaneoPlanDiario =
@@ -2133,7 +2200,6 @@ export function SurtidoMrpPage() {
                             importandoMrp
                         }
                     />
-
 
                     {mensajeImportacionMrp && (
                         <div style={successStyle}>
@@ -2438,6 +2504,10 @@ export function SurtidoMrpPage() {
 
                         onSiguiente={
                             manejarSiguienteMaterial
+                        }
+
+                        onDeshacerEscaneo={
+                            manejarDeshacerEscaneo
                         }
                     />
                 </section>

@@ -78,15 +78,10 @@ const titleStyle = {
 };
 
 const headerActionsStyle = {
-  width: "100%",
-
   display: "flex",
   alignItems: "center",
-  justifyContent: "space-between",
-
-  gap: "20px",
-  marginTop: "18px",
-
+  justifyContent: "flex-start",
+  gap: "10px",
   flexWrap: "wrap" as const,
 };
 
@@ -98,18 +93,18 @@ const importActionsStyle = {
 };
 
 const importButtonStyle = {
-  minHeight: "43px",
-  padding: "10px 18px",
+  minHeight: "40px",
+  padding: "8px 15px",
 
   border:
-    "1px solid #1c4e9c",
+    "1px solid #cbd5e1",
 
-  borderRadius: "9px",
+  borderRadius: "8px",
   background: "#ffffff",
   color: "#1c4e9c",
 
-  fontSize: "14px",
-  fontWeight: "700",
+  fontSize: "13.5px",
+  fontWeight: "800",
 
   cursor: "pointer",
   whiteSpace: "nowrap" as const,

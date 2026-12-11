@@ -252,5 +252,26 @@ public static class PlanDiarioEndpoints
         )
         .RequireAuthorization();
 
+        // Revierte el ltimo escaneo de un material del plan diario.
+        app.MapPost(
+            "/api/plan-diario/deshacer-escaneo",
+            async (
+                DeshacerEscaneoDto request,
+                PlanDiarioRepository repository
+            ) =>
+            {
+                var resultado =
+                    await repository
+                        .DeshacerUltimoConsumoAsync(
+                            request
+                        );
+
+                return resultado.Exitoso
+                    ? Results.Ok(resultado)
+                    : Results.BadRequest(resultado);
+            }
+        )
+        .RequireAuthorization();
+
     }
 }
