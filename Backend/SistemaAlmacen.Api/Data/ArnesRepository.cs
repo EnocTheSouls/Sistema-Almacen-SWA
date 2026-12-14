@@ -249,7 +249,7 @@ public sealed class ArnesRepository
             Convert.ToInt32(resultado)
         );
     }
-    // Busca un arnes existente o lo crea durante la importaciÃ³n.
+    // Busca un arnes existente o lo crea durante la importacion.
     public async Task<Arnes?> ObtenerOCrearAsync(
     int idFamilia,
     string numeroParteArnes,
@@ -327,7 +327,7 @@ public sealed class ArnesRepository
     await CrearAsync(
             idFamilia,
             numeroParteLimpio,
-            "Creado automÃ¡ticamente desde importaciÃ³n 5MF",
+            "Creado automÃ¡ticamente desde importacion 5MF",
             nivelDisenoLimpio,
             fechaVigencia
         );

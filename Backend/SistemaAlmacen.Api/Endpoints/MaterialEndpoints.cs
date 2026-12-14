@@ -4,7 +4,7 @@ using SistemaAlmacen.Api.Dtos;
 
 namespace SistemaAlmacen.Api.Endpoints;
 
-// Define las rutas HTTP del mÃ³dulo de materiales.
+// Define las rutas HTTP del modulo de materiales.
 public static class MaterialEndpoints
 {
     public static void MapMaterialEndpoints(
@@ -196,7 +196,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "La etiqueta no corresponde a una relaciÃ³n activa y vigente del BOM."
+                                "La etiqueta no corresponde a una relacion activa y vigente del BOM."
                         }
                     );
                 }
@@ -223,7 +223,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "La informaciÃ³n del QR no coincide con la relaciÃ³n registrada en el BOM."
+                                "La informacion del QR no coincide con la relacion registrada en el BOM."
                         }
                     );
                 }
@@ -237,7 +237,7 @@ public static class MaterialEndpoints
             "ValidarMaterialQr"
         );
         // Obtiene el contexto BOM de un material
-        // para la estaciÃ³n seleccionada.
+        // para la estacion seleccionada.
         grupo.MapGet(
             "/{idMaterial:int}/contexto-estacion/{idEstacion:int}",
             async (
@@ -254,7 +254,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El material o la estaciÃ³n no son vÃ¡lidos."
+                                "El material o la estacion no son vÃ¡lidos."
                         }
                     );
                 }
@@ -272,7 +272,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "La etiqueta no corresponde a una relaciÃ³n activa y vigente del BOM."
+                                "La etiqueta no corresponde a una relacion activa y vigente del BOM."
                         }
                     );
                 }
@@ -284,6 +284,245 @@ public static class MaterialEndpoints
         )
         .WithName(
             "ObtenerContextoMaterialEstacion"
+        );
+
+        // Valida una etiqueta QR para requisicion extraordinaria:
+        // identifica el material SIN exigir BOM vigente ni relacion
+        // con el plan. Solo valida existencia del material activo
+        // y consistencia etiqueta-material (id + numero de parte).
+        grupo.MapPost(
+            "/validar-qr-requisicion",
+            async (
+                ValidarMaterialQrDto dto,
+                BomRepository bomRepository) =>
+            {
+                if (
+                    dto is null ||
+                    string.IsNullOrWhiteSpace(
+                        dto.ContenidoQr
+                    )
+                )
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje =
+                                "El contenido del QR es obligatorio."
+                        }
+                    );
+                }
+
+                var resultadoLectura =
+                    InterpretarQr(
+                        dto.ContenidoQr
+                    );
+
+                if (!resultadoLectura.EsValido)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje =
+                                resultadoLectura.Mensaje
+                        }
+                    );
+                }
+
+                var datosQr =
+                    resultadoLectura.Datos!;
+
+                // 1) Relacion exacta de la etiqueta, sin exigir vigencia.
+                var contexto =
+                    await bomRepository
+                        .ObtenerContextoQrAsync(
+                            datosQr.IdBomDetalle,
+                            exigirBomVigente: false
+                        );
+
+                // 2) Relacion del material por arnes, sin exigir vigencia.
+                if (contexto is null)
+                {
+                    contexto =
+                        await bomRepository
+                            .ObtenerContextoQrPorMaterialAsync(
+                                datosQr.IdArnes,
+                                datosQr.IdMaterial,
+                                exigirBomVigente: false
+                            );
+                }
+
+                // 3) Solo catalogo: el material existe aunque ya no
+                //    tenga relacion BOM vigente (o nunca la tuvo).
+                if (contexto is null)
+                {
+                    contexto =
+                        await bomRepository
+                            .ObtenerContextoSoloMaterialRequisicionAsync(
+                                datosQr.IdMaterial
+                            );
+                }
+
+                if (contexto is null)
+                {
+                    return Results.NotFound(
+                        new
+                        {
+                            mensaje =
+                                "El material de la etiqueta no existe en el catalogo activo."
+                        }
+                    );
+                }
+
+                // Consistencia etiqueta-material: id y numero de parte.
+                // No se comparan proyecto/familia/arnes/estacion del QR
+                // porque pueden estar desactualizados en requisiciones.
+                var coincideMaterial =
+                    contexto.IdMaterial ==
+                        datosQr.IdMaterial &&
+                    contexto.NumeroParteMaterial
+                        .Trim()
+                        .Equals(
+                            datosQr.NumeroParteMaterial,
+                            StringComparison.OrdinalIgnoreCase
+                        );
+
+                if (!coincideMaterial)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje =
+                                "La etiqueta no coincide con el material indicado."
+                        }
+                    );
+                }
+
+                // Requisicion extraordinaria: sin limite por plan diario.
+                contexto.Plan = null;
+                contexto.BolsasCalculadas = null;
+                contexto.MaximoBolsas = null;
+
+                return Results.Ok(
+                    contexto
+                );
+            }
+        )
+        .WithName(
+            "ValidarMaterialQrRequisicion"
+        );
+
+        // Contexto de un material para requisicion extraordinaria
+        // segun el destino elegido por el usuario. NO exige BOM
+        // vigente ni relacion en el plan.
+        grupo.MapGet(
+            "/{idMaterial:int}/contexto-requisicion",
+            async (
+                int idMaterial,
+                int idProyecto,
+                int idFamilia,
+                int idEstacion,
+                BomRepository bomRepository,
+                MaterialRepository materialRepository) =>
+            {
+                if (idMaterial <= 0)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje =
+                                "El material no es valido."
+                        }
+                    );
+                }
+
+                if (idProyecto <= 0)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje =
+                                "El proyecto es obligatorio."
+                        }
+                    );
+                }
+
+                if (idFamilia <= 0)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje =
+                                "La familia es obligatoria."
+                        }
+                    );
+                }
+
+                if (idEstacion <= 0)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje =
+                                "La estacion es obligatoria."
+                        }
+                    );
+                }
+
+                var material =
+                    await materialRepository
+                        .ObtenerPorIdAsync(
+                            idMaterial
+                        );
+
+                if (material is null)
+                {
+                    return Results.NotFound(
+                        new
+                        {
+                            mensaje =
+                                $"No existe un material con el identificador {idMaterial}."
+                        }
+                    );
+                }
+
+                if (!material.Activo)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje =
+                                $"El material {material.NumeroParteMaterial} esta inactivo."
+                        }
+                    );
+                }
+
+                var contexto =
+                    await bomRepository
+                        .ObtenerContextoMaterialRequisicionAsync(
+                            idMaterial,
+                            idProyecto,
+                            idFamilia,
+                            idEstacion
+                        );
+
+                if (contexto is null)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje =
+                                "El destino seleccionado no es valido."
+                        }
+                    );
+                }
+
+                return Results.Ok(
+                    contexto
+                );
+            }
+        )
+        .WithName(
+            "ObtenerContextoMaterialRequisicion"
         );
 
         // Obtiene las estaciones relacionadas
@@ -340,7 +579,7 @@ public static class MaterialEndpoints
         );
 
 
-        // Relaciona una estaciÃ³n
+        // Relaciona una estacion
         // directamente con un material.
         grupo.MapPost(
             "/{idMaterial:int}/estaciones",
@@ -368,7 +607,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "Selecciona una estaciÃ³n vÃ¡lida."
+                                "Selecciona una estacion vÃ¡lida."
                         }
                     );
                 }
@@ -403,7 +642,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "No se encontrouna estaciÃ³n activa con ese identificador."
+                                "No se encontrouna estacion activa con ese identificador."
                         }
                     );
                 }
@@ -412,7 +651,7 @@ public static class MaterialEndpoints
                     new
                     {
                         mensaje =
-                            "La estaciÃ³n fue relacionada con el material.",
+                            "La estacion fue relacionada con el material.",
 
                         relacion
                     }
@@ -430,8 +669,8 @@ public static class MaterialEndpoints
         );
 
 
-        // Quita la relaciÃ³n entre
-        // un material y una estaciÃ³n.
+        // Quita la relacion entre
+        // un material y una estacion.
         grupo.MapDelete(
             "/{idMaterial:int}/estaciones/{idEstacion:int}",
             async (
@@ -449,7 +688,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El material o la estaciÃ³n no son vÃ¡lidos."
+                                "El material o la estacion no son vÃ¡lidos."
                         }
                     );
                 }
@@ -467,7 +706,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "No existe una relaciÃ³n activa entre el material y la estaciÃ³n."
+                                "No existe una relacion activa entre el material y la estacion."
                         }
                     );
                 }
@@ -532,7 +771,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "La descripciÃ³n del material es obligatoria."
+                                "La descripcion del material es obligatoria."
                         }
                     );
                 }
@@ -547,7 +786,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "La descripciÃ³n no puede exceder 255 caracteres."
+                                "La descripcion no puede exceder 255 caracteres."
                         }
                     );
                 }
@@ -577,7 +816,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo QR no puede exceder 100 caracteres."
+                                "El codigo QR no puede exceder 100 caracteres."
                         }
                     );
                 }
@@ -607,7 +846,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo generico es obligatorio."
+                                "El codigo generico es obligatorio."
                         }
                     );
                 }
@@ -622,7 +861,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo generico debe contener exactamente un carÃ¡cter."
+                                "El codigo generico debe contener exactamente un carÃ¡cter."
                         }
                     );
                 }
@@ -649,7 +888,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo generico debe ser C, P, S o W."
+                                "El codigo generico debe ser C, P, S o W."
                         }
                     );
                 }
@@ -746,7 +985,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "Ya existe un material con el mismo nÃºmero de parte, cÃ³digo QR o serial de kits."
+                                "Ya existe un material con el mismo nÃºmero de parte, codigo QR o serial de kits."
                         }
                     );
                 }
@@ -812,7 +1051,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "La descripciÃ³n es obligatoria."
+                                "La descripcion es obligatoria."
                         }
                     );
                 }
@@ -827,7 +1066,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo generico es obligatorio."
+                                "El codigo generico es obligatorio."
                         }
                     );
                 }
@@ -854,7 +1093,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El cÃ³digo generico debe ser C, P, S o W."
+                                "El codigo generico debe ser C, P, S o W."
                         }
                     );
                 }
@@ -1035,7 +1274,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El cÃ³digo escaneado no es una etiqueta QR vÃ¡lida del Sistema Web de Almacen."
+                "El codigo escaneado no es una etiqueta QR vÃ¡lida del Sistema Web de Almacen."
             );
         }
 
@@ -1170,7 +1409,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "La versiÃ³n de la etiqueta QR no es compatible."
+                "La version de la etiqueta QR no es compatible."
             );
         }
 
@@ -1235,7 +1474,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El identificador de la estaciÃ³n no es vÃ¡lido."
+                "El identificador de la estacion no es vÃ¡lido."
             );
         }
 

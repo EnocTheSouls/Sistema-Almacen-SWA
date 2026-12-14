@@ -571,7 +571,7 @@ export function ModalEscaneoPlanDiario({
                             onSiguiente();
 
                         }
-                    }, 1500);
+                    }, 600);
 
             }
             else {

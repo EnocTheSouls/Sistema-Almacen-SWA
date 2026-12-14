@@ -252,6 +252,41 @@ public static class PlanDiarioEndpoints
         )
         .RequireAuthorization();
 
+        app.MapGet(
+            "/api/plan-diario/cierres",
+            async (
+                string? fecha,
+                string? proyecto,
+                string? familia,
+                int? idArnes,
+                string? tipo,
+                PlanDiarioRepository repository
+            ) =>
+            {
+                DateTime? fechaConsulta = null;
+
+                if (
+                    !string.IsNullOrWhiteSpace(fecha) &&
+                    DateTime.TryParse(fecha, out var fechaValor)
+                )
+                {
+                    fechaConsulta = fechaValor.Date;
+                }
+
+                var registros =
+                    await repository
+                        .ObtenerCierresAsync(
+                            fechaConsulta,
+                            proyecto,
+                            familia,
+                            idArnes,
+                            tipo
+                        );
+
+                return Results.Ok(registros);
+            }
+        ).RequireAuthorization();
+
         // Revierte el ltimo escaneo de un material del plan diario.
         app.MapPost(
             "/api/plan-diario/deshacer-escaneo",

@@ -339,6 +339,7 @@ export type CierrePlanDiarioRequest = {
     proyecto: string;
     familia: string;
     idUsuario: number;
+    tipo?: string;
 };
 
 export type ResultadoCierrePlanDiario = {
@@ -348,6 +349,8 @@ export type ResultadoCierrePlanDiario = {
     materialesTotales: number;
     materialesCompletados: number;
     porcentajeCompletado: number;
+    tipo?: string;
+    materialesFaltantes?: number;
 };
 
 // Guarda un registro (snapshot) del surtido actual.
@@ -360,6 +363,56 @@ export async function cerrarPlanDiario(
         >(
             "/plan-diario/cerrar",
             solicitud
+        );
+
+    return respuesta.data;
+}
+
+export type FaltanteEntrega = {
+    numeroParte: string;
+    descripcion: string;
+    planDiario: number;
+    entregado: number;
+    pendiente: number;
+    sobranteEnLinea: number;
+    cantidadDisponible: number;
+    agotado: boolean;
+};
+
+export type RegistroEntrega = {
+    idCompletado: number;
+    idArnes: number;
+    numeroArnes: string;
+    fechaSurtido: string;
+    proyecto: string;
+    familia: string;
+    materialesTotales: number;
+    materialesCompletados: number;
+    porcentajeCompletado: number;
+    tipo: string;
+    fechaCompletado: string;
+    idUsuario: number;
+    nombreUsuario: string;
+    faltantes: FaltanteEntrega[];
+};
+
+export async function obtenerRegistrosEntrega(
+    parametros: {
+        fecha?: string;
+        proyecto?: string;
+        familia?: string;
+        idArnes?: number;
+        tipo?: string;
+    } = {}
+) {
+    const respuesta =
+        await apiClient.get<
+            RegistroEntrega[]
+        >(
+            "/plan-diario/cierres",
+            {
+                params: parametros,
+            }
         );
 
     return respuesta.data;

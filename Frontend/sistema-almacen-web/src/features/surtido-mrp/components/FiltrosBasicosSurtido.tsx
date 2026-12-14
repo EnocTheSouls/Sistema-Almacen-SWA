@@ -8,6 +8,9 @@ import {
     inputStyle,
     labelStyle,
 } from "../styles/surtidoMrp.styles";
+import {
+    esDiaLaboral,
+} from "../utils/surtidoMrpHelpers";
 
 interface ArnesOption {
     idArnes: number;
@@ -16,8 +19,34 @@ interface ArnesOption {
     sets: number;
 }
 
+function formatearFechaSelect(fecha: string): string {
+    const partes =
+        fecha
+            .split("-")
+            .map(Number);
+
+    const dia =
+        String(
+            partes[2]
+        ).padStart(
+            2,
+            "0"
+        );
+
+    const mes =
+        String(
+            partes[1]
+        ).padStart(
+            2,
+            "0"
+        );
+
+    return `${dia}/${mes}/${partes[0]}`;
+}
+
 interface FiltrosBasicosSurtidoProps {
     fechas: string[];
+    permitirFinDeSemana: boolean;
     fecha: string;
 
     proyectos: string[];
@@ -61,6 +90,7 @@ interface FiltrosBasicosSurtidoProps {
 
 export function FiltrosBasicosSurtido({
     fechas,
+    permitirFinDeSemana,
     fecha,
     proyectos,
     proyecto,
@@ -84,6 +114,13 @@ export function FiltrosBasicosSurtido({
     const fechasOrdenadas =
         [...fechas].sort();
 
+    const fechasVisibles =
+        permitirFinDeSemana
+            ? fechasOrdenadas
+            : fechasOrdenadas.filter(
+                esDiaLaboral
+            );
+
     const fechaMinima =
         fechasOrdenadas[0];
 
@@ -99,14 +136,14 @@ export function FiltrosBasicosSurtido({
             () =>
                 typeof window !== "undefined" &&
                 window.matchMedia(
-                    "(max-width: 767px)"
+                    "(max-width: 1024px)"
                 ).matches
         );
 
     useEffect(() => {
         const media =
             window.matchMedia(
-                "(max-width: 767px)"
+                "(max-width: 1024px)"
             );
 
         const manejador = (
@@ -146,21 +183,82 @@ export function FiltrosBasicosSurtido({
     const estiloInput = modoMovil
         ? {
             ...inputStyle,
-            fontSize: "12px",
-            padding: "6px 8px",
+            fontSize: "11px",
+            padding: "5px 6px",
+            minHeight: "34px",
         }
         : inputStyle;
 
+    const estiloGrupoFecha = modoMovil
+        ? { ...estiloGrupo, gridColumn: "1", gridRow: "1" }
+        : estiloGrupo;
+
+    const estiloGrupoProyecto = modoMovil
+        ? { ...estiloGrupo, gridColumn: "2", gridRow: "1" }
+        : estiloGrupo;
+
+    const estiloGrupoFamilia = modoMovil
+        ? { ...estiloGrupo, gridColumn: "3", gridRow: "1" }
+        : estiloGrupo;
+
+    const estiloGrupoBusqueda = modoMovil
+        ? { ...estiloGrupo, gridColumn: "1 / span 2", gridRow: "2" }
+        : estiloGrupo;
+
+    const estiloGrupoArnes = modoMovil
+        ? { ...estiloGrupo, gridColumn: "3", gridRow: "2" }
+        : estiloGrupo;
+
     return (
         <>
-            <div style={estiloGrupo}>
+            <div style={estiloGrupoFecha}>
                 <label
                     htmlFor="fechaSurtido"
                     style={estiloLabel}
                 >
-                    Fecha de surtido
+                    {modoMovil ? "Fecha" : "Fecha de surtido"}
                 </label>
 
+                {modoMovil ? (
+                    <select
+                        id="fechaSurtido"
+                        value={fecha}
+                        disabled={
+                            cargandoFechas ||
+                            fechasVisibles.length === 0
+                        }
+                        onChange={(event) => {
+                            const nuevaFecha =
+                                event.target.value;
+
+                            if (
+                                !fechasVisibles.includes(
+                                    nuevaFecha
+                                )
+                            ) {
+                                return;
+                            }
+
+                            onCambiarFecha(
+                                nuevaFecha
+                            );
+                        }}
+                        style={estiloInput}
+                    >
+                        {fechasVisibles.map(
+                            (valor) => (
+                                <option
+                                    key={valor}
+                                    value={valor}
+                                >
+                                    {formatearFechaSelect(
+                                        valor
+                                    )}
+                                </option>
+                            )
+                        )}
+                    </select>
+                ) : (
                 <input
                     id="fechaSurtido"
                     type="date"
@@ -180,8 +278,17 @@ export function FiltrosBasicosSurtido({
                         if (
                             !fechas.includes(
                                 nuevaFecha
+                            ) ||
+                            (
+                                !permitirFinDeSemana &&
+                                !esDiaLaboral(
+                                    nuevaFecha
+                                )
                             )
                         ) {
+                            event.target.value =
+                                fecha;
+
                             return;
                         }
 
@@ -202,8 +309,9 @@ export function FiltrosBasicosSurtido({
                                 : "pointer",
                     }}
                 />
+                )}
             </div>
-            <div style={estiloGrupo}>
+            <div style={estiloGrupoBusqueda}>
                 <label
                     htmlFor="busquedaSurtido"
                     style={estiloLabel}
@@ -225,7 +333,7 @@ export function FiltrosBasicosSurtido({
                     style={estiloInput}
                 />
             </div>
-            <div style={estiloGrupo}>
+            <div style={estiloGrupoProyecto}>
                 <label
                     htmlFor="proyectoSurtido"
                     style={estiloLabel}
@@ -266,7 +374,7 @@ export function FiltrosBasicosSurtido({
                 </select>
             </div>
 
-            <div style={estiloGrupo}>
+            <div style={estiloGrupoFamilia}>
                 <label
                     htmlFor="familiaSurtido"
                     style={estiloLabel}
@@ -308,7 +416,7 @@ export function FiltrosBasicosSurtido({
                     )}
                 </select>
             </div>
-            <div style={estiloGrupo}>
+            <div style={estiloGrupoArnes}>
                 <label
                     htmlFor="arnesSurtido"
                     style={estiloLabel}

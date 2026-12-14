@@ -458,7 +458,7 @@ public sealed partial class PlanDiarioRepository
         }
 
         // El escÃ¡ner puede convertir KITS... en SKITS...
-        // Solo se elimina la S para ese patrÃ³n conocido.
+        // Solo se elimina la S para ese patron conocido.
         var serialReferenciaSinPrefijo =
             serialReferencia.StartsWith(
                 "SKITS",
@@ -684,7 +684,7 @@ public sealed partial class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El cÃ³digo corresponde a un Serial Kit registrado. Utilice el escaneo normal."
+                        "El codigo corresponde a un Serial Kit registrado. Utilice el escaneo normal."
                     );
                 }
             }
@@ -812,7 +812,7 @@ public sealed partial class PlanDiarioRepository
                 Exitoso = true,
 
                 Mensaje =
-        $"SelecciÃ³n manual registrada. Serial: {serialReferencia}. Cantidad reportada: {request.Cantidad:N0}. No se modificoel inventario PICS.",
+        $"Seleccion manual registrada. Serial: {serialReferencia}. Cantidad reportada: {request.Cantidad:N0}. No se modificoel inventario PICS.",
 
                 IdMaterial = idMaterial,
                 NumeroParte = numeroParte,
@@ -1172,11 +1172,29 @@ public sealed partial class PlanDiarioRepository
                 .Where(m => m.PlanDiario > 0)
                 .ToList();
 
+        // El avance (totales/completados/porcentaje) cuenta
+        // solo materiales tipo C, igual que la tabla del plan
+        // (generic_code = 'C', sin cintas TP).
+        var conPlanTipoC =
+            conPlan
+                .Where(m =>
+                    string.Equals(
+                        (m.GenericCode ?? string.Empty).Trim(),
+                        "C",
+                        StringComparison.OrdinalIgnoreCase
+                    ) &&
+                    !(m.Descripcion ?? string.Empty)
+                        .Trim()
+                        .ToUpperInvariant()
+                        .StartsWith("TP")
+                )
+                .ToList();
+
         var totales =
-            conPlan.Count;
+            conPlanTipoC.Count;
 
         var completados =
-            conPlan
+            conPlanTipoC
                 .Count(m => m.Pendiente <= 0);
 
         var porcentaje =
@@ -1194,15 +1212,190 @@ public sealed partial class PlanDiarioRepository
                 .FirstOrDefault()?
                 .IdPlanSemanal ?? 0;
 
+        var faltantes =
+            conPlan
+                .Where(m => m.Pendiente > 0)
+                .ToList();
+
+        var tipo =
+            porcentaje >= 100
+                ? "COMPLETO"
+                : string.Equals(
+                    request.Tipo,
+                    "PARCIAL",
+                    StringComparison.OrdinalIgnoreCase
+                )
+                    ? "PARCIAL"
+                    : "COMPLETO";
+
+        if (conPlan.Count == 0)
+        {
+            return new ResultadoCierrePlanDiarioDto
+            {
+                Exitoso = false,
+
+                Mensaje =
+                    "No hay materiales con plan diario para registrar.",
+
+                MaterialesTotales = 0,
+
+                MaterialesCompletados = 0,
+
+                PorcentajeCompletado = 0m,
+
+                Tipo = tipo,
+
+                MaterialesFaltantes = 0
+            };
+        }
+
+        if (
+            tipo == "PARCIAL" &&
+            completados == 0 &&
+            conPlanTipoC.All(m => m.Consumido <= 0)
+        )
+        {
+            return new ResultadoCierrePlanDiarioDto
+            {
+                Exitoso = false,
+
+                Mensaje =
+                    "No hay avance registrado para confirmar una entrega parcial.",
+
+                MaterialesTotales = totales,
+
+                MaterialesCompletados = completados,
+
+                PorcentajeCompletado = porcentaje,
+
+                Tipo = tipo,
+
+                MaterialesFaltantes = faltantes.Count
+            };
+        }
+
         await using var connection =
             _connectionFactory.CreateConnection();
 
         await connection.OpenAsync();
 
+        await using var transaction =
+            await connection.BeginTransactionAsync();
+
+        // Registro previo del mismo plan/fecha: una entrega
+        // parcial nunca sobreescribe un registro completo y,
+        // si ya habia un parcial, solo se actualiza lo surtido
+        // (avance tipo C, fecha y usuario).
+        long? idExistente = null;
+        var totalesExistentes = 0;
+        var completadosExistentes = 0;
+        var porcentajeExistente = 0m;
+
+        await using (var buscarCommand =
+            connection.CreateCommand())
+        {
+            buscarCommand.Transaction = transaction;
+
+            buscarCommand.CommandText = """
+                SELECT
+                    id_completado,
+                    materiales_totales,
+                    materiales_completados,
+                    porcentaje_completado
+                FROM plan_diario_completado
+                WHERE id_plan_semanal = @idPlanSemanal
+                AND fecha_surtido = @fechaSurtido
+                FOR UPDATE;
+                """;
+
+            buscarCommand.Parameters.AddWithValue(
+                "@idPlanSemanal",
+                idPlanSemanal
+            );
+
+            buscarCommand.Parameters.AddWithValue(
+                "@fechaSurtido",
+                request.FechaSurtido.Date
+            );
+
+            await using var lector =
+                await buscarCommand.ExecuteReaderAsync();
+
+            if (await lector.ReadAsync())
+            {
+                idExistente =
+                    lector.GetInt64("id_completado");
+
+                totalesExistentes =
+                    lector.GetInt32("materiales_totales");
+
+                completadosExistentes =
+                    lector.GetInt32("materiales_completados");
+
+                porcentajeExistente =
+                    lector.GetDecimal("porcentaje_completado");
+            }
+        }
+
+        if (
+            idExistente.HasValue &&
+            porcentajeExistente >= 100
+        )
+        {
+            await transaction.RollbackAsync();
+
+            return new ResultadoCierrePlanDiarioDto
+            {
+                Exitoso = false,
+
+                Mensaje =
+                    "Ya existe un registro completo para este plan y fecha. No se sobreescribió.",
+
+                IdCompletado = idExistente.Value,
+
+                MaterialesTotales = totalesExistentes,
+
+                MaterialesCompletados = completadosExistentes,
+
+                PorcentajeCompletado = porcentajeExistente,
+
+                Tipo = "COMPLETO",
+
+                MaterialesFaltantes = 0
+            };
+        }
+
+        var existeRegistro =
+            idExistente.HasValue;
+
+        // Totales siempre tipo C: al reconfirmar un parcial
+        // previo se corrige el avance global guardado antes
+        // de este filtro.
+        var totalesRegistro =
+            totales;
+
+        var completadosRegistro =
+            completados;
+
+        var porcentajeRegistro =
+            porcentaje;
+
         await using var command =
             connection.CreateCommand();
 
-        command.CommandText = """
+        command.Transaction = transaction;
+
+        command.CommandText = existeRegistro
+            ? """
+                UPDATE plan_diario_completado
+                SET materiales_totales = @materialesTotales,
+                    materiales_completados = @materialesCompletados,
+                    porcentaje_completado = @porcentajeCompletado,
+                    fecha_completado = @fechaCompletado,
+                    id_usuario = @idUsuario
+                WHERE id_completado = @idCompletado;
+                """
+            : """
             INSERT INTO plan_diario_completado
             (
                 id_plan_semanal,
@@ -1265,17 +1458,17 @@ public sealed partial class PlanDiarioRepository
 
         command.Parameters.AddWithValue(
             "@materialesTotales",
-            totales
+            totalesRegistro
         );
 
         command.Parameters.AddWithValue(
             "@materialesCompletados",
-            completados
+            completadosRegistro
         );
 
         command.Parameters.AddWithValue(
             "@porcentajeCompletado",
-            porcentaje
+            porcentajeRegistro
         );
 
         command.Parameters.AddWithValue(
@@ -1288,26 +1481,652 @@ public sealed partial class PlanDiarioRepository
             request.IdUsuario
         );
 
+        if (existeRegistro)
+        {
+            command.Parameters.AddWithValue(
+                "@idCompletado",
+                idExistente!.Value
+            );
+        }
+
         await command.ExecuteNonQueryAsync();
 
         var idCompletado =
-            command.LastInsertedId;
+            existeRegistro
+                ? idExistente!.Value
+                : command.LastInsertedId;
+
+        // Solo se retiran los faltantes que ya se surtieron;
+        // el resto se actualiza abajo sin borrar el detalle.
+        await using (var limpiarFaltantes =
+            connection.CreateCommand())
+        {
+            limpiarFaltantes.Transaction = transaction;
+
+            if (faltantes.Count == 0)
+            {
+                limpiarFaltantes.CommandText = """
+                    DELETE FROM plan_diario_entrega_faltantes
+                    WHERE id_completado = @idCompletado;
+                    """;
+            }
+            else
+            {
+                var nombresParametros =
+                    new List<string>();
+
+                for (var i = 0; i < faltantes.Count; i++)
+                {
+                    var nombre =
+                        $"@faltante{i}";
+
+                    nombresParametros.Add(nombre);
+
+                    limpiarFaltantes.Parameters.AddWithValue(
+                        nombre,
+                        faltantes[i].IdBomDetalle
+                    );
+                }
+
+                limpiarFaltantes.CommandText =
+                    "DELETE FROM plan_diario_entrega_faltantes " +
+                    "WHERE id_completado = @idCompletado " +
+                    "AND id_bom_detalle NOT IN (" +
+                    string.Join(
+                        ",",
+                        nombresParametros
+                    ) +
+                    ");";
+            }
+
+            limpiarFaltantes.Parameters.AddWithValue(
+                "@idCompletado",
+                idCompletado
+            );
+
+            await limpiarFaltantes.ExecuteNonQueryAsync();
+        }
+
+        foreach (var faltante in faltantes)
+        {
+            // Si el faltante ya existia, solo se actualizan
+            // sus cantidades (lo surtido/entregado).
+            await using var actualizarCommand =
+                connection.CreateCommand();
+
+            actualizarCommand.Transaction = transaction;
+
+            actualizarCommand.CommandText = """
+                UPDATE plan_diario_entrega_faltantes
+                SET id_material = @idMaterial,
+                    numero_parte = @numeroParte,
+                    descripcion = @descripcion,
+                    plan_diario = @planDiario,
+                    entregado = @entregado,
+                    pendiente = @pendiente,
+                    sobrante_en_linea = @sobranteEnLinea
+                WHERE id_completado = @idCompletado
+                AND id_bom_detalle = @idBomDetalle;
+                """;
+
+            actualizarCommand.Parameters.AddWithValue(
+                "@idCompletado",
+                idCompletado
+            );
+
+            actualizarCommand.Parameters.AddWithValue(
+                "@idBomDetalle",
+                faltante.IdBomDetalle
+            );
+
+            actualizarCommand.Parameters.AddWithValue(
+                "@idMaterial",
+                faltante.IdMaterial
+            );
+
+            actualizarCommand.Parameters.AddWithValue(
+                "@numeroParte",
+                faltante.NumeroParte
+            );
+
+            actualizarCommand.Parameters.AddWithValue(
+                "@descripcion",
+                faltante.Descripcion
+            );
+
+            actualizarCommand.Parameters.AddWithValue(
+                "@planDiario",
+                faltante.PlanDiario
+            );
+
+            actualizarCommand.Parameters.AddWithValue(
+                "@entregado",
+                faltante.Consumido
+            );
+
+            actualizarCommand.Parameters.AddWithValue(
+                "@pendiente",
+                faltante.Pendiente
+            );
+
+            actualizarCommand.Parameters.AddWithValue(
+                "@sobranteEnLinea",
+                faltante.EnLinea
+            );
+
+            var actualizados =
+                await actualizarCommand.ExecuteNonQueryAsync();
+
+            if (actualizados > 0)
+            {
+                continue;
+            }
+
+            await using var faltanteCommand =
+                connection.CreateCommand();
+
+            faltanteCommand.Transaction = transaction;
+
+            faltanteCommand.CommandText = """
+                INSERT INTO plan_diario_entrega_faltantes
+                (
+                    id_completado,
+                    id_bom_detalle,
+                    id_material,
+                    numero_parte,
+                    descripcion,
+                    plan_diario,
+                    entregado,
+                    pendiente,
+                    sobrante_en_linea
+                )
+                VALUES
+                (
+                    @idCompletado,
+                    @idBomDetalle,
+                    @idMaterial,
+                    @numeroParte,
+                    @descripcion,
+                    @planDiario,
+                    @entregado,
+                    @pendiente,
+                    @sobranteEnLinea
+                );
+                """;
+
+            faltanteCommand.Parameters.AddWithValue(
+                "@idCompletado",
+                idCompletado
+            );
+
+            faltanteCommand.Parameters.AddWithValue(
+                "@idBomDetalle",
+                faltante.IdBomDetalle
+            );
+
+            faltanteCommand.Parameters.AddWithValue(
+                "@idMaterial",
+                faltante.IdMaterial
+            );
+
+            faltanteCommand.Parameters.AddWithValue(
+                "@numeroParte",
+                faltante.NumeroParte
+            );
+
+            faltanteCommand.Parameters.AddWithValue(
+                "@descripcion",
+                faltante.Descripcion
+            );
+
+            faltanteCommand.Parameters.AddWithValue(
+                "@planDiario",
+                faltante.PlanDiario
+            );
+
+            faltanteCommand.Parameters.AddWithValue(
+                "@entregado",
+                faltante.Consumido
+            );
+
+            faltanteCommand.Parameters.AddWithValue(
+                "@pendiente",
+                faltante.Pendiente
+            );
+
+            faltanteCommand.Parameters.AddWithValue(
+                "@sobranteEnLinea",
+                faltante.EnLinea
+            );
+
+            await faltanteCommand.ExecuteNonQueryAsync();
+        }
+
+        await transaction.CommitAsync();
 
         return new ResultadoCierrePlanDiarioDto
         {
             Exitoso = true,
+
             Mensaje =
-                "Registro de surtido guardado.",
+                tipo == "PARCIAL" &&
+                porcentajeRegistro < 100
+                    ? "Entrega parcial registrada. Puedes seguir escaneando los materiales faltantes; al llegar al 100% se guardará como completo automáticamente."
+                    : "Registro de surtido guardado.",
 
             IdCompletado = idCompletado,
 
-            MaterialesTotales = totales,
+            MaterialesTotales = totalesRegistro,
 
-            MaterialesCompletados = completados,
+            MaterialesCompletados = completadosRegistro,
 
-            PorcentajeCompletado = porcentaje
+            PorcentajeCompletado = porcentajeRegistro,
+
+            Tipo = porcentajeRegistro >= 100
+                ? "COMPLETO"
+                : tipo,
+
+            MaterialesFaltantes = faltantes.Count
         };
     }
 
-   
+    public async Task<List<RegistroEntregaDto>>
+        ObtenerCierresAsync(
+            DateTime? fecha,
+            string? proyecto,
+            string? familia,
+            int? idArnes,
+            string? tipo)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        var registros =
+            new List<RegistroEntregaDto>();
+
+        await using (
+            var command =
+                connection.CreateCommand()
+        )
+        {
+            command.CommandText = """
+                SELECT
+                    c.id_completado,
+                    c.id_arnes,
+                    a.numero_parte_arnes AS numero_arnes,
+                    c.fecha_surtido,
+                    c.proyecto,
+                    c.familia,
+                    c.materiales_totales,
+                    c.materiales_completados,
+                    c.porcentaje_completado,
+                    CASE
+                        WHEN c.porcentaje_completado >= 100
+                            THEN 'COMPLETO'
+                        ELSE 'PARCIAL'
+                    END AS tipo,
+                    c.fecha_completado,
+                    c.id_usuario,
+                    u.nombre AS nombre_usuario
+                FROM plan_diario_completado AS c
+                LEFT JOIN arneses AS a
+                    ON a.id_arnes = c.id_arnes
+                LEFT JOIN usuarios AS u
+                    ON u.id_usuario = c.id_usuario
+                WHERE (
+                    @fecha IS NULL
+                    OR c.fecha_surtido = @fecha
+                )
+                AND (
+                    @proyecto = ''
+                    OR UPPER(TRIM(c.proyecto)) = UPPER(TRIM(@proyecto))
+                )
+                AND (
+                    @familia = ''
+                    OR UPPER(TRIM(c.familia)) = UPPER(TRIM(@familia))
+                )
+                AND (
+                    @idArnes IS NULL
+                    OR c.id_arnes = @idArnes
+                )
+                AND (
+                    @tipo = ''
+                    OR (
+                        CASE
+                            WHEN c.porcentaje_completado >= 100
+                                THEN 'COMPLETO'
+                            ELSE 'PARCIAL'
+                        END
+                    ) = UPPER(TRIM(@tipo))
+                )
+                ORDER BY
+                    c.fecha_completado DESC,
+                    c.id_completado DESC
+                LIMIT 200;
+                """;
+
+            command.Parameters.AddWithValue(
+                "@fecha",
+                fecha.HasValue
+                    ? fecha.Value.Date
+                    : DBNull.Value
+            );
+
+            command.Parameters.AddWithValue(
+                "@proyecto",
+                proyecto?.Trim() ?? string.Empty
+            );
+
+            command.Parameters.AddWithValue(
+                "@familia",
+                familia?.Trim() ?? string.Empty
+            );
+
+            command.Parameters.AddWithValue(
+                "@idArnes",
+                idArnes.HasValue
+                    ? idArnes.Value
+                    : DBNull.Value
+            );
+
+            command.Parameters.AddWithValue(
+                "@tipo",
+                tipo?.Trim() ?? string.Empty
+            );
+
+            await using var reader =
+                await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                registros.Add(
+                    new RegistroEntregaDto
+                    {
+                        IdCompletado =
+                            reader.GetInt64("id_completado"),
+
+                        IdArnes =
+                            reader.GetInt32("id_arnes"),
+
+                        NumeroArnes =
+                            reader.IsDBNull(
+                                reader.GetOrdinal("numero_arnes"))
+                                ? string.Empty
+                                : reader.GetString("numero_arnes"),
+
+                        FechaSurtido =
+                            reader.GetDateTime("fecha_surtido"),
+
+                        Proyecto =
+                            reader.GetString("proyecto"),
+
+                        Familia =
+                            reader.GetString("familia"),
+
+                        MaterialesTotales =
+                            reader.GetInt32("materiales_totales"),
+
+                        MaterialesCompletados =
+                            reader.GetInt32("materiales_completados"),
+
+                        PorcentajeCompletado =
+                            reader.GetDecimal("porcentaje_completado"),
+
+                        Tipo =
+                            reader.IsDBNull(
+                                reader.GetOrdinal("tipo"))
+                                ? "COMPLETO"
+                                : reader.GetString("tipo"),
+
+                        FechaCompletado =
+                            reader.GetDateTime("fecha_completado"),
+
+                        IdUsuario =
+                            reader.GetInt32("id_usuario"),
+
+                        NombreUsuario =
+                            reader.IsDBNull(
+                                reader.GetOrdinal("nombre_usuario"))
+                                ? string.Empty
+                                : reader.GetString("nombre_usuario")
+                    }
+                );
+            }
+        }
+
+        if (registros.Count == 0)
+        {
+            return registros;
+        }
+
+        var porId =
+            registros.ToDictionary(r => r.IdCompletado);
+
+        await using (
+            var faltantesCommand =
+                connection.CreateCommand()
+        )
+        {
+            var parametros =
+                new List<string>();
+
+            for (var i = 0; i < registros.Count; i++)
+            {
+                var nombre = $"@id{i}";
+
+                parametros.Add(nombre);
+
+                faltantesCommand.Parameters.AddWithValue(
+                    nombre,
+                    registros[i].IdCompletado
+                );
+            }
+
+            // Solo la fila mas reciente por material del
+            // registro: descarta duplicados historicos.
+            // Uso interno: solo faltantes tipo C (generic_code
+            // = 'C'), excluyendo cintas TP, igual que en el plan.
+            faltantesCommand.CommandText = $@"
+                SELECT
+                    f.id_completado,
+                    f.numero_parte,
+                    f.descripcion,
+                    f.plan_diario,
+                    f.entregado,
+                    f.pendiente,
+                    f.sobrante_en_linea,
+                    COALESCE(
+                        kits.cantidad_disponible_total,
+                        0
+                    ) AS cantidad_disponible
+                FROM plan_diario_entrega_faltantes AS f
+                INNER JOIN (
+                    SELECT
+                        id_completado,
+                        id_bom_detalle,
+                        MAX(id_faltante) AS id_faltante_max
+                    FROM plan_diario_entrega_faltantes
+                    WHERE id_completado IN ({string.Join(",", parametros)})
+                    GROUP BY id_completado, id_bom_detalle
+                ) AS ultimo
+                    ON ultimo.id_faltante_max = f.id_faltante
+                INNER JOIN bom_detalle AS bd
+                    ON bd.id_detalle = f.id_bom_detalle
+                INNER JOIN materiales AS m
+                    ON m.id_material = bd.id_material
+                LEFT JOIN (
+                    SELECT
+                        id_material,
+                        SUM(cantidad_disponible)
+                            AS cantidad_disponible_total
+                    FROM material_kit
+                    WHERE estado_kit IN (
+                        'DISPONIBLE',
+                        'PARCIAL'
+                    )
+                    AND activo = 1
+                    GROUP BY id_material
+                ) AS kits
+                    ON kits.id_material = bd.id_material
+                WHERE UPPER(TRIM(COALESCE(m.generic_code, ''))) = 'C'
+                AND UPPER(TRIM(COALESCE(f.descripcion, ''))) NOT LIKE 'TP%'
+                ORDER BY f.id_completado, f.numero_parte;
+                ";
+
+            await using var reader =
+                await faltantesCommand.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                var idCompletado =
+                    reader.GetInt64("id_completado");
+
+                if (!porId.TryGetValue(idCompletado, out var registro))
+                {
+                    continue;
+                }
+
+                registro.Faltantes.Add(
+                    new FaltanteEntregaDto
+                    {
+                        NumeroParte =
+                            reader.IsDBNull(
+                                reader.GetOrdinal("numero_parte"))
+                                ? string.Empty
+                                : reader.GetString("numero_parte"),
+
+                        Descripcion =
+                            reader.IsDBNull(
+                                reader.GetOrdinal("descripcion"))
+                                ? string.Empty
+                                : reader.GetString("descripcion"),
+
+                        PlanDiario =
+                            reader.GetDecimal("plan_diario"),
+
+                        Entregado =
+                            reader.GetDecimal("entregado"),
+
+                        Pendiente =
+                            reader.GetDecimal("pendiente"),
+
+                        SobranteEnLinea =
+                            reader.GetDecimal("sobrante_en_linea"),
+
+                        CantidadDisponible =
+                            reader.GetDecimal(
+                                "cantidad_disponible"
+                            ),
+
+                        // Agotado: sin kits disponibles para
+                        // surtir y aun no escaneado/entregado.
+                        Agotado =
+                            reader.GetDecimal(
+                                "cantidad_disponible"
+                            ) <= 0 &&
+                            reader.GetDecimal(
+                                "entregado"
+                            ) <= 0
+                    }
+                );
+            }
+        }
+
+        // Avance tipo C en vivo para los registros de hoy:
+        // corrige snapshots guardados antes del filtro tipo C
+        // (totales/completados globales) sin reconfirmar.
+        var hoy = DateTime.Today;
+
+        var avancesPorClave =
+            new Dictionary<
+                string,
+                (int Totales, int Completados)
+            >();
+
+        foreach (var registro in registros)
+        {
+            if (registro.FechaSurtido.Date != hoy)
+            {
+                continue;
+            }
+
+            var clave =
+                $"{registro.FechaSurtido:yyyy-MM-dd}|" +
+                $"{registro.Proyecto}|" +
+                $"{registro.Familia}|" +
+                $"{registro.IdArnes}";
+
+            if (
+                !avancesPorClave.TryGetValue(
+                    clave,
+                    out var avance
+                )
+            )
+            {
+                var materialesHoy =
+                    await ObtenerMaterialesAsync(
+                        registro.FechaSurtido,
+                        registro.Proyecto,
+                        registro.Familia,
+                        registro.IdArnes
+                    );
+
+                var tipoC =
+                    materialesHoy
+                        .Where(m =>
+                            m.PlanDiario > 0 &&
+                            string.Equals(
+                                (m.GenericCode ??
+                                    string.Empty).Trim(),
+                                "C",
+                                StringComparison
+                                    .OrdinalIgnoreCase
+                            ) &&
+                            !(m.Descripcion ??
+                                    string.Empty)
+                                .Trim()
+                                .ToUpperInvariant()
+                                .StartsWith("TP")
+                        )
+                        .ToList();
+
+                avance =
+                    (
+                        tipoC.Count,
+                        tipoC.Count(
+                            m => m.Pendiente <= 0
+                        )
+                    );
+
+                avancesPorClave[clave] = avance;
+            }
+
+            if (avance.Totales > 0)
+            {
+                registro.MaterialesTotales =
+                    avance.Totales;
+
+                registro.MaterialesCompletados =
+                    avance.Completados;
+
+                registro.PorcentajeCompletado =
+                    Math.Round(
+                        (decimal)avance.Completados /
+                        avance.Totales *
+                        100m,
+                        2
+                    );
+
+                registro.Tipo =
+                    registro.PorcentajeCompletado >= 100
+                        ? "COMPLETO"
+                        : "PARCIAL";
+            }
+        }
+
+        return registros;
+    }
+
 }

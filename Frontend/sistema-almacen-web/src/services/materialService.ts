@@ -198,4 +198,50 @@ export async function obtenerContextoMaterialEstacion(
   return respuesta.data;
 }
 
+// Valida un QR para requisicion extraordinaria: identifica el
+// material sin exigir BOM vigente ni relacion con el plan.
+export async function validarMaterialQrRequisicion(
+  contenidoQr: string
+): Promise<MaterialQrContexto> {
+  const respuesta =
+    await apiClient.post<
+      MaterialQrContexto
+    >(
+      "/materiales/validar-qr-requisicion",
+      {
+        contenidoQr:
+          contenidoQr.trim(),
+      }
+    );
+
+  return respuesta.data;
+}
+
+// Obtiene el contexto de un material para requisicion
+// extraordinaria segun el destino seleccionado por el usuario.
+// No exige BOM vigente: si no hay relacion, devuelve solo el
+// material de catalogo con IdBomDetalle = 0.
+export async function obtenerContextoMaterialRequisicion(
+  idMaterial: number,
+  idProyecto: number,
+  idFamilia: number,
+  idEstacion: number
+): Promise<MaterialQrContexto> {
+  const respuesta =
+    await apiClient.get<
+      MaterialQrContexto
+    >(
+      `/materiales/${idMaterial}/contexto-requisicion`,
+      {
+        params: {
+          idProyecto,
+          idFamilia,
+          idEstacion,
+        },
+      }
+    );
+
+  return respuesta.data;
+}
+
 

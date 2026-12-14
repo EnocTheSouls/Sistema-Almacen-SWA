@@ -36,7 +36,7 @@ export const resumenPrincipalStyle = {
 // Layout movil compacto para los filtros.
 export const filtersStyleMovil = {
     display: "grid",
-    gridTemplateColumns: "1fr 1fr",
+    gridTemplateColumns: "1fr 1fr 1fr",
     gap: "6px",
     padding: "6px 8px",
     marginBottom: "6px",

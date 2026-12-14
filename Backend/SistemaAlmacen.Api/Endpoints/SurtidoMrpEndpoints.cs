@@ -61,7 +61,7 @@ public static class SurtidoMrpEndpoints
                     "Surtidor"
                 )
         );
-        // Crea o recupera una sesiÃ³n persistente
+        // Crea o recupera una sesion persistente
         // para la fecha, proyecto y familia.
         grupo.MapPost(
             "/iniciar-secuencia",
@@ -77,7 +77,7 @@ public static class SurtidoMrpEndpoints
                 )
         );
         // Devuelve los kits pendientes
-        // de recepciÃ³n.
+        // de recepcion.
         grupo.MapGet(
             "/kits-no-recibidos",
             ObtenerKitsNoRecibidosAsync
@@ -89,7 +89,7 @@ public static class SurtidoMrpEndpoints
             "/kits-individuales",
             ObtenerKitsIndividualesAsync
         );
-        // Devuelve el prÃ³ximo kit
+        // Devuelve el proximo kit
         // segÃºn el orden FIFO.
         grupo.MapGet(
             "/requerimientos/{idRequerimiento:long}/siguiente-kit",
@@ -1539,7 +1539,7 @@ public static class SurtidoMrpEndpoints
 
 
 
-    // Crea o recupera una sesiÃ³n de surtido
+    // Crea o recupera una sesion de surtido
     // para el contexto seleccionado.
     private static async Task<IResult>
         IniciarSecuenciaAsync(
@@ -1627,7 +1627,7 @@ public static class SurtidoMrpEndpoints
             long? idSesionExistente = null;
             string? estadoSesionExistente = null;
 
-            // Bloquea la sesiÃ³n del contexto si existe.
+            // Bloquea la sesion del contexto si existe.
             await using (
                 var commandSesion =
                     connection.CreateCommand()
@@ -1697,7 +1697,7 @@ public static class SurtidoMrpEndpoints
                 }
             }
 
-            // Si la sesiÃ³n ya existe, se recupera.
+            // Si la sesion ya existe, se recupera.
             if (idSesionExistente.HasValue)
             {
                 var totalItems =
@@ -1707,7 +1707,7 @@ public static class SurtidoMrpEndpoints
                         idSesionExistente.Value
                     );
 
-                // ProtecciÃ³n por si se creouna sesiÃ³n
+                // Proteccion por si se creouna sesion
                 // sin generar sus renglones.
                 if (totalItems == 0)
                 {
@@ -1770,7 +1770,7 @@ public static class SurtidoMrpEndpoints
 
             long idSesion;
 
-            // Crea la sesiÃ³n operativa.
+            // Crea la sesion operativa.
             await using (
                 var commandInsertarSesion =
                     connection.CreateCommand()
@@ -1909,7 +1909,7 @@ public static class SurtidoMrpEndpoints
                 new
                 {
                     mensaje =
-                        $"Ya existe una sesiÃ³n para la fecha, proyecto, familia y turno {turno}."
+                        $"Ya existe una sesion para la fecha, proyecto, familia y turno {turno}."
                 }
             );
         }
@@ -1933,7 +1933,7 @@ public static class SurtidoMrpEndpoints
 
 
 
-    // Genera los renglones persistentes de la sesiÃ³n.
+    // Genera los renglones persistentes de la sesion.
     private static async Task<int>
         GenerarSecuenciaSesionAsync(
             MySqlConnection connection,
@@ -2400,7 +2400,7 @@ public static class SurtidoMrpEndpoints
         }
 
         // Se utilizarÃ¡ cuando agreguemos
-        // la transacciÃ³n FIFO real.
+        // la transaccion FIFO real.
         _ = connectionFactory;
 
         IResult pendienteImplementacion =

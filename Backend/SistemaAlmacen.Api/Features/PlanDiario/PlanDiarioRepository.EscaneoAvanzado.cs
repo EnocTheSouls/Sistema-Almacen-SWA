@@ -1097,8 +1097,6 @@ public sealed partial class PlanDiarioRepository
                 );
             }
 
-
-
             decimal inventarioLinea = 0m;
 
             await using (

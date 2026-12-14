@@ -1,8 +1,4 @@
 import {
-  useState,
-} from "react";
-
-import {
   Link,
   useLocation,
   useNavigate,
@@ -21,18 +17,23 @@ import {
   puedeVerOpcion,
 } from "../../../app/config/navigation.config";
 
-const SIDEBAR_FIXED_KEY =
-  "sidebar_fijado";
-
 interface SidebarProps {
   modoMovil?: boolean;
   abiertoMovil?: boolean;
+  fijado?: boolean;
+  punteroDentro?: boolean;
+  onFijadoChange?: (nuevoEstado: boolean) => void;
+  onPunteroDentroChange?: (dentro: boolean) => void;
   onCerrarMovil?: () => void;
 }
 
 export function Sidebar({
   modoMovil = false,
   abiertoMovil = false,
+  fijado = false,
+  punteroDentro = false,
+  onFijadoChange,
+  onPunteroDentroChange,
   onCerrarMovil,
 }: SidebarProps) {
   const navigate =
@@ -63,24 +64,6 @@ export function Sidebar({
           rolActual
         )
     );
-  // Recupera la preferencia guardada en el navegador.
-  const [
-    fijado,
-    setFijado,
-  ] = useState(() => {
-    return (
-      localStorage.getItem(
-        SIDEBAR_FIXED_KEY
-      ) === "true"
-    );
-  });
-
-  // Indica si el puntero está sobre el menú.
-  const [
-    punteroDentro,
-    setPunteroDentro,
-  ] = useState(false);
-
   // El menú se contrae si no está fijado
   // y el puntero se encuentra fuera.
   const collapsed =
@@ -176,16 +159,8 @@ export function Sidebar({
 
   // Fija o libera el menú.
   const cambiarFijado = () => {
-    const nuevoEstado =
-      !fijado;
-
-    setFijado(
-      nuevoEstado
-    );
-
-    localStorage.setItem(
-      SIDEBAR_FIXED_KEY,
-      String(nuevoEstado)
+    onFijadoChange?.(
+      !fijado
     );
   };
 
@@ -203,12 +178,12 @@ export function Sidebar({
   return (
     <aside
       onMouseEnter={() => {
-        setPunteroDentro(
+        onPunteroDentroChange?.(
           true
         );
       }}
       onMouseLeave={() => {
-        setPunteroDentro(
+        onPunteroDentroChange?.(
           false
         );
       }}
@@ -219,40 +194,20 @@ export function Sidebar({
             ? "42px"
             : "260px",
 
-        position:
-          modoMovil
-            ? "fixed"
-            : "relative",
+        // Fijo de alto completo: en PC pasa sobre el
+        // footer global en vez de terminar antes de él.
+        // El contenido se desplaza con marginLeft en AppLayout.
+        position: "fixed",
 
-        top:
-          modoMovil
-            ? 0
-            : undefined,
+        top: 0,
 
-        left:
-          modoMovil
-            ? 0
-            : undefined,
+        left: 0,
 
-        height:
-          modoMovil
-            ? "100dvh"
-            : "auto",
+        height: "100dvh",
 
-        maxHeight:
-          modoMovil
-            ? "100dvh"
-            : "none",
+        maxHeight: "100dvh",
 
-        minHeight:
-          modoMovil
-            ? "100dvh"
-            : 0,
-
-        alignSelf:
-          modoMovil
-            ? undefined
-            : "stretch",
+        minHeight: 0,
 
 
         transform:
@@ -269,10 +224,7 @@ export function Sidebar({
 
         overflowX: "hidden",
 
-        overflowY:
-          modoMovil
-            ? "auto"
-            : "visible",
+        overflowY: "auto",
 
         boxSizing:
           "border-box",
@@ -294,7 +246,7 @@ export function Sidebar({
         zIndex:
           modoMovil
             ? 3000
-            : 20,
+            : 30,
       }}
     >
       {collapsed ? (

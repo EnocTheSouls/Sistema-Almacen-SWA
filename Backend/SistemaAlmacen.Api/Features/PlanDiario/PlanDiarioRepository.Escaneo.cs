@@ -704,7 +704,7 @@ public sealed partial class PlanDiarioRepository
         }
 
         // Solo valida. TodavÃ­a no descuenta
-        // ni registra informaciÃ³n.
+        // ni registra informacion.
         return new ResultadoEscaneoDto
         {
             Exitoso = true,
@@ -849,7 +849,6 @@ public sealed partial class PlanDiarioRepository
             );
         }
 
-        var puedeOmitirOrden = false;
 
         if (request.ModoPrueba)
         {
@@ -900,7 +899,6 @@ public sealed partial class PlanDiarioRepository
                 );
             }
 
-            puedeOmitirOrden = true;
         }
 
         await using var connection =
@@ -913,239 +911,6 @@ public sealed partial class PlanDiarioRepository
 
         try
         {
-            // Valida que el detalle solicitado sea
-            // el primer material pendiente del orden.
-            await using (
-                var ordenCommand =
-                    connection.CreateCommand()
-            )
-            {
-                ordenCommand.Transaction =
-                    transaction;
-
-                ordenCommand.CommandText = """
-                    SELECT
-                        bd.id_detalle
-
-                    FROM bom_detalle AS bd
-
-                    INNER JOIN materiales AS m
-                        ON m.id_material =
-                        bd.id_material
-
-                    INNER JOIN bom AS b
-                        ON b.id_bom =
-                        bd.id_bom
-
-                    INNER JOIN arneses AS a
-                        ON a.id_arnes =
-                        b.id_arnes
-
-                    INNER JOIN familias AS f
-                        ON f.id_familia =
-                        a.id_familia
-
-                    INNER JOIN proyectos AS p
-                        ON p.id_proyecto =
-                        f.id_proyecto
-
-                    LEFT JOIN (
-                        SELECT
-                            id_bom_detalle,
-
-                            SUM(
-                                cantidad_consumida
-                            ) AS consumido
-
-                        FROM plan_diario_consumos
-
-                        WHERE fecha_produccion =
-                            @fechaProduccion
-
-                        GROUP BY
-                            id_bom_detalle
-                    ) AS consumos
-                        ON consumos.id_bom_detalle =
-                        bd.id_detalle
-
-                    LEFT JOIN inventario_linea
-                            AS inventario_linea_actual
-
-                        ON inventario_linea_actual.id_proyecto =
-                            p.id_proyecto
-
-                        AND inventario_linea_actual.id_familia =
-                            f.id_familia
-
-                        AND inventario_linea_actual.id_bom =
-                            b.id_bom
-
-                        AND inventario_linea_actual.id_material =
-                            bd.id_material
-                                    
-
-                    LEFT JOIN plan_diario_incidencias
-                        AS incidencia
-                        ON incidencia.id_bom_detalle =
-                        bd.id_detalle
-
-                    AND incidencia.fecha_produccion =
-                        @fechaProduccion
-
-
-                    AND incidencia.tipo_incidencia IN (
-                        'SIN_KIT_PICS',
-                        'SERIAL_ALTERNATIVO'
-                    )
-                    WHERE UPPER(
-                            TRIM(p.nombre)
-                        ) = @proyecto
-
-                    AND a.estado = 'ACTIVO'
-                    AND a.mostrar_plan_diario = 1
-
-                    AND (
-                        UPPER(
-                            TRIM(f.nombre)
-                        ) = @familia
-
-                        OR UPPER(
-                            TRIM(f.nombre)
-                        ) LIKE CONCAT(
-                            @familia,
-                            ' %'
-                        )
-                    )
-
-                    AND (
-                        COALESCE(
-                            bd.plan_diario,
-                            0
-                        ) > 0
-
-                        OR bd.id_detalle = @idBomDetalle
-                    )
-
-                    AND UPPER(
-                        TRIM(
-                            m.numero_parte_material
-                        )
-                    ) <> '44237868'
-
-                    -- Excluir materiales DMY (aplica a todas las familias)
-                    AND UPPER(TRIM(COALESCE(m.descripcion, ''))) NOT LIKE '%DMY%'
-                    AND UPPER(TRIM(COALESCE(m.numero_parte_material, ''))) NOT LIKE '%DMY%'
-
-                     AND GREATEST(
-                            COALESCE(
-                                bd.plan_diario,
-                                0
-                            )
-                            -
-                            COALESCE(
-                                consumos.consumido,
-                                0
-                            ),
-                            0
-                        ) > 0
-
-                        AND incidencia.id_incidencia
-                            IS NULL
-
-                        AND NOT EXISTS (
-                            SELECT 1
-
-                            FROM plan_diario_posposiciones
-                                AS posposicion
-
-                            WHERE posposicion.fecha_surtido =
-                                @fechaSurtido
-
-                            AND posposicion.id_bom_detalle =
-                                bd.id_detalle
-
-                            AND UPPER(
-                                TRIM(
-                                    posposicion.estado
-                                )
-                            ) = 'AUTORIZADA'
-                        )
-
-                        AND NOT (
-                            bd.numero_fila >= 9000
-
-                            AND UPPER(
-                                TRIM(
-                                    COALESCE(
-                                        bd.localizacion_bom,
-                                        ''
-                                    )
-                                )
-                            ) = 'CONVEYER'
-                        )
-
-
-                    ORDER BY
-                        UPPER(
-                            TRIM(
-                                m.numero_parte_material
-                            )
-                        ),
-                        bd.id_detalle
-
-                    LIMIT 1
-
-                    FOR UPDATE;
-                    """;
-
-                ordenCommand.Parameters.AddWithValue(
-                    "@fechaSurtido",
-                    request.FechaSurtido.Date
-                );
-
-                ordenCommand.Parameters.AddWithValue(
-                    "@fechaProduccion",
-                    fechaProduccion
-                );
-
-                ordenCommand.Parameters.AddWithValue(
-                    "@proyecto",
-                    proyectoLimpio
-                );
-
-                ordenCommand.Parameters.AddWithValue(
-                    "@familia",
-                    familiaLimpia
-                );
-
-                ordenCommand.Parameters.AddWithValue(
-                    "@idBomDetalle",
-                    request.IdBomDetalle
-                );
-
-                var idBomDetalleActual =
-                await ordenCommand.ExecuteScalarAsync();
-
-                if (
-                    idBomDetalleActual is null ||
-                    idBomDetalleActual is DBNull
-                )
-                {
-                                    }
-                else if (
-                    Convert.ToInt64(
-                        idBomDetalleActual
-                    ) != request.IdBomDetalle &&
-                    !puedeOmitirOrden
-                )
-                {
-                    // Se permite escanear cualquier material con
-                    // pendiente > 0, no solo el primero del orden.
-                    // La estacion se asigna luego via la relacion
-                    // de materiales (importar relacion).
-                }
-
-            }
 
             long idMaterialKit;
             int idMaterialKitSeleccionado;
@@ -1188,11 +953,7 @@ public sealed partial class PlanDiarioRepository
                         ON m.id_material =
                         mk.id_material
 
-                    WHERE UPPER(
-                        TRIM(
-                            mk.serial_caja
-                        )
-                    ) IN (
+                    WHERE mk.serial_caja IN (
                         @serialKit,
                         @serialAlternativo
                     )
@@ -1209,11 +970,7 @@ public sealed partial class PlanDiarioRepository
 
                     ORDER BY
                         CASE
-                            WHEN UPPER(
-                                TRIM(
-                                    mk.serial_caja
-                                )
-                            ) = @serialKit
+                        WHEN mk.serial_caja = @serialKit
                             THEN 0
                             ELSE 1
                         END
@@ -1250,7 +1007,7 @@ public sealed partial class PlanDiarioRepository
                     validarConsumidoCommand.CommandText = """
                         SELECT estado_kit
                         FROM material_kit
-                        WHERE UPPER(TRIM(serial_caja)) IN (
+                        WHERE serial_caja IN (
                             @serialKit,
                             @serialAlternativo
                         )
@@ -1340,7 +1097,7 @@ public sealed partial class PlanDiarioRepository
             decimal planDiario;
 
 
-            // Busca y bloquea el renglÃ³n seleccionado
+            // Busca y bloquea el renglon seleccionado
             // del plan diario.
             await using (
                 var planCommand =
@@ -1458,8 +1215,22 @@ public sealed partial class PlanDiarioRepository
                 bd.id_material,
 
                 COALESCE(
-                    reqd.reqd_qty,
-                    bqr.reqd_qty,
+                    NULLIF(reqd.reqd_qty, 0),
+                    NULLIF(bqr.reqd_qty, 0),
+                    NULLIF(
+                        ROUND(
+                            (
+                                CASE
+                                    WHEN COALESCE(psa.sets_planeados, 0) < 100
+                                        THEN COALESCE(psa.sets_planeados, 0)
+                                    ELSE COALESCE(psa.sets_planeados, 0) / 5
+                                END
+                            )
+                            * COALESCE(bd.cantidad_requerida, 0),
+                            2
+                        ),
+                        0
+                    ),
                     0
                 ) AS plan_diario,
 
@@ -2102,7 +1873,7 @@ public sealed partial class PlanDiarioRepository
                     if (filasActualizadas != 1)
                     {
                         throw new InvalidOperationException(
-                            "El saldo en lÃ­nea cambiodurante la aplicaciÃ³n."
+                            "El saldo en lÃ­nea cambiodurante la aplicacion."
                         );
                     }
                 }
@@ -2597,7 +2368,7 @@ public sealed partial class PlanDiarioRepository
                 idConsumo =
                     insertarCommand.LastInsertedId;
             }
-            // Acumula el excedente fÃ­sico que quedÃ³
+            // Acumula el excedente fÃ­sico que quedo
             // disponible bajo responsabilidad de lÃ­nea.
             decimal saldoFinalLinea;
             await using (

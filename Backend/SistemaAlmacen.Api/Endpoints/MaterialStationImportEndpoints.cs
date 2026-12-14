@@ -2,7 +2,7 @@
 
 namespace SistemaAlmacen.Api.Endpoints;
 
-// Expone la importaciÃ³n de estaciones
+// Expone la importacion de estaciones
 // asignadas a los materiales del BOM.
 public static class MaterialStationImportEndpoints
 {
@@ -63,7 +63,7 @@ public static class MaterialStationImportEndpoints
                     new
                     {
                         mensaje =
-                            "El archivo debe tener extensiÃ³n .xlsx."
+                            "El archivo debe tener extension .xlsx."
                     }
                 );
             }
@@ -82,7 +82,7 @@ public static class MaterialStationImportEndpoints
                 new
                 {
                     mensaje =
-                        "La asignaciÃ³n de estaciones terminocorrectamente.",
+                        "La asignacion de estaciones terminocorrectamente.",
 
                     resultado
                 }

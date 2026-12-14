@@ -97,6 +97,38 @@ export const dashboardKpiDescriptionStyle = {
     opacity: 0.9,
 };
 
+export const dashboardKpiTooltipStyle = {
+    position: "absolute" as const,
+    bottom: "calc(100% + 2px)",
+    left: "50%",
+    transform: "translateX(-50%)",
+    zIndex: 5,
+    width: "max-content",
+    maxWidth: "140px",
+    padding: "5px 8px",
+    borderRadius: "7px",
+    background: "#475569",
+    color: "#ffffff",
+    fontSize: "11px",
+    fontWeight: "600",
+    lineHeight: 1.3,
+    textAlign: "center" as const,
+    pointerEvents: "none" as const,
+    boxShadow: "0 4px 12px rgba(71, 85, 105, 0.25)",
+};
+
+export const dashboardKpiTooltipArrowStyle = {
+    position: "absolute" as const,
+    top: "100%",
+    left: "50%",
+    width: "8px",
+    height: "8px",
+    marginLeft: "-4px",
+    marginTop: "-4px",
+    background: "#475569",
+    transform: "rotate(45deg)",
+};
+
 export const pendingSectionStyle = {
     flex: 1,
     display: "flex",
@@ -489,9 +521,11 @@ export const dashboardPageContainerStyle = {
     maxWidth: "100%",
     minWidth: 0,
     margin: 0,
-    padding: "0 10px",
+    padding: "0",
     boxSizing: "border-box" as const,
     overflowX: "hidden" as const,
+    display: "flex",
+    flexDirection: "column" as const,
 };
 
 export const dashboardMainContainerStyle = {

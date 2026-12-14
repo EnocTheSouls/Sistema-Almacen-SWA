@@ -499,3 +499,9 @@ login.json
 Frontend/sistema-almacen-web/materials*.json
 Frontend/sistema-almacen-web/arneses.json
 Frontend/sistema-almacen-web/scan1.json
+
+# Local clutter
+.claude/worktrees/
+nul
+tmp/
+

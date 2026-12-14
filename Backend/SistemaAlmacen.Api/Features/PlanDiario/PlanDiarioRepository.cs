@@ -436,8 +436,22 @@ public sealed partial class PlanDiarioRepository
                 ) AS descripcion,
 
                 COALESCE(
-                    reqd.reqd_qty,
-                    bqr.reqd_qty,
+                    NULLIF(reqd.reqd_qty, 0),
+                    NULLIF(bqr.reqd_qty, 0),
+                    NULLIF(
+                        ROUND(
+                            (
+                                CASE
+                                    WHEN COALESCE(psa.sets_planeados, 0) < 100
+                                        THEN COALESCE(psa.sets_planeados, 0)
+                                    ELSE COALESCE(psa.sets_planeados, 0) / 5
+                                END
+                            )
+                            * COALESCE(bd.cantidad_requerida, 0),
+                            2
+                        ),
+                        0
+                    ),
                     0
                 ) AS plan_diario,
 
@@ -452,8 +466,22 @@ public sealed partial class PlanDiarioRepository
                 ) AS consumido,
                 GREATEST(
                     COALESCE(
-                        reqd.reqd_qty,
-                        bqr.reqd_qty,
+                        NULLIF(reqd.reqd_qty, 0),
+                        NULLIF(bqr.reqd_qty, 0),
+                        NULLIF(
+                            ROUND(
+                                (
+                                    CASE
+                                        WHEN COALESCE(psa.sets_planeados, 0) < 100
+                                            THEN COALESCE(psa.sets_planeados, 0)
+                                        ELSE COALESCE(psa.sets_planeados, 0) / 5
+                                    END
+                                )
+                                * COALESCE(bd.cantidad_requerida, 0),
+                                2
+                            ),
+                            0
+                        ),
                         0
                     )
                       - COALESCE(
@@ -546,7 +574,25 @@ public sealed partial class PlanDiarioRepository
                           COALESCE((SELECT m.saldo_nuevo FROM inventario_linea_movimientos AS m WHERE m.id_inventario_linea = inventario_linea_fallback.id_inventario_linea AND m.fecha_operacion <= @fechaProduccion ORDER BY m.fecha_operacion DESC, m.id_movimiento DESC LIMIT 1), 0),
                           0
                       )
-                      - COALESCE(reqd.reqd_qty, bqr.reqd_qty, 0)
+                      - COALESCE(
+                          NULLIF(reqd.reqd_qty, 0),
+                          NULLIF(bqr.reqd_qty, 0),
+                          NULLIF(
+                              ROUND(
+                                  (
+                                      CASE
+                                          WHEN COALESCE(psa.sets_planeados, 0) < 100
+                                              THEN COALESCE(psa.sets_planeados, 0)
+                                          ELSE COALESCE(psa.sets_planeados, 0) / 5
+                                      END
+                                  )
+                                  * COALESCE(bd.cantidad_requerida, 0),
+                                  2
+                              ),
+                              0
+                          ),
+                          0
+                      )
                       - COALESCE(pp.consumo_previo, 0),
                       0
                   )

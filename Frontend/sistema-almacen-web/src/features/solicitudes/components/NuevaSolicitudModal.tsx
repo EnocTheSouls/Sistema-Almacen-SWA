@@ -24,9 +24,9 @@ import {
 } from "../../../services/estacionService";
 
 import {
-  obtenerContextoMaterialEstacion,
+  obtenerContextoMaterialRequisicion,
   obtenerMateriales,
-  validarMaterialQr,
+  validarMaterialQrRequisicion,
 } from "../../../services/materialService";
 
 import type {
@@ -522,8 +522,9 @@ export function NuevaSolicitudModal({
     setIdEstacion(0);
     setError("");
   };
-  // Valida el QR y completa automáticamente
-  // proyecto, familia y estación.
+  // Valida el QR de requisicion extraordinaria: solo identifica
+  // el material. El destino lo selecciona el usuario; NO se deriva
+  // de la relacion BOM de la etiqueta (puede estar vencida).
   const procesarQrContextual = async (
     contenidoQr: string
   ) => {
@@ -547,60 +548,14 @@ export function NuevaSolicitudModal({
       setError("");
 
       const contexto =
-        await validarMaterialQr(
+        await validarMaterialQrRequisicion(
           contenidoLimpio
         );
 
-      // Después del primer material, solamente
-      // se exige el mismo proyecto y familia.
-      // La estación puede ser diferente.
-      if (materiales.length > 0) {
-        if (
-          idProyecto !==
-          contexto.idProyecto
-        ) {
-          setError(
-            `El material pertenece al proyecto ${contexto.proyecto}, pero la solicitud actual corresponde a otro proyecto.`
-          );
-
-          setBusquedaMaterial("");
-
-          window.setTimeout(() => {
-            inputEscaneoRef.current?.focus();
-          }, 0);
-
-          return true;
-        }
-
-        if (
-          idFamilia !==
-          contexto.idFamilia
-        ) {
-          setError(
-            `El material pertenece a la familia ${contexto.familia}, pero la solicitud actual corresponde a otra familia.`
-          );
-
-          setBusquedaMaterial("");
-
-          window.setTimeout(() => {
-            inputEscaneoRef.current?.focus();
-          }, 0);
-
-          return true;
-        }
-      }
-
-      setIdProyecto(
-        contexto.idProyecto
-      );
-
-      setIdFamilia(
-        contexto.idFamilia
-      );
-
-      setIdEstacion(
-        contexto.idEstacion
-      );
+      // Requisición extraordinaria: el QR solo identifica el material.
+      // El destino (proyecto/familia/estación) lo selecciona el usuario
+      // y NO se deriva de la relación BOM de la etiqueta, que puede
+      // estar vencida o no corresponder al plan actual.
 
       setContextoQrPendiente(
         contexto
@@ -640,12 +595,7 @@ export function NuevaSolicitudModal({
         materialCatalogo
       );
 
-      setCantidadPendiente(
-        contexto.maximoBolsas != null &&
-          contexto.maximoBolsas > 0
-          ? "1"
-          : "0"
-      );
+      setCantidadPendiente("1");
 
       // Si solamente puede solicitar una bolsa,
       // se agrega automáticamente.
@@ -686,8 +636,8 @@ export function NuevaSolicitudModal({
     }
   };
 
-  // Consulta el contexto BOM del material
-  // para la estación seleccionada.
+  // Consulta el contexto de requisicion extraordinaria del
+  // material para el destino seleccionado (sin exigir BOM vigente).
   const agregarMaterial = async (
     material: MaterialCatalogo
   ) => {
@@ -704,8 +654,10 @@ export function NuevaSolicitudModal({
       setError("");
 
       const contexto =
-        await obtenerContextoMaterialEstacion(
+        await obtenerContextoMaterialRequisicion(
           material.idMaterial,
+          idProyecto,
+          idFamilia,
           idEstacion
         );
 
@@ -717,12 +669,7 @@ export function NuevaSolicitudModal({
         material
       );
 
-      setCantidadPendiente(
-        contexto.maximoBolsas != null &&
-          contexto.maximoBolsas > 0
-          ? "1"
-          : "0"
-      );
+      setCantidadPendiente("1");
 
       if (
         Number(contexto.stdPack ?? 0) > 0 &&
@@ -768,7 +715,7 @@ export function NuevaSolicitudModal({
       }
 
       setError(
-        "El material no pertenece a la estación seleccionada."
+        "El destino seleccionado no es válido para este material."
       );
     } finally {
       setValidandoQr(false);
@@ -964,12 +911,18 @@ export function NuevaSolicitudModal({
     setMateriales(
       (materialesActuales) => {
         const idBomDetallePendiente =
-          contextoQrPendiente
-            ?.idBomDetalle ?? null;
+          contextoQrPendiente?.idBomDetalle &&
+          contextoQrPendiente.idBomDetalle > 0
+            ? contextoQrPendiente.idBomDetalle
+            : null;
 
         const idEstacionPendiente =
-          contextoQrPendiente
-            ?.idEstacion ?? null;
+          idEstacion > 0
+            ? idEstacion
+            : contextoQrPendiente?.idEstacion &&
+              contextoQrPendiente.idEstacion > 0
+              ? contextoQrPendiente.idEstacion
+              : null;
 
         const materialExistente =
           materialesActuales.find(
@@ -1050,24 +1003,31 @@ export function NuevaSolicitudModal({
                 : "0",
 
             idBomDetalle:
-              contextoQrPendiente
-                ?.idBomDetalle ?? null,
+              idBomDetallePendiente,
 
             idArnes:
-              contextoQrPendiente
-                ?.idArnes ?? null,
+              contextoQrPendiente?.idArnes &&
+              contextoQrPendiente.idArnes > 0
+                ? contextoQrPendiente.idArnes
+                : null,
 
             numeroArnes:
               contextoQrPendiente
                 ?.numeroArnes ?? null,
 
             idEstacion:
-              contextoQrPendiente
-                ?.idEstacion ?? null,
+              idEstacionPendiente,
 
             nombreEstacion:
-              contextoQrPendiente
-                ?.estacion ?? null,
+              idEstacionPendiente != null
+                ? estaciones.find(
+                    (estacion) =>
+                      estacion.idEstacion ===
+                      idEstacionPendiente
+                  )?.nombre ??
+                  contextoQrPendiente?.estacion ??
+                  null
+                : contextoQrPendiente?.estacion ?? null,
 
             origen:
               contextoQrPendiente

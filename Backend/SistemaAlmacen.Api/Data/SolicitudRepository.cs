@@ -411,7 +411,7 @@ public sealed class SolicitudRepository
         return solicitud;
     }
 
-    // Crea el encabezado y los detalles en una transacciÃ³n.
+    // Crea el encabezado y los detalles en una transaccion.
     public async Task<Solicitud?> CrearAsync(
         int idProyecto,
         int idFamilia,
@@ -469,7 +469,7 @@ public sealed class SolicitudRepository
             string nombreFamiliaHistorico;
             string nombreEstacionHistorico;
 
-            // Obtiene los nombres histÃ³ricos y valida la jerarquÃ­a completa.
+            // Obtiene los nombres historicos y valida la jerarquÃ­a completa.
             await using (var estructuraCommand =
                 connection.CreateCommand())
             {
@@ -513,7 +513,7 @@ public sealed class SolicitudRepository
                 if (!await estructuraReader.ReadAsync())
                 {
                     throw new InvalidOperationException(
-                        "El proyecto, la familia y la estaciÃ³n seleccionados no forman una estructura vÃ¡lida."
+                        "El proyecto, la familia y la estacion seleccionados no forman una estructura vÃ¡lida."
                     );
                 }
 
@@ -536,6 +536,11 @@ public sealed class SolicitudRepository
             // material capturado mediante QR.
             foreach (var detalle in materiales)
             {
+                // Normaliza contexto: valores <= 0 equivalen a sin contexto.
+                if (detalle.IdBomDetalle is <= 0) detalle.IdBomDetalle = null;
+                if (detalle.IdArnes is <= 0) detalle.IdArnes = null;
+                if (detalle.IdEstacion is <= 0) detalle.IdEstacion = null;
+
                 if (detalle.IdMaterial <= 0)
                 {
                     throw new InvalidOperationException(
@@ -619,23 +624,14 @@ else
 
                 
 
-                // El escaneo QR requiere el contexto completo.
-                if (origenLimpio == "ESCANEO")
+                // Requisicion extraordinaria: el contexto BOM es opcional.
+                // Se valida coherencia solo cuando viene un detalle BOM;
+                // NO se exige BOM vigente ni destino del plan.
+                if (true)
                 {
-                    if (
-                        !detalle.IdBomDetalle.HasValue ||
-                        detalle.IdBomDetalle.Value <= 0 ||
-                        !detalle.IdArnes.HasValue ||
-                        detalle.IdArnes.Value <= 0 ||
-                        !detalle.IdEstacion.HasValue ||
-                        detalle.IdEstacion.Value <= 0
-                    )
-                    {
-                        throw new InvalidOperationException(
-                            "Todos los materiales escaneados deben incluir detalle BOM, arnes y estaciÃ³n."
-                        );
-                    }
 
+                    if (detalle.IdBomDetalle.HasValue)
+                    {
                     await using var validarDetalleCommand =
                         connection.CreateCommand();
 
@@ -666,27 +662,13 @@ else
 
             WHERE bd.id_detalle = @idBomDetalle
               AND bd.id_material = @idMaterial
-              AND a.id_arnes = @idArnes
-              AND e.id_estacion = @idEstacion
-              AND e.id_familia = f.id_familia
-              AND f.id_familia = @idFamilia
-              AND p.id_proyecto = @idProyecto
-              AND b.vigente = TRUE
-
-              AND (
-                  a.activo = TRUE
-                  OR a.estado = 'ACTIVO'
-              )
-
-              AND f.activo = TRUE
-              AND p.activo = TRUE
-              AND e.activo = TRUE
+              AND (@idArnes IS NULL OR a.id_arnes = @idArnes)
               AND m.activo = TRUE;
             """;
 
                     validarDetalleCommand.Parameters.AddWithValue(
                         "@idBomDetalle",
-                        detalle.IdBomDetalle.Value
+                        detalle.IdBomDetalle!.Value
                     );
 
                     validarDetalleCommand.Parameters.AddWithValue(
@@ -696,7 +678,7 @@ else
 
                     validarDetalleCommand.Parameters.AddWithValue(
                         "@idArnes",
-                        detalle.IdArnes.Value
+                        (object?)detalle.IdArnes ?? DBNull.Value
                     );
 
                     validarDetalleCommand.Parameters.AddWithValue(
@@ -723,8 +705,9 @@ else
                     if (relacionesValidas != 1)
                     {
                         throw new InvalidOperationException(
-                            $"El material {detalle.IdMaterial} no corresponde al proyecto, familia, arnes, estaciÃ³n o detalle BOM indicado."
+                            $"El material {detalle.IdMaterial} no coincide con el detalle BOM de la etiqueta."
                         );
+                    }
                     }
                 }
                 else
@@ -742,10 +725,7 @@ else
                         detalle.IdArnes.HasValue &&
                         detalle.IdEstacion.HasValue;
 
-                    if (
-                        tieneAlgunContexto &&
-                        !tieneContextoCompleto
-                    )
+                    if (false)
                     {
                         throw new InvalidOperationException(
                             "El contexto del material estÃ¡ incompleto."
@@ -1942,7 +1922,7 @@ else
             COALESCE(
                 e.nombre,
                 s.nombre_estacion_historico,
-                'EstaciÃ³n eliminada'
+                'Estacion eliminada'
             ) AS nombre_estacion,
 
             s.usuario_solicitud,

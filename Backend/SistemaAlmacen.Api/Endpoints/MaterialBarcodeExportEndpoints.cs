@@ -3,7 +3,7 @@
 namespace SistemaAlmacen.Api.Endpoints;
 
 // Expone la descarga del Excel
-// con los cÃ³digos QR.
+// con los codigos QR.
 public static class MaterialBarcodeExportEndpoints
 {
     public static IEndpointRouteBuilder
@@ -64,7 +64,7 @@ public static class MaterialBarcodeExportEndpoints
         catch (Exception ex)
         {
             Console.Error.WriteLine(
-                "Error al exportar cÃ³digos QR:"
+                "Error al exportar codigos QR:"
             );
 
             Console.Error.WriteLine(
@@ -73,7 +73,7 @@ public static class MaterialBarcodeExportEndpoints
 
             return Results.Problem(
                 title:
-                    "No fue posible exportar los cÃ³digos QR.",
+                    "No fue posible exportar los codigos QR.",
                 detail:
                     "No fue posible completar la operacion.",
                 statusCode:

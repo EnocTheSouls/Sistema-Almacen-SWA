@@ -5,6 +5,8 @@ import {
     dashboardKpiDescriptionStyle,
     dashboardKpiNumberStyle,
     dashboardKpiTitleStyle,
+    dashboardKpiTooltipArrowStyle,
+    dashboardKpiTooltipStyle,
 } from "../styles/dashboard.styles";
 
 interface KpiDashboardCardProps {
@@ -16,6 +18,8 @@ interface KpiDashboardCardProps {
     compacto: boolean;
     alerta?: boolean;
     pantallaCompleta?: boolean;
+    alPresionar?: () => void;
+    seleccionado?: boolean;
 }
 
 // Muestra un indicador numérico
@@ -29,6 +33,8 @@ export function KpiDashboardCard({
     compacto,
     alerta = false,
     pantallaCompleta = false,
+    alPresionar,
+    seleccionado = false,
 }: KpiDashboardCardProps) {
     return (
         <article
@@ -36,6 +42,16 @@ export function KpiDashboardCard({
                 alerta
                     ? "kpi-card kpi-pendientes-alerta"
                     : "kpi-card"
+            }
+            onClick={
+                compacto
+                    ? alPresionar
+                    : undefined
+            }
+            aria-pressed={
+                compacto
+                    ? seleccionado
+                    : undefined
             }
             style={{
                 ...dashboardKpiCardStyle,
@@ -46,55 +62,73 @@ export function KpiDashboardCard({
 
                 minHeight:
                     compacto
-                        ? "82px"
+                        ? "auto"
                         : pantallaCompleta
                             ? "50px"
                             : "155px",
 
                 padding:
                     compacto
-                        ? "13px 16px"
+                        ? "10px 6px"
                         : pantallaCompleta
                             ? "12px"
                             : "22px",
 
-                flexDirection:
-                    compacto
-                        ? "row"
-                        : "column",
+                flexDirection: "column",
 
-                justifyContent:
-                    compacto
-                        ? "flex-start"
-                        : "center",
+                justifyContent: "center",
 
-                textAlign:
-                    compacto
-                        ? "left"
-                        : "center",
+                textAlign: "center",
 
-                gap:
-                    compacto
-                        ? "15px"
-                        : 0,
+                gap: 0,
 
                 boxSizing:
                     "border-box",
+
+                borderRadius:
+                    compacto
+                        ? "16px"
+                        : "12px",
+
+                ...(compacto
+                    ? {
+                        aspectRatio: "1 / 1",
+                        cursor: "pointer" as const,
+                        position: "relative" as const,
+                    }
+                    : {}),
+
+                ...(compacto && seleccionado
+                    ? {
+                        boxShadow:
+                            "0 0 0 3px #ffffff, 0 0 0 6px #102957",
+                    }
+                    : {}),
             }}
         >
+            {compacto && seleccionado && (
+                <span
+                    style={dashboardKpiTooltipStyle}
+                    role="tooltip"
+                >
+                    <strong>{titulo}:</strong> {descripcion}
+
+                    <span
+                        style={dashboardKpiTooltipArrowStyle}
+                    />
+                </span>
+            )}
+
             <strong
                 style={{
                     ...dashboardKpiNumberStyle,
                     color,
 
-                    minWidth:
-                        compacto
-                            ? "52px"
-                            : "auto",
+                    minWidth: "auto",
 
                     fontSize:
                         compacto
-                            ? "31px"
+                            ? "28px"
                             : pantallaCompleta
                                 ? "64px"
                                 : "46px",
@@ -108,6 +142,7 @@ export function KpiDashboardCard({
                 {cantidad}
             </strong>
 
+            {!compacto && (
             <div
                 style={{
                     minWidth: 0,
@@ -155,6 +190,7 @@ export function KpiDashboardCard({
                     {descripcion}
                 </span>
             </div>
+            )}
         </article>
     );
 }

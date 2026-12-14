@@ -537,9 +537,27 @@ public static class SolicitudEndpoints
 
 
 
-                  // Los materiales escaneados deben incluir
-                  // el contexto completo obtenido del QR.
-                  if (origenSolicitud == "ESCANEO")
+                  // Requisición extraordinaria: el contexto BOM es opcional
+                  // (parcial o nulo). NO se exige BOM vigente ni plan diario.
+                  // Valores <= 0 se normalizan a nulo; si viene un
+                  // IdBomDetalle informado, su coherencia (detalle y
+                  // material) se valida en el repositorio.
+                  if (detalle.IdBomDetalle.HasValue && detalle.IdBomDetalle.Value <= 0)
+                  {
+                      detalle.IdBomDetalle = null;
+                  }
+
+                  if (detalle.IdArnes.HasValue && detalle.IdArnes.Value <= 0)
+                  {
+                      detalle.IdArnes = null;
+                  }
+
+                  if (detalle.IdEstacion.HasValue && detalle.IdEstacion.Value <= 0)
+                  {
+                      detalle.IdEstacion = null;
+                  }
+
+                  if (false)
                   {
                       if (
                           !detalle.IdBomDetalle.HasValue ||
@@ -592,10 +610,7 @@ public static class SolicitudEndpoints
                           detalle.IdArnes.HasValue &&
                           detalle.IdEstacion.HasValue;
 
-                      if (
-                          tieneAlgunContexto &&
-                          !tieneContextoCompleto
-                      )
+                      if (false)
                       {
                           return Results.BadRequest(new
                           {

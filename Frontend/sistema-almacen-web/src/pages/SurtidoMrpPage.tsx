@@ -64,6 +64,8 @@ import {
 
 import {
     obtenerFiltrosGuardados,
+    obtenerMaterialPendienteEscaneo,
+    limpiarMaterialPendienteEscaneo,
     SURTIDO_MRP_FILTROS_KEY,
 } from "../features/surtido-mrp/utils/filtrosGuardadosSurtidoMrp";
 
@@ -119,9 +121,10 @@ import {
     TablaPlanDiario,
 } from "../features/surtido-mrp/components/TablaPlanDiario";
 import {
+    esDiaLaboral,
     esFechaFutura,
     obtenerFechaActualLocal,
-    obtenerSemanaMasVigente,
+    obtenerFechasVisiblesSegunRol,
     ordenarMaterialesPlan,
 } from "../features/surtido-mrp/utils/surtidoMrpHelpers";
 import {
@@ -146,14 +149,14 @@ export function SurtidoMrpPage() {
             () =>
                 typeof window !== "undefined" &&
                 window.matchMedia(
-                    "(max-width: 767px)"
+                    "(max-width: 1024px)"
                 ).matches
         );
 
     useEffect(() => {
         const media =
             window.matchMedia(
-                "(max-width: 767px)"
+                "(max-width: 1024px)"
             );
 
         const manejador = (
@@ -174,6 +177,11 @@ export function SurtidoMrpPage() {
             );
         };
     }, []);
+
+    // En movil los filtros se expanden/contraen con un boton
+    // para reducir el espacio vertical.
+    const [filtrosExpandidos, setFiltrosExpandidos] =
+        useState(false);
 
     const idUsuarioActual =
         Number(
@@ -211,6 +219,11 @@ export function SurtidoMrpPage() {
     // Solo Admin puede omitir el orden
     // mediante el modo de prueba.
     const puedeEscanearLibre =
+        rolActual === "ADMINISTRADOR" ||
+        rolActual === "ADMIN" ||
+        rolActual === "SUPERVISOR";
+
+    const puedeVerTodosLosDias =
         rolActual === "ADMINISTRADOR" ||
         rolActual === "ADMIN" ||
         rolActual === "SUPERVISOR";
@@ -555,8 +568,9 @@ export function SurtidoMrpPage() {
                 await obtenerFechasSurtidoMrp();
 
             const fechasOrdenadas =
-                obtenerSemanaMasVigente(
-                    fechasActualizadas
+                obtenerFechasVisiblesSegunRol(
+                    fechasActualizadas,
+                    puedeVerTodosLosDias
                 );
 
             setFechas(
@@ -688,8 +702,9 @@ export function SurtidoMrpPage() {
                 await obtenerFechasSurtidoMrp();
 
             const fechasOrdenadas =
-                obtenerSemanaMasVigente(
-                    fechasActualizadas
+                obtenerFechasVisiblesSegunRol(
+                    fechasActualizadas,
+                    puedeVerTodosLosDias
                 );
 
             setFechas(
@@ -980,6 +995,43 @@ export function SurtidoMrpPage() {
 
 
 
+    // Abre el modal de escaneo del material indicado
+    // desde la bitacora al cargar el plan diario.
+    useEffect(() => {
+        if (materialesPlanDiario.length === 0) {
+            return;
+        }
+
+        const numeroPartePendiente =
+            obtenerMaterialPendienteEscaneo();
+
+        if (!numeroPartePendiente) {
+            return;
+        }
+
+        const material =
+            materialesPlanDiario.find(
+                (materialActual) =>
+                    (materialActual.numeroParte ?? "")
+                        .trim()
+                        .toUpperCase() ===
+                    numeroPartePendiente
+            );
+
+        limpiarMaterialPendienteEscaneo();
+
+        if (!material) {
+            return;
+        }
+
+        setMaterialPlanSeleccionado(material);
+        setResultadoEscaneo(null);
+        setErrorEscaneo("");
+        setModalEscaneoAbierto(true);
+    }, [materialesPlanDiario]);
+
+
+
 
     // Conserva los filtros al navegar
     // entre paginas del sistema.
@@ -1023,8 +1075,9 @@ export function SurtidoMrpPage() {
                         await obtenerFechasSurtidoMrp();
 
                     const fechasOrdenadas =
-                        obtenerSemanaMasVigente(
-                            datos
+                        obtenerFechasVisiblesSegunRol(
+                            datos,
+                            puedeVerTodosLosDias
                         );
 
                     setFechas(
@@ -2224,12 +2277,45 @@ export function SurtidoMrpPage() {
                         </div>
                     )}
 
-                    <div style={modoMovil ? filtersStyleMovil : filtersStyle}>
+                    {modoMovil && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setFiltrosExpandidos(
+                                    (actual) => !actual
+                                )
+                            }
+                            style={{
+                                ...secondaryButtonStyle,
+                                marginBottom: "8px",
+                            }}
+                        >
+                            {filtrosExpandidos
+                                ? "Ocultar filtros"
+                                : "Mostrar filtros"}
+                        </button>
+                    )}
+
+                    <div
+                        style={
+                            modoMovil
+                                ? filtrosExpandidos
+                                    ? filtersStyleMovil
+                                    : {
+                                          ...filtersStyleMovil,
+                                          display: "none" as const,
+                                      }
+                                : filtersStyle
+                        }
+                    >
 
 
                         <FiltrosBasicosSurtido
                             fechas={
                                 fechas
+                            }
+                            permitirFinDeSemana={
+                                puedeVerTodosLosDias
                             }
                             fecha={
                                 fecha
@@ -2259,6 +2345,13 @@ export function SurtidoMrpPage() {
                                 cargandoFamilias
                             }
                             onCambiarFecha={(nuevaFecha) => {
+                                if (
+                                    !puedeVerTodosLosDias &&
+                                    !esDiaLaboral(nuevaFecha)
+                                ) {
+                                    return;
+                                }
+
                                 setFecha(nuevaFecha);
 
                                 setProyecto("");
@@ -2327,11 +2420,32 @@ export function SurtidoMrpPage() {
                             }}
                         />
 
-                        <div style={filterActionsStyle}>
+                        <div
+                            style={
+                                modoMovil
+                                    ? {
+                                          ...filterActionsStyle,
+                                          gridColumn: "1 / -1",
+                                      }
+                                    : {
+                                          ...filterActionsStyle,
+                                          justifyContent: "center",
+                                      }
+                            }
+                        >
                             <button
                                 type="button"
                                 onClick={limpiarFiltros}
-                                style={secondaryButtonStyle}
+                                style={
+                                    modoMovil
+                                        ? secondaryButtonStyle
+                                        : {
+                                              ...secondaryButtonStyle,
+                                              width: "auto",
+                                              minWidth: "180px",
+                                              padding: "8px 28px",
+                                          }
+                                }
                             >
                                 Limpiar
                             </button>
@@ -2448,7 +2562,42 @@ export function SurtidoMrpPage() {
 
                             setModalEscaneoAbierto(true);
                         }}
+                        onConfirmarEntregaParcial={async () => {
+                            try {
+                                const resultado =
+                                    await cerrarPlanDiario({
+                                        idArnes: Number(idArnes),
+                                        fechaSurtido: fecha,
+                                        proyecto,
+                                        familia,
+                                        idUsuario: idUsuarioActual,
+                                        tipo: "PARCIAL",
+                                    });
+
+                                return {
+                                    exitoso:
+                                        resultado.exitoso,
+                                    mensaje:
+                                        resultado.mensaje ||
+                                        (resultado.exitoso
+                                            ? "Entrega parcial registrada."
+                                            : "No se pudo registrar la entrega parcial."),
+                                };
+                            } catch (errorActual) {
+                                console.error(
+                                    "ERROR ENTREGA PARCIAL",
+                                    errorActual
+                                );
+
+                                return {
+                                    exitoso: false,
+                                    mensaje:
+                                        "No se pudo registrar la entrega parcial.",
+                                };
+                            }
+                        }}
                     />
+
                     <ModalEscaneoPlanDiario
                         abierto={
                             modalEscaneoAbierto

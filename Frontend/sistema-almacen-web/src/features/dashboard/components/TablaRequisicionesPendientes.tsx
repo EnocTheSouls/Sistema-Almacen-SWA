@@ -1,3 +1,8 @@
+import {
+    useEffect,
+    useState,
+} from "react";
+
 import type {
     CSSProperties,
 } from "react";
@@ -62,6 +67,44 @@ export function TablaRequisicionesPendientes({
     onSeleccionar,
     onVerTodos,
 }: TablaRequisicionesPendientesProps) {
+    const [
+        horizontalPequeno,
+        setHorizontalPequeno,
+    ] = useState(
+        () =>
+            typeof window !== "undefined" &&
+            window.matchMedia(
+                "(max-width: 1100px) and (max-height: 600px)"
+            ).matches
+    );
+
+    useEffect(() => {
+        const media = window.matchMedia(
+            "(max-width: 1100px) and (max-height: 600px)"
+        );
+
+        const manejador = (
+            evento: MediaQueryListEvent
+        ) => {
+            setHorizontalPequeno(evento.matches);
+        };
+
+        media.addEventListener(
+            "change",
+            manejador
+        );
+
+        return () => {
+            media.removeEventListener(
+                "change",
+                manejador
+            );
+        };
+    }, []);
+
+    const mostrarCards =
+        modoMovil || horizontalPequeno;
+
     const tamanoTextoTabla =
         modoMovil
             ? "13px"
@@ -200,6 +243,336 @@ export function TablaRequisicionesPendientes({
             {solicitudes.length === 0 ? (
                 <div style={pendingEmptyStyle}>
                     No hay requisiciones pendientes.
+                </div>
+            ) : mostrarCards ? (
+                <div style={pendingCardsContainerStyle}>
+                    {solicitudes.map(
+                        (
+                            solicitud,
+                            indice
+                        ) => {
+                            const minutos =
+                                calcularMinutosEspera(
+                                    solicitud
+                                        .fechaSolicitud,
+                                    fechaActual
+                                );
+
+                            const alerta =
+                                obtenerAlertaEspera(
+                                    minutos,
+                                    limites
+                                );
+
+                            const materialesPendientes =
+                                (
+                                    solicitud.materiales ??
+                                    []
+                                ).filter(
+                                    (material) =>
+                                        material
+                                            .cantidadSurtida <
+                                        material
+                                            .cantidadSolicitada
+                                );
+
+                            const materialPrincipal =
+                                materialesPendientes[
+                                    0
+                                ];
+
+                            const seleccionar =
+                                () => {
+                                    onSeleccionar(
+                                        solicitud
+                                    );
+                                };
+
+                            return (
+                                <div
+                                    key={
+                                        solicitud
+                                            .idSolicitud
+                                    }
+                                    tabIndex={0}
+                                    role="button"
+                                    aria-label={`Abrir solicitud ${solicitud.idSolicitud}`}
+                                    onClick={
+                                        seleccionar
+                                    }
+                                    onKeyDown={(
+                                        event
+                                    ) => {
+                                        if (
+                                            event.key ===
+                                                "Enter" ||
+                                            event.key ===
+                                                " "
+                                        ) {
+                                            event.preventDefault();
+                                            seleccionar();
+                                        }
+                                    }}
+                                    style={{
+                                        ...pendingCardStyle,
+                                        borderLeft: `5px solid ${alerta.color}`,
+                                    }}
+                                >
+                                    <div
+                                        style={
+                                            pendingCardTopStyle
+                                        }
+                                    >
+                                        <strong
+                                            style={{
+                                                color:
+                                                    "#102957",
+
+                                                fontSize:
+                                                    tamanoNumeroSolicitud,
+
+                                                fontWeight:
+                                                    "900",
+                                            }}
+                                        >
+                                            {indice + 1}
+                                        </strong>
+
+                                        <span
+                                            style={{
+                                                ...operationalTimeStyle,
+
+                                                minWidth:
+                                                    "auto",
+
+                                                padding:
+                                                    "5px 10px",
+
+                                                fontSize:
+                                                    tamanoEstado,
+
+                                                border: `1px solid ${alerta.color}`,
+
+                                                background:
+                                                    alerta.fondo,
+
+                                                color:
+                                                    alerta.color,
+                                            }}
+                                        >
+                                            {formatearTiempoEspera(
+                                                minutos
+                                            )}
+                                        </span>
+                                    </div>
+
+                                    <div
+                                        style={
+                                            pendingCardGridStyle
+                                        }
+                                    >
+                                        <div
+                                            style={
+                                                pendingCardFieldStyle
+                                            }
+                                        >
+                                            <span
+                                                style={
+                                                    pendingCardLabelStyle
+                                                }
+                                            >
+                                                Proyecto
+                                            </span>
+
+                                            <span
+                                                style={
+                                                    pendingCardValueStyle
+                                                }
+                                            >
+                                                {solicitud
+                                                    .nombreProyecto ??
+                                                    "Sin proyecto"}
+                                            </span>
+                                        </div>
+
+                                        <div
+                                            style={
+                                                pendingCardFieldStyle
+                                            }
+                                        >
+                                            <span
+                                                style={
+                                                    pendingCardLabelStyle
+                                                }
+                                            >
+                                                Familia
+                                            </span>
+
+                                            <span
+                                                style={
+                                                    pendingCardValueStyle
+                                                }
+                                            >
+                                                {solicitud
+                                                    .nombreFamilia ??
+                                                    "Sin familia"}
+                                            </span>
+                                        </div>
+
+                                        <div
+                                            style={
+                                                pendingCardFieldStyle
+                                            }
+                                        >
+                                            <span
+                                                style={
+                                                    pendingCardLabelStyle
+                                                }
+                                            >
+                                                Estación
+                                            </span>
+
+                                            <span
+                                                style={
+                                                    pendingCardValueStyle
+                                                }
+                                            >
+                                                {solicitud
+                                                    .nombreEstacion ??
+                                                    materialPrincipal
+                                                        ?.nombreEstacion ??
+                                                    "Sin estación"}
+                                            </span>
+                                        </div>
+
+                                        <div
+                                            style={
+                                                pendingCardFieldStyle
+                                            }
+                                        >
+                                            <span
+                                                style={
+                                                    pendingCardLabelStyle
+                                                }
+                                            >
+                                                Material
+                                            </span>
+
+                                            {materialPrincipal ? (
+                                                <>
+                                                    <span
+                                                        style={
+                                                            pendingCardMaterialStyle
+                                                        }
+                                                    >
+                                                        {materialPrincipal
+                                                            .descripcionMaterial ??
+                                                            "Material sin descripción"}
+                                                    </span>
+
+                                                    <span
+                                                        style={
+                                                            pendingCardNumberStyle
+                                                        }
+                                                    >
+                                                        {
+                                                            materialPrincipal
+                                                                .numeroParteMaterial
+                                                        }
+                                                    </span>
+                                                </>
+                                            ) : (
+                                                <span
+                                                    style={{
+                                                        color:
+                                                            "#64748b",
+
+                                                        fontSize:
+                                                            tamanoTextoTabla,
+                                                    }}
+                                                >
+                                                    Sin materiales pendientes
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div
+                                        style={
+                                            pendingCardFooterStyle
+                                        }
+                                    >
+                                        {materialPrincipal && (
+                                            <span
+                                                style={
+                                                    pendingCardQuantityStyle
+                                                }
+                                            >
+                                                {materialPrincipal
+                                                    .cantidadBolsas ??
+                                                    0}{" "}
+                                                {(materialPrincipal
+                                                    .cantidadBolsas ??
+                                                    0) ===
+                                                1
+                                                    ? "BOLSA"
+                                                    : "BOLSAS"}
+                                            </span>
+                                        )}
+
+                                        {materialesPendientes
+                                            .length >
+                                            1 && (
+                                            <span
+                                                style={
+                                                    pendingCardExtraStyle
+                                                }
+                                            >
+                                                +
+                                                {materialesPendientes
+                                                    .length -
+                                                    1}
+                                            </span>
+                                        )}
+
+                                        <span
+                                            style={{
+                                                flex:
+                                                    "1 1 auto",
+                                            }}
+                                        />
+
+                                        <button
+                                            type="button"
+                                            onClick={(
+                                                event
+                                            ) => {
+                                                event.stopPropagation();
+                                                seleccionar();
+                                            }}
+                                            style={{
+                                                ...operationalOpenButtonStyle,
+
+                                                minHeight:
+                                                    "36px",
+
+                                                padding:
+                                                    "7px 14px",
+
+                                                fontSize:
+                                                    tamanoBotonAbrir,
+
+                                                borderRadius:
+                                                    "8px",
+                                            }}
+                                        >
+                                            Abrir
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        }
+                    )}
                 </div>
             ) : (
                 <div
@@ -800,3 +1173,124 @@ export function TablaRequisicionesPendientes({
         </section>
     );
 }
+
+const pendingCardsContainerStyle = {
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "8px",
+    width: "100%",
+    minWidth: 0,
+} as const;
+
+const pendingCardStyle = {
+    width: "100%",
+    minWidth: 0,
+    boxSizing: "border-box" as const,
+    textAlign: "left" as const,
+    padding: "12px",
+    borderRadius: "12px",
+    border: "1px solid #bfdbfe",
+    background: "#ffffff",
+    boxShadow: "0 1px 4px rgba(15, 23, 42, 0.05)",
+    cursor: "pointer",
+    display: "flex",
+    flexDirection: "column" as const,
+    alignItems: "stretch",
+    gap: "10px",
+    touchAction: "manipulation" as const,
+} as const;
+
+const pendingCardTopStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "10px",
+    minWidth: 0,
+} as const;
+
+const pendingCardGridStyle = {
+    display: "grid",
+    gridTemplateColumns:
+        "repeat(2, minmax(0, 1fr))",
+    gap: "10px",
+    width: "100%",
+    minWidth: 0,
+} as const;
+
+const pendingCardFieldStyle = {
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "2px",
+    minWidth: 0,
+} as const;
+
+const pendingCardLabelStyle = {
+    color: "#64748b",
+    fontSize: "11px",
+    fontWeight: 800,
+    letterSpacing: "0.04em",
+    textTransform: "uppercase" as const,
+} as const;
+
+const pendingCardValueStyle = {
+    color: "#102957",
+    fontSize: "14px",
+    fontWeight: 600,
+    lineHeight: 1.35,
+    overflowWrap: "anywhere" as const,
+} as const;
+
+const pendingCardMaterialStyle = {
+    color: "#102957",
+    fontSize: "14px",
+    fontWeight: 800,
+    lineHeight: 1.3,
+    overflowWrap: "anywhere" as const,
+} as const;
+
+const pendingCardNumberStyle = {
+    color: "#2563eb",
+    fontSize: "13px",
+    fontWeight: 700,
+    lineHeight: 1.3,
+    overflowWrap: "anywhere" as const,
+} as const;
+
+const pendingCardFooterStyle = {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap" as const,
+    gap: "8px",
+    minWidth: 0,
+} as const;
+
+const pendingCardQuantityStyle = {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: "86px",
+    padding: "5px 10px",
+    border: "1px solid #2563eb",
+    borderRadius: "999px",
+    background: "#eff6ff",
+    color: "#1e40af",
+    fontSize: "12px",
+    fontWeight: 900,
+    lineHeight: 1,
+} as const;
+
+const pendingCardExtraStyle = {
+    minWidth: "36px",
+    height: "36px",
+    padding: "0 7px",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    border: "2px solid #ec008c",
+    borderRadius: "999px",
+    background: "#fdf2f8",
+    color: "#be185d",
+    fontSize: "13px",
+    fontWeight: 900,
+    boxSizing: "border-box" as const,
+} as const;

@@ -71,11 +71,7 @@ public sealed class MaterialKitRepository
             ON m.id_material =
                mk.id_material
 
-        WHERE UPPER(
-            TRIM(
-                mk.serial_caja
-            )
-        ) = @serialCaja
+        WHERE mk.serial_caja = @serialCaja
 
           AND mk.activo = TRUE
           AND m.activo = TRUE

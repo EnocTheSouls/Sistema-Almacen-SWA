@@ -1,4 +1,9 @@
 import {
+    useEffect,
+    useState,
+} from "react";
+
+import {
     formatearFecha,
 } from "../utils/formatosSurtidoMrp";
 
@@ -22,10 +27,50 @@ export function ResumenSeleccionSurtido({
     familia,
     totalMateriales,
 }: ResumenSeleccionSurtidoProps) {
+    const [angosto, setAngosto] =
+        useState(
+            () =>
+                typeof window !== "undefined" &&
+                window.matchMedia(
+                    "(max-width: 1024px)"
+                ).matches
+        );
+
+    useEffect(() => {
+        const media =
+            window.matchMedia(
+                "(max-width: 1024px)"
+            );
+
+        const manejador = (
+            evento: MediaQueryListEvent
+        ) => {
+            setAngosto(evento.matches);
+        };
+
+        media.addEventListener(
+            "change",
+            manejador
+        );
+
+        return () => {
+            media.removeEventListener(
+                "change",
+            manejador
+            );
+        };
+    }, []);
+
     if (
         !proyecto ||
         !familia
     ) {
+        return null;
+    }
+
+    // El resumen de busqueda solo se muestra en PC;
+    // en movil/iPad se oculta para ahorrar espacio.
+    if (angosto) {
         return null;
     }
 

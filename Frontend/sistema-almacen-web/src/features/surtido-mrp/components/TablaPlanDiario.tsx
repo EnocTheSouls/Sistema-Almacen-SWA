@@ -1,12 +1,17 @@
-import {
+﻿import {
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from "react";
 
 import type {
     MaterialPlanDiario,
 } from "../../../services/planDiarioService";
+import {
+    esMaterialCompletado,
+    esMaterialEnProceso,
+} from "../utils/surtidoMrpHelpers";
 
 type TablaPlanDiarioProps = {
     materiales: MaterialPlanDiario[];
@@ -34,6 +39,11 @@ type TablaPlanDiarioProps = {
     onEscanear: (
         material: MaterialPlanDiario
     ) => void;
+
+    onConfirmarEntregaParcial: () => Promise<{
+        exitoso: boolean;
+        mensaje: string;
+    }>;
 };
 
 const TAMANO_PAGINA = 15;
@@ -78,12 +88,58 @@ export function TablaPlanDiario({
     puedeAutorizarPosposiciones,
     onAutorizar,
     onEscanear,
+    onConfirmarEntregaParcial,
 }: TablaPlanDiarioProps) {
 
     const [
         pagina,
         setPagina,
     ] = useState(1);
+
+    const idMaterialSeleccionadoPrevioRef =
+        useRef<number | null>(null);
+
+    const [
+        mostrarConfirmacionParcial,
+        setMostrarConfirmacionParcial,
+    ] = useState(false);
+
+    const [
+        procesandoParcial,
+        setProcesandoParcial,
+    ] = useState(false);
+
+    const [
+        mensajeParcial,
+        setMensajeParcial,
+    ] = useState("");
+
+    const materialesConPlanParcial =
+        materiales.filter(
+            (material) =>
+                material.planDiario > 0
+        );
+
+    const materialesFaltantesParcial =
+        materialesConPlanParcial.filter(
+            (material) =>
+                material.pendiente > 0
+        );
+
+    const materialesCompletadosParcial =
+        materialesConPlanParcial.length -
+        materialesFaltantesParcial.length;
+
+    const mostrarEntregaParcial =
+        materialesConPlanParcial.length > 0 &&
+        materialesFaltantesParcial.length > 0 &&
+        (
+            materialesCompletadosParcial > 0 ||
+            materialesConPlanParcial.some(
+                (material) =>
+                    (material.consumido ?? 0) > 0
+            )
+        );
 
     const [
         ahora,
@@ -153,10 +209,20 @@ export function TablaPlanDiario({
 
 
 
-    // Muestra automáticamente la página
+    // Muestra automaticamente la pagina
     // que contiene el material seleccionado.
     useEffect(() => {
         if (!materialSeleccionado) {
+            idMaterialSeleccionadoPrevioRef.current =
+                null;
+
+            return;
+        }
+
+        if (
+            idMaterialSeleccionadoPrevioRef.current ===
+            materialSeleccionado.idBomDetalle
+        ) {
             return;
         }
 
@@ -171,6 +237,9 @@ export function TablaPlanDiario({
             return;
         }
 
+        idMaterialSeleccionadoPrevioRef.current =
+            materialSeleccionado.idBomDetalle;
+
         setPagina(
             Math.floor(
                 indice /
@@ -182,7 +251,7 @@ export function TablaPlanDiario({
         materiales,
     ]);
 
-    // Reinicia la página al cambiar de proyecto, familia o arnés.
+    // Reinicia la pagina al cambiar de proyecto, familia o arnes.
     useEffect(() => {
         setPagina(1);
     }, [
@@ -191,7 +260,7 @@ export function TablaPlanDiario({
         idArnes,
     ]);
 
-    // Mantiene la página dentro del rango cuando cambia el total.
+    // Mantiene la pagina dentro del rango cuando cambia el total.
     useEffect(() => {
         setPagina(
             (paginaActual) =>
@@ -204,6 +273,196 @@ export function TablaPlanDiario({
         totalPaginas,
     ]);
 
+    const botonEntregaParcial =
+        mostrarEntregaParcial ? (
+            <>
+                <div>
+                    <button
+                        type="button"
+                        disabled={procesandoParcial}
+                        onClick={() => {
+                            setMensajeParcial("");
+                            setMostrarConfirmacionParcial(true);
+                        }}
+                        style={{
+                            ...botonStyle,
+                            ...(esVistaMovil()
+                                ? {
+                                      fontSize: "12px",
+                                      padding: "7px 8px",
+                                      whiteSpace: "nowrap",
+                                  }
+                                : {}),
+                            background: "#b45309",
+                            borderColor: "#92400e",
+                            color: "#ffffff",
+                        }}
+                    >
+                        Confirmar entrega parcial
+                    </button>
+                </div>
+
+                {mensajeParcial &&
+                    !mostrarConfirmacionParcial && (
+                        <p
+                            style={{
+                                textAlign: "right",
+                                color: "#15803d",
+                                fontWeight: 700,
+                                marginTop: "8px",
+                            }}
+                        >
+                            {mensajeParcial}
+                        </p>
+                    )}
+            </>
+        ) : null;
+
+    const modalEntregaParcial =
+        mostrarConfirmacionParcial ? (
+            <div style={modalParcialOverlayStyle}>
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Confirmar entrega parcial"
+                    style={modalParcialStyle}
+                >
+                    <h3 style={{ marginTop: 0 }}>
+                        Confirmar entrega parcial
+                    </h3>
+
+                    <p>
+                        Se guardara registro del material faltante
+                    </p>
+
+                    <p>
+                        <strong>
+                            {materialesCompletadosParcial} de{" "}
+                            {materialesConPlanParcial.length}
+                        </strong>{" "}
+                        completados ({materialesConPlanParcial.length > 0
+                            ? Math.round(
+                                materialesCompletadosParcial /
+                                materialesConPlanParcial.length *
+                                100
+                            )
+                            : 0}%) · Faltan{" "}
+                        <strong>
+                            {materialesFaltantesParcial.length}
+                        </strong>
+                    </p>
+
+                    <div
+                        style={{
+                            maxHeight: "40vh",
+                            overflowY: "auto",
+                            border: "1px solid #e2e8f0",
+                            borderRadius: "8px",
+                            padding: "8px 12px",
+                            marginBottom: "12px",
+                        }}
+                    >
+                        {materialesFaltantesParcial.map(
+                            (material) => (
+                                <div
+                                    key={material.idBomDetalle}
+                                    style={{
+                                        padding: "6px 0",
+                                        borderBottom: "1px solid #f1f5f9",
+                                        fontSize: "13px",
+                                    }}
+                                >
+                                    <strong>{material.numeroParte}</strong>{" "}
+                                    {material.descripcion} · Pendiente{" "}
+                                    {formatearCantidad(
+                                        material.pendiente,
+                                        material
+                                    )}
+                                    {" "}de{" "}
+                                    {formatearCantidad(
+                                        material.planDiario,
+                                        material
+                                    )}
+                                </div>
+                            )
+                        )}
+                    </div>
+
+                    <p style={{ fontSize: "13px", color: "#64748b" }}>
+                       Al alcanzar el 100 %, el registro se completará automáticamente.
+                    </p>
+
+                    {mensajeParcial && (
+                        <p style={{ color: "#b91c1c", fontWeight: 700 }}>
+                            {mensajeParcial}
+                        </p>
+                    )}
+
+                    <div
+                        style={{
+                            display: "flex",
+                            justifyContent: "flex-end",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                        }}
+                    >
+                        <button
+                            type="button"
+                            disabled={procesandoParcial}
+                            onClick={() =>
+                                setMostrarConfirmacionParcial(false)
+                            }
+                            style={{
+                                ...botonStyle,
+                                background: "#e2e8f0",
+                                borderColor: "#cbd5e1",
+                                color: "#334155",
+                            }}
+                        >
+                            Cancelar
+                        </button>
+
+                        <button
+                            type="button"
+                            disabled={procesandoParcial}
+                            onClick={async () => {
+                                setProcesandoParcial(true);
+                                setMensajeParcial("");
+
+                                const resultado =
+                                    await onConfirmarEntregaParcial();
+
+                                setProcesandoParcial(false);
+
+                                if (resultado.exitoso) {
+                                    setMostrarConfirmacionParcial(false);
+                                    setMensajeParcial(
+                                        resultado.mensaje ||
+                                        "Entrega parcial registrada."
+                                    );
+                                } else {
+                                    setMensajeParcial(
+                                        resultado.mensaje ||
+                                        "No se pudo registrar la entrega parcial."
+                                    );
+                                }
+                            }}
+                            style={{
+                                ...botonStyle,
+                                background: "#b45309",
+                                borderColor: "#92400e",
+                                color: "#ffffff",
+                            }}
+                        >
+                            {procesandoParcial
+                                ? "Guardando..."
+                                : "Confirmar entrega parcial"}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        ) : null;
+
     if (cargando) {
         return (
             <p style={mensajeStyle}>
@@ -215,7 +474,7 @@ export function TablaPlanDiario({
     if (materiales.length === 0) {
 
         let mensaje =
-            "Seleccione un proyecto, familia y arnés para consultar los materiales pendientes de surtido.";
+            "Seleccione un proyecto, familia y arnes para consultar los materiales pendientes de surtido.";
 
         if (
             proyecto &&
@@ -224,8 +483,8 @@ export function TablaPlanDiario({
         ) {
             mensaje =
                 arnesHabilitadoMrp
-                    ? "No existe plan para este arnés en la fecha seleccionada."
-                    : "Este arnés no se encuentra habilitado en los cambios de diseño.";
+                    ? "No existe plan para este arnes en la fecha seleccionada."
+                    : "Este arnes no se encuentra habilitado en los cambios de diseÃ±o.";
         }
 
         return (
@@ -264,40 +523,12 @@ export function TablaPlanDiario({
                         {materialesPaginados.map(
                             (material) => {
                                 const completado =
-                                    material.planDiario > 0 &&
-                                    material.pendiente <= 0;
+                                    esMaterialCompletado(material);
 
                                 const enProceso =
-                                    material.consumido > 0 &&
-                                    material.pendiente > 0;
+                                    esMaterialEnProceso(material);
 
-                                const sinKitPics =
-                                    material.sinKitPics;
-
-                                const pospuesto =
-                                    material.pospuesto === true;
-
-                                const posposicionPendiente =
-                                    material.posposicionPendiente === true;
-
-                                const esMaterialActual =
-                                    primerMaterialAtendible
-                                        ?.idBomDetalle ===
-                                    material.idBomDetalle;
-
-                                const puedeEscanear =
-                                    !completado &&
-                                    !sinKitPics &&
-                                    !posposicionPendiente &&
-                                    material.planDiario > 0 &&
-                                    (
-                                        puedeEscanearLibre ||
-                                        esMaterialActual ||
-                                        pospuesto
-                                    );
-
-                               
-                                return (
+return (
                                     <div
                                         key={material.idBomDetalle}
                                         role="button"
@@ -452,12 +683,15 @@ export function TablaPlanDiario({
                     </div>
                 </section >
 
+                <div style={{ ...pieTablaStyle, flexWrap: "nowrap", gap: "8px" }}>
+                    <div>
                 {totalPaginas > 1 && (
-                    <div style={paginacionStyle}>
+                    <div style={{ ...paginacionStyle, gap: "6px" }}>
                         <button
                             type="button"
+                            aria-label={"P\u00e1gina anterior"}
                             disabled={pagina === 1}
-                            style={botonPaginaStyle}
+                            style={{ ...botonPaginaStyle, ...botonPaginaMovilStyle }}
                             onClick={() =>
                                 setPagina(
                                     (paginaActual) =>
@@ -468,19 +702,20 @@ export function TablaPlanDiario({
                                 )
                             }
                         >
-                            ◀
+                            {"\u25C0"}
                         </button>
 
-                        <span style={paginaActualStyle}>
+                        <span style={{ ...paginaActualStyle, ...paginaActualMovilStyle }}>
                             {pagina} / {totalPaginas}
                         </span>
 
                         <button
                             type="button"
+                            aria-label={"P\u00e1gina siguiente"}
                             disabled={
                                 pagina === totalPaginas
                             }
-                            style={botonPaginaStyle}
+                            style={{ ...botonPaginaStyle, ...botonPaginaMovilStyle }}
                             onClick={() =>
                                 setPagina(
                                     (paginaActual) =>
@@ -491,11 +726,17 @@ export function TablaPlanDiario({
                                 )
                             }
                         >
-                            ▶
+                            {"\u25B6"}
                         </button>
                     </div>
                 )
                 }
+                    </div>
+                    <div style={{ marginLeft: "auto" }}>
+                        {botonEntregaParcial}
+                    </div>
+                </div>
+                {modalEntregaParcial}
             </>
         );
     }
@@ -519,7 +760,7 @@ export function TablaPlanDiario({
                 </span>
 
                 <span>
-                    Página{" "}
+                    Pagina{" "}
                     <strong>
                         {pagina}
                     </strong>{" "}
@@ -546,7 +787,7 @@ export function TablaPlanDiario({
                                 <th
                                     style={{
                                         ...textoEncabezadoStyle,
-                                        width: "20%",
+                                        width: "30%",
                                     }}
                                 >
                                     Material Name
@@ -581,15 +822,6 @@ export function TablaPlanDiario({
 
                                 <th
                                     style={{
-                                        ...numeroEncabezadoStyle,
-                                        width: "10%",
-                                    }}
-                                >
-                                    Sobrante en linea
-                                </th>
-
-                                <th
-                                    style={{
                                         ...centroEncabezadoStyle,
                                         width: "11%",
                                     }}
@@ -615,12 +847,10 @@ export function TablaPlanDiario({
                                     !material.programadoHoy;
 
                                 const completado =
-                                    material.planDiario > 0 &&
-                                    material.pendiente <= 0;
+                                    esMaterialCompletado(material);
 
                                 const enProceso =
-                                    material.consumido > 0 &&
-                                    material.pendiente > 0;
+                                    esMaterialEnProceso(material);
 
 
                                 const sinKitPics =
@@ -650,21 +880,11 @@ export function TablaPlanDiario({
                                     material.posposicionPendiente === true;
 
 
-                                const esMaterialActual =
-                                    primerMaterialAtendible
-                                        ?.idBomDetalle ===
-                                    material.idBomDetalle;
-
                                 const puedeEscanear =
                                     !completado &&
                                     !sinKitPics &&
                                     !posposicionPendiente &&
-                                    material.planDiario > 0 &&
-                                    (
-                                        puedeEscanearLibre ||
-                                        esMaterialActual ||
-                                        pospuesto
-                                    );
+                                    material.planDiario > 0;
 
 
 
@@ -751,7 +971,11 @@ export function TablaPlanDiario({
                                             }
                                         >
                                             {formatearCantidad(
-                                                material.consumido,
+                                                Math.max(
+                                                    material.planDiario -
+                                                        material.pendiente,
+                                                    0
+                                                ),
                                                 material
                                             )}
                                         </td>
@@ -762,17 +986,6 @@ export function TablaPlanDiario({
                                         >
                                             {formatearCantidad(
                                                 material.pendiente,
-                                                material
-                                            )}
-                                        </td>
-
-                                        <td
-                                            style={
-                                                numeroCeldaStyle
-                                            }
-                                        >
-                                            {formatearCantidad(
-                                                material.enLinea,
                                                 material
                                             )}
                                         </td>
@@ -904,7 +1117,7 @@ export function TablaPlanDiario({
                                                                 opacity: 0.8,
                                                             }}
                                                         >
-                                                            Esperando autorización
+                                                            Esperando autorizaciÃ³n
                                                         </button>
                                                     )}
 
@@ -929,28 +1142,6 @@ export function TablaPlanDiario({
                                                     )}
 
 
-
-                                                {!puedeEscanearLibre &&
-                                                    !esMaterialActual &&
-                                                    !pospuesto &&
-                                                    !posposicionPendiente &&
-                                                    !completado &&
-                                                    !sinKitPics &&
-                                                    material.planDiario > 0 && (
-                                                        <button
-                                                            type="button"
-                                                            disabled
-                                                            style={{
-                                                                ...botonStyle,
-                                                                background: "#e2e8f0",
-                                                                color: "#64748b",
-                                                                cursor: "not-allowed",
-                                                                opacity: 0.75,
-                                                            }}
-                                                        >
-                                                            Bloqueado
-                                                        </button>
-                                                    )}
 
                                                 {completado && (
                                                     <button
@@ -979,6 +1170,8 @@ export function TablaPlanDiario({
                 </table>
             </div>
 
+            <div style={pieTablaStyle}>
+                <div>
             {totalPaginas > 1 && (
                 <div style={paginacionStyle}>
                     <button
@@ -1036,6 +1229,13 @@ export function TablaPlanDiario({
                     </button>
                 </div>
             )}
+                </div>
+                <div style={{ marginLeft: "auto" }}>
+                    {botonEntregaParcial}
+                </div>
+            </div>
+
+            {modalEntregaParcial}
         </section>
 
     );
@@ -1140,12 +1340,20 @@ const botonStyle = {
     cursor: "pointer",
 } as const;
 
+const pieTablaStyle = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: "12px",
+    flexWrap: "wrap",
+    marginTop: "14px",
+} as const;
+
 const paginacionStyle = {
     display: "flex",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     alignItems: "center",
     gap: "12px",
-    marginTop: "14px",
 } as const;
 
 const botonPaginaStyle = {
@@ -1157,6 +1365,17 @@ const botonPaginaStyle = {
     color: "#17335f",
     fontWeight: 700,
     cursor: "pointer",
+} as const;
+
+const botonPaginaMovilStyle = {
+    minWidth: "0",
+    padding: "6px 10px",
+    fontSize: "12px",
+} as const;
+
+const paginaActualMovilStyle = {
+    minWidth: "0",
+    fontSize: "12px",
 } as const;
 
 const paginaActualStyle = {
@@ -1171,6 +1390,28 @@ const mensajeStyle = {
     padding: "18px",
     textAlign: "center",
     color: "#64748b",
+} as const;
+
+const modalParcialOverlayStyle = {
+    position: "fixed",
+    inset: 0,
+    background: "rgba(15, 23, 42, 0.55)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "16px",
+    zIndex: 1000,
+} as const;
+
+const modalParcialStyle = {
+    background: "#ffffff",
+    borderRadius: "14px",
+    padding: "20px",
+    width: "100%",
+    maxWidth: "560px",
+    maxHeight: "90vh",
+    overflowY: "auto",
+    boxShadow: "0 20px 50px rgba(15, 23, 42, 0.35)",
 } as const;
 
 

@@ -67,6 +67,45 @@ export function Layout({
     setMenuMovilAbierto,
   ] = useState(false);
 
+  // Preferencia de menú fijado (vive aquí porque el
+  // ancho del sidebar desplaza el contenido en PC).
+  const [
+    sidebarFijado,
+    setSidebarFijado,
+  ] = useState(
+    () =>
+      localStorage.getItem(
+        "sidebar_fijado"
+      ) === "true"
+  );
+
+  const [
+    sidebarPunteroDentro,
+    setSidebarPunteroDentro,
+  ] = useState(false);
+
+  const sidebarColapsado =
+    !sidebarFijado &&
+    !sidebarPunteroDentro;
+
+  const anchoSidebar =
+    sidebarColapsado
+      ? 42
+      : 260;
+
+  const cambiarSidebarFijado = (
+    nuevoEstado: boolean
+  ) => {
+    setSidebarFijado(
+      nuevoEstado
+    );
+
+    localStorage.setItem(
+      "sidebar_fijado",
+      String(nuevoEstado)
+    );
+  };
+
   useEffect(() => {
     const mediaQuery =
       window.matchMedia(
@@ -115,6 +154,10 @@ export function Layout({
       <Sidebar
         modoMovil={modoMovil}
         abiertoMovil={menuMovilAbierto}
+        fijado={sidebarFijado}
+        punteroDentro={sidebarPunteroDentro}
+        onFijadoChange={cambiarSidebarFijado}
+        onPunteroDentroChange={setSidebarPunteroDentro}
         onCerrarMovil={() => {
           setMenuMovilAbierto(false);
         }}
@@ -129,7 +172,17 @@ export function Layout({
           style={mobileOverlayStyle}
         />
       )}
-      <div style={contentContainerStyle}>
+      <div
+        style={{
+          ...contentContainerStyle,
+          marginLeft: modoMovil
+            ? 0
+            : anchoSidebar,
+          transition: modoMovil
+            ? undefined
+            : "margin-left 280ms ease",
+        }}
+      >
         <AppHeader
           modoMovil={modoMovil}
           menuMovilAbierto={
@@ -151,7 +204,7 @@ export function Layout({
             ...mainStyle,
             padding:
               modoMovil
-                ? "12px"
+                ? "8px"
                 : "30px",
           }}
         >

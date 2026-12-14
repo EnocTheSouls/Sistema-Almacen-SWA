@@ -792,7 +792,8 @@ public sealed class BomRepository
     // relacionado con un detalle del BOM.
     public async Task<MaterialQrContextoDto?>
         ObtenerContextoQrAsync(
-            long idBomDetalle)
+            long idBomDetalle,
+            bool exigirBomVigente = true)
     {
         await using var connection =
             _connectionFactory
@@ -1006,7 +1007,7 @@ public sealed class BomRepository
         WHERE bd.id_detalle =
               @idBomDetalle
 
-          AND b.vigente = TRUE
+          AND (@exigirVigente = 1 OR b.vigente = TRUE)
 
           AND (
               a.activo = TRUE
@@ -1023,6 +1024,11 @@ public sealed class BomRepository
         command.Parameters.AddWithValue(
             "@idBomDetalle",
             idBomDetalle
+        );
+
+        command.Parameters.AddWithValue(
+            "@exigirVigente",
+            exigirBomVigente ? 1 : 0
         );
 
         await using var reader =
@@ -1910,7 +1916,8 @@ public sealed class BomRepository
     public async Task<MaterialQrContextoDto?>
      ObtenerContextoQrPorMaterialAsync(
          int idArnes,
-         int idMaterial)
+         int idMaterial,
+         bool exigirBomVigente = true)
     {
         await using var connection =
             _connectionFactory.CreateConnection();
@@ -1929,7 +1936,7 @@ public sealed class BomRepository
         WHERE
             b.id_arnes = @idArnes
             AND bd.id_material = @idMaterial
-            AND b.vigente = TRUE
+            AND (@exigirVigente = 1 OR b.vigente = TRUE)
         ORDER BY
             bd.id_detalle DESC
         LIMIT 1;
@@ -1943,6 +1950,11 @@ public sealed class BomRepository
         command.Parameters.AddWithValue(
             "@idMaterial",
             idMaterial
+        );
+
+        command.Parameters.AddWithValue(
+            "@exigirVigente",
+            exigirBomVigente ? 1 : 0
         );
 
         var resultado =
@@ -1962,8 +1974,275 @@ public sealed class BomRepository
             );
 
         return await ObtenerContextoQrAsync(
-            idBomDetalle
+            idBomDetalle,
+            exigirBomVigente
         );
+    }
+
+    // Contexto solo de catalogo para requisicion extraordinaria.
+    // Identifica el material sin relacion BOM: IdBomDetalle = 0
+    // significa "sin relacion BOM" y el destino lo captura el usuario.
+    public async Task<MaterialQrContextoDto?>
+        ObtenerContextoSoloMaterialRequisicionAsync(
+            int idMaterial)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        await using var command =
+            connection.CreateCommand();
+
+        command.CommandText = """
+        SELECT
+            UPPER(TRIM(m.numero_parte_material)) AS numero_material,
+            TRIM(m.descripcion) AS descripcion,
+            UPPER(TRIM(COALESCE(m.generic_code, ''))) AS generic_code,
+            m.unidad_medida,
+            m.tipo_empaque,
+            m.std_pack
+        FROM materiales AS m
+        WHERE m.id_material = @idMaterial
+          AND m.activo = TRUE
+        LIMIT 1;
+        """;
+
+        command.Parameters.AddWithValue(
+            "@idMaterial",
+            idMaterial
+        );
+
+        await using var reader =
+            await command.ExecuteReaderAsync();
+
+        if (!await reader.ReadAsync())
+        {
+            return null;
+        }
+
+        decimal? stdPack =
+            reader.IsDBNull(reader.GetOrdinal("std_pack"))
+                ? null
+                : reader.GetDecimal("std_pack");
+
+        if (stdPack.HasValue && stdPack.Value <= 0)
+        {
+            stdPack = null;
+        }
+
+        return new MaterialQrContextoDto
+        {
+            IdBomDetalle = 0,
+            IdProyecto = 0,
+            Proyecto = string.Empty,
+            IdFamilia = 0,
+            Familia = string.Empty,
+            IdArnes = 0,
+            NumeroArnes = string.Empty,
+            DisenoArnes = string.Empty,
+            IdEstacion = 0,
+            Estacion = string.Empty,
+            IdMaterial = idMaterial,
+            NumeroParteMaterial =
+                reader.GetString("numero_material"),
+            Descripcion = reader.GetString("descripcion"),
+            GenericCode = reader.GetString("generic_code"),
+            UnidadMedida =
+                reader.IsDBNull(reader.GetOrdinal("unidad_medida"))
+                    ? null
+                    : reader.GetString("unidad_medida"),
+            TipoEmpaque =
+                reader.IsDBNull(reader.GetOrdinal("tipo_empaque"))
+                    ? null
+                    : reader.GetString("tipo_empaque"),
+            StdPack = stdPack,
+            Plan = null,
+            BomQty = 0,
+            RequiereCantidad = stdPack.HasValue,
+            BolsasCalculadas = null,
+            MaximoBolsas = null
+        };
+    }
+
+    // Contexto para requisicion extraordinaria segun destino
+    // seleccionado por el usuario. NO exige BOM vigente ni
+    // relacion en el plan: valida catalogo de material y la
+    // jerarquia proyecto/familia/estacion activos. Si existe
+    // una relacion BOM (vigente o no) con ese destino, se
+    // devuelve como trazabilidad, sin limites de plan diario.
+    public async Task<MaterialQrContextoDto?>
+        ObtenerContextoMaterialRequisicionAsync(
+            int idMaterial,
+            int idProyecto,
+            int idFamilia,
+            int idEstacion)
+    {
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        await connection.OpenAsync();
+
+        // Valida la jerarquia del destino y obtiene sus nombres.
+        await using var destinoCommand =
+            connection.CreateCommand();
+
+        destinoCommand.CommandText = """
+        SELECT
+            p.id_proyecto,
+            UPPER(TRIM(p.nombre)) AS proyecto,
+            f.id_familia,
+            UPPER(TRIM(f.nombre)) AS familia,
+            e.id_estacion,
+            UPPER(TRIM(e.nombre)) AS estacion
+        FROM estaciones AS e
+        INNER JOIN familias AS f
+            ON f.id_familia = e.id_familia
+        INNER JOIN proyectos AS p
+            ON p.id_proyecto = f.id_proyecto
+        WHERE p.id_proyecto = @idProyecto
+          AND f.id_familia = @idFamilia
+          AND e.id_estacion = @idEstacion
+          AND p.activo = TRUE
+          AND f.activo = TRUE
+          AND e.activo = TRUE
+        LIMIT 1;
+        """;
+
+        destinoCommand.Parameters.AddWithValue(
+            "@idProyecto",
+            idProyecto
+        );
+
+        destinoCommand.Parameters.AddWithValue(
+            "@idFamilia",
+            idFamilia
+        );
+
+        destinoCommand.Parameters.AddWithValue(
+            "@idEstacion",
+            idEstacion
+        );
+
+        await using var destinoReader =
+            await destinoCommand.ExecuteReaderAsync();
+
+        if (!await destinoReader.ReadAsync())
+        {
+            return null;
+        }
+
+        var nombreProyecto =
+            destinoReader.GetString("proyecto");
+
+        var nombreFamilia =
+            destinoReader.GetString("familia");
+
+        var nombreEstacion =
+            destinoReader.GetString("estacion");
+
+        await destinoReader.CloseAsync();
+
+        // Busca una relacion BOM de trazabilidad para el
+        // material en el destino indicado, prefiriendo la
+        // vigente pero sin exigirla.
+        await using var detalleCommand =
+            connection.CreateCommand();
+
+        detalleCommand.CommandText = """
+        SELECT bd.id_detalle
+        FROM bom_detalle AS bd
+        INNER JOIN bom AS b
+            ON b.id_bom = bd.id_bom
+        INNER JOIN arneses AS a
+            ON a.id_arnes = b.id_arnes
+        INNER JOIN familias AS f
+            ON f.id_familia = a.id_familia
+        INNER JOIN proyectos AS p
+            ON p.id_proyecto = f.id_proyecto
+        INNER JOIN materiales AS m
+            ON m.id_material = bd.id_material
+        INNER JOIN estaciones AS e
+            ON e.id_estacion = bd.id_estacion
+        WHERE bd.id_material = @idMaterial
+          AND bd.id_estacion = @idEstacion
+          AND f.id_familia = @idFamilia
+          AND p.id_proyecto = @idProyecto
+          AND m.activo = TRUE
+          AND a.activo = TRUE
+          AND f.activo = TRUE
+          AND p.activo = TRUE
+          AND e.activo = TRUE
+        ORDER BY b.vigente DESC, b.id_bom DESC, bd.id_detalle DESC
+        LIMIT 1;
+        """;
+
+        detalleCommand.Parameters.AddWithValue(
+            "@idMaterial",
+            idMaterial
+        );
+
+        detalleCommand.Parameters.AddWithValue(
+            "@idEstacion",
+            idEstacion
+        );
+
+        detalleCommand.Parameters.AddWithValue(
+            "@idFamilia",
+            idFamilia
+        );
+
+        detalleCommand.Parameters.AddWithValue(
+            "@idProyecto",
+            idProyecto
+        );
+
+        var resultadoDetalle =
+            await detalleCommand.ExecuteScalarAsync();
+
+        if (resultadoDetalle is not null &&
+            resultadoDetalle is not DBNull)
+        {
+            var idBomDetalle =
+                Convert.ToInt64(resultadoDetalle);
+
+            var contexto =
+                await ObtenerContextoQrAsync(
+                    idBomDetalle,
+                    exigirBomVigente: false
+                );
+
+            if (contexto is not null)
+            {
+                // Requisicion extraordinaria: sin limite de plan diario.
+                contexto.Plan = null;
+                contexto.BolsasCalculadas = null;
+                contexto.MaximoBolsas = null;
+
+                return contexto;
+            }
+        }
+
+        // Sin relacion BOM: contexto solo de catalogo
+        // con el destino seleccionado por el usuario.
+        var contextoSoloCatalogo =
+            await ObtenerContextoSoloMaterialRequisicionAsync(
+                idMaterial
+            );
+
+        if (contextoSoloCatalogo is null)
+        {
+            return null;
+        }
+
+        contextoSoloCatalogo.IdProyecto = idProyecto;
+        contextoSoloCatalogo.Proyecto = nombreProyecto;
+        contextoSoloCatalogo.IdFamilia = idFamilia;
+        contextoSoloCatalogo.Familia = nombreFamilia;
+        contextoSoloCatalogo.IdEstacion = idEstacion;
+        contextoSoloCatalogo.Estacion = nombreEstacion;
+
+        return contextoSoloCatalogo;
     }
 
 }

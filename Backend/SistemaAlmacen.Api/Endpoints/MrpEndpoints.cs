@@ -329,7 +329,7 @@ public static class MrpEndpoints
                         }
                         // Algunos materiales llegan desde MRP con
                         // Pack Size = 1 por un error de datos maestros.
-                        // Mientras PlaneaciÃ³n corrige el STD Pack,
+                        // Mientras Planeacion corrige el STD Pack,
                         // se considera una sola bolsa.
                         var bolsasNecesarias =
                             cantidadRequerida <= 0
@@ -588,7 +588,7 @@ public static class MrpEndpoints
                 {
                     return Results.Problem(
                         title:
-                            "No se completola importaciÃ³n MRP",
+                            "No se completola importacion MRP",
 
                         detail:
                     "No fue posible completar la operacion.",

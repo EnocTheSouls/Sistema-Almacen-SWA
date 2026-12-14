@@ -1,4 +1,4 @@
-import type {
+﻿import type {
     MaterialPlanDiario,
 } from "../../../services/planDiarioService";
 
@@ -24,7 +24,7 @@ export function obtenerFechaActualLocal() {
 }
 
 // Indica si la fecha seleccionada
-// es posterior al día actual.
+// es posterior al dA-a actual.
 export function esFechaFutura(
     fechaSeleccionada: string
 ) {
@@ -124,6 +124,24 @@ export function obtenerSemanaMasVigente(
     );
 }
 
+export function esDiaLaboral(fecha: string): boolean {
+    const partes = fecha.split("-").map(Number);
+    const fechaLocal = new Date(partes[0], partes[1] - 1, partes[2]);
+    const diaSemana = fechaLocal.getDay();
+    return diaSemana >= 1 && diaSemana <= 5;
+}
+
+export function obtenerFechasVisiblesSegunRol(
+    fechas: string[],
+    puedeVerTodosLosDias: boolean
+): string[] {
+    if (puedeVerTodosLosDias) {
+        return [...new Set(fechas)].filter(Boolean).sort();
+    }
+
+    return obtenerSemanaMasVigente(fechas);
+}
+
 // Determina si un material es "cinta" (numeroParte 400/4000 + descripcion TP).
 export function esCinta(material: MaterialPlanDiario): boolean {
     const numeroParte = material.numeroParte?.trim() ?? "";
@@ -133,21 +151,49 @@ export function esCinta(material: MaterialPlanDiario): boolean {
     return empieza400 && esTP;
 }
 
-// Ordena materiales: primero lo pendiente / en proceso,
-// al final lo completado. Dentro de cada grupo se respeta
-// el orden original de la fila (uno por uno).
+export function esMaterialCompletado(material: MaterialPlanDiario): boolean {
+    return material.planDiario > 0 && material.pendiente <= 0;
+}
+
+export function esMaterialEnProceso(material: MaterialPlanDiario): boolean {
+    // "En proceso" = avance real por surtido/escaneo y aún falta por cubrir.
+    // No se usa (planDiario-pendiente) aquí porque la cobertura por inventario
+    // ya puede completar el renglón; mezclar eso inflaba el amarillo en la gráfica.
+    return (
+        material.planDiario > 0 &&
+        material.pendiente > 0 &&
+        (material.consumido ?? 0) > 0
+    );
+}
+
+// Ordena materiales: primero los pendientes, luego los
+// en proceso y al final los completados. Dentro de cada
+// grupo se respeta el orden original de la fila.
+
 export function ordenarMaterialesPlan(materiales: MaterialPlanDiario[]): MaterialPlanDiario[] {
     const indice = new Map<number, number>();
     materiales.forEach((material, posicion) => {
         indice.set(material.idBomDetalle, posicion);
     });
 
-    return [...materiales].sort((a, b) => {
-        const aCompletado = a.planDiario > 0 && a.pendiente <= 0;
-        const bCompletado = b.planDiario > 0 && b.pendiente <= 0;
+    const prioridad = (material: MaterialPlanDiario) => {
+        if (esMaterialCompletado(material)) {
+            return 2;
+        }
 
-        if (aCompletado !== bCompletado) {
-            return aCompletado ? 1 : -1;
+        if (esMaterialEnProceso(material)) {
+            return 1;
+        }
+
+        return 0;
+    };
+
+    return [...materiales].sort((a, b) => {
+        const diferenciaPrioridad =
+            prioridad(a) - prioridad(b);
+
+        if (diferenciaPrioridad !== 0) {
+            return diferenciaPrioridad;
         }
 
         return (indice.get(a.idBomDetalle) ?? 0) - (indice.get(b.idBomDetalle) ?? 0);

@@ -1,6 +1,14 @@
+import {
+    useState,
+} from "react";
+
 import type {
     MaterialPlanDiario,
 } from "../../../services/planDiarioService";
+import {
+    esMaterialCompletado,
+    esMaterialEnProceso,
+} from "../utils/surtidoMrpHelpers";
 
 interface GraficaAvancePlanProps {
     materiales: MaterialPlanDiario[];
@@ -11,6 +19,11 @@ interface GraficaAvancePlanProps {
 export function GraficaAvancePlan({
     materiales,
 }: GraficaAvancePlanProps) {
+    const [
+        expandida,
+        setExpandida,
+    ] = useState(false);
+
     // Solo cuentan los materiales con plan diario
     // mayor a cero (evita un 100% falso por plan=0).
     const materialesConPlan =
@@ -22,8 +35,8 @@ export function GraficaAvancePlan({
     const totalMateriales = materialesConPlan.length;
 
     const getEstadoReal = (m: MaterialPlanDiario): "COMPLETADO" | "EN_PROCESO" | "NO_INICIADO" => {
-        if (m.pendiente <= 0) return "COMPLETADO";
-        if ((m.consumido ?? 0) > 0 || (m.entregado ?? 0) > 0) return "EN_PROCESO";
+        if (esMaterialCompletado(m)) return "COMPLETADO";
+        if (esMaterialEnProceso(m)) return "EN_PROCESO";
         return "NO_INICIADO";
     };
 
@@ -53,8 +66,34 @@ export function GraficaAvancePlan({
         )`
             : "#e7eef8";
 
+    const resumenEstados = [
+        {
+            etiqueta: "Completados",
+            cantidad: totalCompletados,
+            color: "#22c55e",
+        },
+        {
+            etiqueta: "En proceso",
+            cantidad: totalEnProceso,
+            color: "#eab308",
+        },
+        {
+            etiqueta: "Pendientes",
+            cantidad:
+                totalMateriales -
+                totalCompletados -
+                totalEnProceso,
+            color: "#cbd5e1",
+        },
+    ];
+
     return (
-        <section style={contenedorStyle}>
+        <>
+        <section
+            style={contenedorStyle}
+            onClick={() => setExpandida(true)}
+            title="Ver gráfica más grande"
+        >
             <div style={tituloStyle}>
                 Avance
             </div>
@@ -106,6 +145,81 @@ export function GraficaAvancePlan({
                 </div>
             </div>
         </section>
+
+        {expandida && (
+            <div
+                style={overlayStyle}
+                onClick={() => setExpandida(false)}
+            >
+                <div
+                    style={panelStyle}
+                    onClick={(evento) =>
+                        evento.stopPropagation()
+                    }
+                >
+                    <button
+                        type="button"
+                        style={cerrarStyle}
+                        aria-label="Cerrar gráfica"
+                        onClick={() => setExpandida(false)}
+                    >
+                        ×
+                    </button>
+
+                    <div style={tituloGrandeStyle}>
+                        Avance del plan de producción
+                    </div>
+
+                    <div style={graficaGrandeWrapStyle}>
+                        <div
+                            role="progressbar"
+                            aria-label="Avance del plan de producción"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={porcentajeTotal}
+                            style={{
+                                ...pastelGrandeStyle,
+                                background: fondoPastel,
+                            }}
+                        >
+                            <span style={porcentajeGrandeStyle}>
+                                {porcentajeTotal}%
+                            </span>
+                        </div>
+                    </div>
+
+                    <div>
+                        {resumenEstados.map((estado) => (
+                            <div
+                                key={estado.etiqueta}
+                                style={filaResumenStyle}
+                            >
+                                <span style={etiquetaResumenStyle}>
+                                    <span
+                                        style={{
+                                            ...puntoStyle,
+                                            background: estado.color,
+                                        }}
+                                    />
+                                    {estado.etiqueta}
+                                </span>
+
+                                <strong>{estado.cantidad}</strong>
+                            </div>
+                        ))}
+
+                        <div style={filaResumenStyle}>
+                            <span style={etiquetaResumenStyle}>
+                                Total
+                            </span>
+
+                            <strong>{totalMateriales}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        )}
+        </>
     );
 }
 
@@ -125,6 +239,7 @@ const contenedorStyle = {
     border: "none",
     background: "transparent",
     boxShadow: "none",
+    cursor: "pointer",
 };
 
 const tituloStyle = {
@@ -223,5 +338,107 @@ const descripcionStyle = {
     fontWeight: 700,
 
     textAlign: "center" as const,
+};
+
+const overlayStyle = {
+    position: "fixed" as const,
+    inset: 0,
+    zIndex: 3000,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "16px",
+    boxSizing: "border-box" as const,
+    background: "rgba(15, 23, 42, 0.55)",
+};
+
+const panelStyle = {
+    position: "relative" as const,
+    width: "min(420px, 100%)",
+    maxHeight: "90dvh",
+    overflowY: "auto" as const,
+    padding: "24px",
+    boxSizing: "border-box" as const,
+    borderRadius: "16px",
+    background: "#ffffff",
+    boxShadow: "0 18px 50px rgba(15, 23, 42, 0.3)",
+};
+
+const cerrarStyle = {
+    position: "absolute" as const,
+    top: "10px",
+    right: "10px",
+    width: "36px",
+    height: "36px",
+    border: "none",
+    borderRadius: "50%",
+    background: "#e2e8f0",
+    color: "#102957",
+    fontSize: "20px",
+    lineHeight: 1,
+    cursor: "pointer",
+};
+
+const tituloGrandeStyle = {
+    marginBottom: "18px",
+    color: "#17335f",
+    fontSize: "17px",
+    fontWeight: 800,
+    textAlign: "center" as const,
+};
+
+const graficaGrandeWrapStyle = {
+    display: "flex",
+    justifyContent: "center",
+    marginBottom: "18px",
+};
+
+const pastelGrandeStyle = {
+    width: "min(300px, 80vw)",
+    height: "min(300px, 80vw)",
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    border: "4px solid #ffffff",
+    borderRadius: "50%",
+    boxShadow: "0 8px 24px rgba(15, 23, 42, 0.15)",
+};
+
+const porcentajeGrandeStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "6px 16px",
+    border: "1px solid rgba(255, 255, 255, 0.9)",
+    borderRadius: "999px",
+    background: "rgba(255, 255, 255, 0.94)",
+    color: "#17335f",
+    fontSize: "28px",
+    fontWeight: 900,
+    boxShadow: "0 2px 8px rgba(15, 23, 42, 0.14)",
+};
+
+const filaResumenStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: "8px 2px",
+    borderTop: "1px solid #e2e8f0",
+    color: "#17335f",
+    fontSize: "15px",
+};
+
+const etiquetaResumenStyle = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "8px",
+};
+
+const puntoStyle = {
+    width: "12px",
+    height: "12px",
+    borderRadius: "50%",
+    flexShrink: 0,
 };
 

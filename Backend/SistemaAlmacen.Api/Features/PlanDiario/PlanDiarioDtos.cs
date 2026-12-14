@@ -806,6 +806,8 @@ public sealed class CierrePlanDiarioDto
     public string Familia { get; set; } = string.Empty;
 
     public int IdUsuario { get; set; }
+
+    public string Tipo { get; set; } = "COMPLETO";
 }
 
 public sealed class ResultadoCierrePlanDiarioDto
@@ -821,6 +823,60 @@ public sealed class ResultadoCierrePlanDiarioDto
     public int MaterialesCompletados { get; set; }
 
     public decimal PorcentajeCompletado { get; set; }
+
+    public string Tipo { get; set; } = "COMPLETO";
+
+    public int MaterialesFaltantes { get; set; }
+}
+
+public sealed class FaltanteEntregaDto
+{
+    public string NumeroParte { get; set; } = string.Empty;
+
+    public string Descripcion { get; set; } = string.Empty;
+
+    public decimal PlanDiario { get; set; }
+
+    public decimal Entregado { get; set; }
+
+    public decimal Pendiente { get; set; }
+
+    public decimal SobranteEnLinea { get; set; }
+
+    public decimal CantidadDisponible { get; set; }
+
+    public bool Agotado { get; set; }
+}
+
+public sealed class RegistroEntregaDto
+{
+    public long IdCompletado { get; set; }
+
+    public int IdArnes { get; set; }
+
+    public string NumeroArnes { get; set; } = string.Empty;
+
+    public DateTime FechaSurtido { get; set; }
+
+    public string Proyecto { get; set; } = string.Empty;
+
+    public string Familia { get; set; } = string.Empty;
+
+    public int MaterialesTotales { get; set; }
+
+    public int MaterialesCompletados { get; set; }
+
+    public decimal PorcentajeCompletado { get; set; }
+
+    public string Tipo { get; set; } = "COMPLETO";
+
+    public DateTime FechaCompletado { get; set; }
+
+    public int IdUsuario { get; set; }
+
+    public string NombreUsuario { get; set; } = string.Empty;
+
+    public List<FaltanteEntregaDto> Faltantes { get; set; } = [];
 }
 
 public sealed class DeshacerEscaneoDto
