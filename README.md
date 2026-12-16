@@ -68,12 +68,3 @@ cd Frontend/sistema-almacen-web && npm test
 ```
 CI en `.github/workflows/ci.yml`.
 
-## Documentación
-- `Documentacion de Analisis/Documentacion de Analisis Actualizada/MANUAL_TRASPASO_SWA.md`
-  (guía para quien reciba el sistema: encendido, configuración, respaldos, fallos comunes)
-- `Documentacion de Analisis/Documentacion de Analisis Actualizada/Documentacion_Sistema.txt`
-- `Documentacion de Analisis/Documentacion de Analisis Actualizada/Auditoria_Seguridad_2026.md`
-- `Documentacion de Analisis/Documentacion de Analisis Actualizada/MEMORIA_AGENTE_SWA.txt`
-
-## Estado
-En producción (uso interno). Calificación técnica: 9.0/10 (ver auditoría).

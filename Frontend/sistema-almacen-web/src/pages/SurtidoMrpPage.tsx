@@ -224,9 +224,10 @@ export function SurtidoMrpPage() {
         rolActual === "SUPERVISOR";
 
     const puedeVerTodosLosDias =
-        rolActual === "ADMINISTRADOR" ||
-        rolActual === "ADMIN" ||
-        rolActual === "SUPERVISOR";
+        (rolActual === "ADMINISTRADOR" ||
+            rolActual === "ADMIN" ||
+            rolActual === "SUPERVISOR") &&
+        !modoMovil;
 
     const puedeImportar =
         ROLES_IMPORTACION.includes(
@@ -2252,6 +2253,9 @@ export function SurtidoMrpPage() {
                         importandoMrp={
                             importandoMrp
                         }
+                        modoMovil={
+                            modoMovil
+                        }
                     />
 
                     {mensajeImportacionMrp && (
@@ -2274,6 +2278,17 @@ export function SurtidoMrpPage() {
                             role="alert"
                         >
                             {error}
+                        </div>
+                    )}
+
+
+                    {modoMovil && (
+                        <div style={filaResumenProgresoStyleMovil}>
+                            <GraficaAvancePlan
+                                materiales={
+                                    materialesFiltrados
+                                }
+                            />
                         </div>
                     )}
 
@@ -2451,30 +2466,32 @@ export function SurtidoMrpPage() {
                             </button>
                         </div>
                     </div>
-                    <div style={modoMovil ? filaResumenProgresoStyleMovil : filaResumenProgresoStyle}>
-                        <div style={resumenPrincipalStyle}>
-                            <ResumenSeleccionSurtido
-                                fecha={
-                                    fecha
-                                }
-                                proyecto={
-                                    proyecto
-                                }
-                                familia={
-                                    familia
-                                }
-                                totalMateriales={
-                                    materialesFiltrados.length
+                    {!modoMovil && (
+                        <div style={filaResumenProgresoStyle}>
+                            <div style={resumenPrincipalStyle}>
+                                <ResumenSeleccionSurtido
+                                    fecha={
+                                        fecha
+                                    }
+                                    proyecto={
+                                        proyecto
+                                    }
+                                    familia={
+                                        familia
+                                    }
+                                    totalMateriales={
+                                        materialesFiltrados.length
+                                    }
+                                />
+                            </div>
+
+                            <GraficaAvancePlan
+                                materiales={
+                                    materialesFiltrados
                                 }
                             />
                         </div>
-
-                        <GraficaAvancePlan
-                            materiales={
-                                materialesFiltrados
-                            }
-                        />
-                    </div>
+                    )}
                     <TablaPlanDiario
                         materiales={materialesFiltrados}
                         proyecto={proyecto}

@@ -744,7 +744,7 @@ export function ModalEscaneoPlanDiario({
                     (
                         resultado?.consumido ??
                         material.consumido
-                    ) <= 0 && (
+                    ) > 0 && (
                         <div style={kitSobranteStyle}>
                             <span style={kitSobranteLabelStyle}>
                                 Kit del sobrante en línea

@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 $crearControl | & $MySqlPath -h $HostName -P $Port -u $User "-p$Password" -D $Database | Out-Null
 
 $aplicados = @(& $MySqlPath -h $HostName -P $Port -u $User "-p$Password" -D $Database -N -e "SELECT archivo FROM schema_migrations;")
+# Scripts que se aplican sobre una BD que ya tiene todas_las_tablas.sql.
 $scripts = Get-ChildItem -LiteralPath $directorio -Filter "almacen_db_v*.sql" | Sort-Object Name
 
 foreach ($script in $scripts) {

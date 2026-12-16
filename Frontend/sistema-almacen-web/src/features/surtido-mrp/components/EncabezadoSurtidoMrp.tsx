@@ -13,6 +13,7 @@ interface EncabezadoSurtidoMrpProps {
     puedeImportarMrp: boolean;
     importandoMrp: boolean;
     puedeImportarPics: boolean;
+    modoMovil: boolean;
 }
 
 // Muestra el título y los accesos
@@ -23,6 +24,7 @@ export function EncabezadoSurtidoMrp({
     puedeImportarMrp,
     puedeImportarPics,
     importandoMrp,
+    modoMovil,
 }: EncabezadoSurtidoMrpProps) {
     return (
         <header style={headerStyle}>
@@ -39,30 +41,32 @@ export function EncabezadoSurtidoMrp({
                 </p>
             </div>
 
-            <div style={headerActionsStyle}>
+            {!modoMovil && (
+                <div style={headerActionsStyle}>
 
-                {puedeImportarMrp && (
-                    <button
-                        type="button"
-                        onClick={onImportarMrp}
-                        disabled={importandoMrp}
-                        style={importButtonStyle}
-                    >
-                        {importandoMrp
-                            ? "Importando..."
-                            : "Importar Plan"}
-                    </button>
-                )}
-                {puedeImportarPics && (
-                    <button
-                        type="button"
-                        onClick={onImportarPics}
-                        style={importKitsButtonStyle}
-                    >
-                        Importar Material
-                    </button>
-                )}
-            </div>
+                    {puedeImportarMrp && (
+                        <button
+                            type="button"
+                            onClick={onImportarMrp}
+                            disabled={importandoMrp}
+                            style={importButtonStyle}
+                        >
+                            {importandoMrp
+                                ? "Importando..."
+                                : "Importar Plan"}
+                        </button>
+                    )}
+                    {puedeImportarPics && (
+                        <button
+                            type="button"
+                            onClick={onImportarPics}
+                            style={importKitsButtonStyle}
+                        >
+                            Importar Material
+                        </button>
+                    )}
+                </div>
+            )}
         </header>
     );
 }
