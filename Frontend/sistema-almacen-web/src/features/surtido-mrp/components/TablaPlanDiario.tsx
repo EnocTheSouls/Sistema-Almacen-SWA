@@ -908,7 +908,7 @@ return (
                                             : enProceso
                                                 ? "EN PROCESO"
                                                 : sinKitPics
-                                                    ? "AGOTADO"
+                                                    ? "OMITIDO"
                                                     : posposicionPendiente
                                                         ? "POR AUTORIZAR"
                                                         : autorizacionReciente
@@ -916,7 +916,7 @@ return (
                                                             : "PENDIENTE";
 
                                 return (
-                                    <tr
+                                        <tr
                                         key={
                                             material.idBomDetalle
                                         }
@@ -924,7 +924,9 @@ return (
                                             background:
                                                 seleccionado
                                                     ? "#eff6ff"
-                                                    : "#ffffff",
+                                                    : sinKitPics
+                                                        ? "#e5e7eb"
+                                                        : "#ffffff",
 
                                             boxShadow:
                                                 seleccionado
@@ -1008,8 +1010,8 @@ return (
                                                                 ? "#dcfce7"
                                                                 : enProceso
                                                                     ? "#fef3c7"
-                                                                    : sinKitPics
-                                                                        ? "#ffedd5"
+                                                    : sinKitPics
+                                                        ? "#4b5563"
                                                                         : posposicionPendiente
                                                                             ? "#dbeafe"
                                                                             : autorizacionReciente
@@ -1023,9 +1025,9 @@ return (
                                                                 ? "#166534"
                                                                 : enProceso
                                                                     ? "#b45309"
-                                                                    : sinKitPics
-                                                                        ? "#9a3412"
-                                                                        : posposicionPendiente
+: sinKitPics
+                                                        ? "#ffffff"
+                                                        : posposicionPendiente
                                                                             ? "#1d4ed8"
                                                                             : autorizacionReciente
                                                                                 ? "#6d28d9"
@@ -1317,7 +1319,6 @@ const centroCeldaStyle = {
 
 const accionesCeldaStyle = {
     ...centroCeldaStyle,
-    background: "#ffffff",
 } as const;
 
 const estadoStyle = {

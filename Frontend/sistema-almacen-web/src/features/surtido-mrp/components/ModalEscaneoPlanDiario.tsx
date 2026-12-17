@@ -47,7 +47,7 @@ type ModalEscaneoPlanDiarioProps = {
 
     onSiguiente: () => void;
 
-    onDeshacerEscaneo: () => Promise<void>;
+    onDeshacerEscaneo: (serialKit?: string) => Promise<void>;
 
 
 };
@@ -612,7 +612,12 @@ export function ModalEscaneoPlanDiario({
         }
 
         try {
-            await onDeshacerEscaneo();
+            const ultimoSerial =
+                seriales.length > 0
+                    ? seriales[seriales.length - 1].serialKit
+                    : undefined;
+
+            await onDeshacerEscaneo(ultimoSerial);
         } catch {
             // El error ya se maneja en el padre o se muestra via resultado.
         }
@@ -911,16 +916,15 @@ export function ModalEscaneoPlanDiario({
 
                 {material.sinKitPics && (
                     <div
-                        style={noDisponibleStyle}
+                        style={omitidoStyle}
                         role="status"
                     >
                         <strong>
-                            Incidencia confirmada
+                            Material omitido
                         </strong>
-
                         <span>
                             Este material fue confirmado
-                            como agotado en PICS.
+                            como agotado y omitido del plan.
                         </span>
                     </div>
                 )}
@@ -1539,6 +1543,18 @@ const noDisponibleStyle = {
     borderRadius: "10px",
     background: "#fffbeb",
     color: "#92400e",
+} as const;
+
+const omitidoStyle = {
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
+    marginTop: "18px",
+    padding: "16px",
+    border: "1px solid #475569",
+    borderRadius: "10px",
+    background: "#e2e8f0",
+    color: "#1e293b",
 } as const;
 
 const formularioStyle = {

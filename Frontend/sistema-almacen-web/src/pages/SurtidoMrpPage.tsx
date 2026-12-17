@@ -1653,8 +1653,9 @@ export function SurtidoMrpPage() {
 
                     familia,
 
-                    fechaSurtido:
-                        fecha,
+                    fechaSurtido: fecha,
+
+                    fechaProduccion: fecha,
 
                     idUsuario:
                         idUsuarioActual,
@@ -1688,26 +1689,17 @@ export function SurtidoMrpPage() {
                     idArnes
                 );
 
-
-            await new Promise(resolve =>
-                setTimeout(resolve, 1500)
-            );
-
-            await cargarPlanDiario(
-                fecha,
-                proyecto,
-                familia
-            );
-
-                const materialesCP =
-                    materialesActualizados;
+            const materialesOrdenados =
+                ordenarMaterialesPlan(
+                    materialesActualizados
+                );
 
             setMaterialesPlanDiario(
-                materialesCP
+                materialesOrdenados
             );
 
             const siguienteMaterial =
-                materialesCP.find(
+                materialesOrdenados.find(
                     material =>
                         material.pendiente > 0 &&
                         !material.sinKitPics &&
@@ -1979,7 +1971,9 @@ export function SurtidoMrpPage() {
         setModalEscaneoAbierto(false);
     };
 
-    const manejarDeshacerEscaneo = async () => {
+    const manejarDeshacerEscaneo = async (
+        serialKit?: string
+    ) => {
         if (
             !materialPlanSeleccionado ||
             !fecha ||
@@ -2009,6 +2003,7 @@ export function SurtidoMrpPage() {
                         materialPlanSeleccionado.idBomDetalle,
                     fechaSurtido: fecha,
                     idUsuario: idUsuarioActual,
+                    serialKit,
                 });
 
             setResultadoEscaneo(null);
@@ -2288,6 +2283,16 @@ export function SurtidoMrpPage() {
                                 materiales={
                                     materialesFiltrados
                                 }
+                                onRefrescar={
+                                    modalEscaneoAbierto
+                                        ? undefined
+                                        : () =>
+                                              void cargarPlanDiario(
+                                                  fecha,
+                                                  proyecto,
+                                                  familia
+                                              )
+                                }
                             />
                         </div>
                     )}
@@ -2488,6 +2493,16 @@ export function SurtidoMrpPage() {
                             <GraficaAvancePlan
                                 materiales={
                                     materialesFiltrados
+                                }
+                                onRefrescar={
+                                    modalEscaneoAbierto
+                                        ? undefined
+                                        : () =>
+                                              void cargarPlanDiario(
+                                                  fecha,
+                                                  proyecto,
+                                                  familia
+                                              )
                                 }
                             />
                         </div>

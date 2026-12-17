@@ -1,4 +1,6 @@
 import {
+    useEffect,
+    useRef,
     useState,
 } from "react";
 
@@ -12,17 +14,51 @@ import {
 
 interface GraficaAvancePlanProps {
     materiales: MaterialPlanDiario[];
+    onRefrescar?: () => void;
 }
 
 
 
 export function GraficaAvancePlan({
     materiales,
+    onRefrescar,
 }: GraficaAvancePlanProps) {
     const [
         expandida,
         setExpandida,
     ] = useState(false);
+
+    const refrescarRef = useRef(onRefrescar);
+
+    useEffect(() => {
+        refrescarRef.current = onRefrescar;
+    }, [onRefrescar]);
+
+    // Mientras la gráfica está abierta en grande se recarga sola,
+    // empezando por uno inmediato al abrirla, para que siempre
+    // muestre el avance más reciente sin cerrarla ni reabrirla.
+    useEffect(() => {
+        if (!expandida || !refrescarRef.current) {
+            return;
+        }
+
+        refrescarRef.current?.();
+
+        const intervalo = window.setInterval(() => {
+            if (
+                document.visibilityState !==
+                "visible"
+            ) {
+                return;
+            }
+
+            refrescarRef.current?.();
+        }, 10000);
+
+        return () => {
+            window.clearInterval(intervalo);
+        };
+    }, [expandida]);
 
     // Solo cuentan los materiales con plan diario
     // mayor a cero (evita un 100% falso por plan=0).
@@ -32,30 +68,35 @@ export function GraficaAvancePlan({
                 material.planDiario > 0
         );
 
-    const totalMateriales = materialesConPlan.length;
+    const totalMateriales = materialesConPlan.filter(
+        (m) => !m.sinKitPics
+    ).length;
 
-    const getEstadoReal = (m: MaterialPlanDiario): "COMPLETADO" | "EN_PROCESO" | "NO_INICIADO" => {
-        if (esMaterialCompletado(m)) return "COMPLETADO";
-        if (esMaterialEnProceso(m)) return "EN_PROCESO";
-        return "NO_INICIADO";
-    };
+    const totalCompletados = materialesConPlan.filter(
+        (m) => !m.sinKitPics && esMaterialCompletado(m)
+    ).length;
+    const totalOmitidos = materialesConPlan.filter(
+        (m) => m.sinKitPics && !esMaterialCompletado(m)
+    ).length;
+    const totalEnProceso = materialesConPlan.filter(
+        (m) => !m.sinKitPics && esMaterialEnProceso(m)
+    ).length;
+    const totalPendientes = totalMateriales - totalCompletados - totalEnProceso;
+    const totalCubierto = totalCompletados;
 
-    const totalCompletados = materialesConPlan.filter((m) => getEstadoReal(m) === "COMPLETADO").length;
-    const totalEnProceso = materialesConPlan.filter((m) => getEstadoReal(m) === "EN_PROCESO").length;
-
-    const porcentajeTotal = totalMateriales > 0 ? Math.round((totalCompletados / totalMateriales) * 100) : 0;
-    const porcentajeCompletado = totalMateriales > 0 ? (totalCompletados / totalMateriales) * 100 : 0;
+    const porcentajeTotal = totalMateriales > 0 ? Math.round((totalCubierto / totalMateriales) * 100) : 0;
+    const porcentajeCubierto = totalMateriales > 0 ? (totalCubierto / totalMateriales) * 100 : 0;
     const porcentajeEnProceso = totalMateriales > 0 ? (totalEnProceso / totalMateriales) * 100 : 0;
 
     const partesGradiente: string[] = [];
-    if (totalCompletados > 0) {
-        partesGradiente.push("#22c55e 0% " + porcentajeCompletado + "%");
+    if (totalCubierto > 0) {
+        partesGradiente.push("#22c55e 0% " + porcentajeCubierto + "%");
     }
     if (totalEnProceso > 0) {
-        partesGradiente.push("#fef08a " + porcentajeCompletado + "% " + (porcentajeCompletado + porcentajeEnProceso) + "%");
+        partesGradiente.push("#fef08a " + porcentajeCubierto + "% " + (porcentajeCubierto + porcentajeEnProceso) + "%");
     }
-    if (totalCompletados + totalEnProceso < totalMateriales) {
-        partesGradiente.push("#e7eef8 " + (porcentajeCompletado + porcentajeEnProceso) + "% 100%");
+    if (totalCubierto + totalEnProceso < totalMateriales) {
+        partesGradiente.push("#e7eef8 " + (porcentajeCubierto + porcentajeEnProceso) + "% 100%");
     }
 
     const fondoPastel =
@@ -73,16 +114,18 @@ export function GraficaAvancePlan({
             color: "#22c55e",
         },
         {
+            etiqueta: "Omitidos",
+            cantidad: totalOmitidos,
+            color: "#64748b",
+        },
+        {
             etiqueta: "En proceso",
             cantidad: totalEnProceso,
             color: "#eab308",
         },
         {
             etiqueta: "Pendientes",
-            cantidad:
-                totalMateriales -
-                totalCompletados -
-                totalEnProceso,
+            cantidad: totalPendientes,
             color: "#cbd5e1",
         },
     ];
@@ -108,7 +151,7 @@ export function GraficaAvancePlan({
                         porcentajeTotal
                     }
                     title={
-                        `${totalCompletados} de ` +
+                        `${totalCubierto} de ` +
                         `${totalMateriales} materiales completados`
                     }
                     style={{

@@ -94,7 +94,7 @@ public sealed partial class PlanDiarioRepository
                   DATE(r.fecha_eta)
               ) BETWEEN 0 AND 4
 
-              -- Solo requerimientos que todavÃ­a
+              -- Solo requerimientos que todavi­a
               -- tienen cantidad pendiente.
               AND GREATEST(
                   r.cantidad_requerida
@@ -358,7 +358,7 @@ public sealed partial class PlanDiarioRepository
                     "POR_RECIBIR",
 
                 Mensaje =
-                    "El material estÃ¡ registrado en PICS, pero todavÃ­a se encuentra por recibir."
+                    "El material esta registrado en PICS, pero todavi­a se encuentra por recibir."
             };
         }
 
@@ -374,12 +374,12 @@ public sealed partial class PlanDiarioRepository
                 "AGOTADO",
 
             Mensaje =
-                "Material agotado. El Plan Diario requiere este nÃºmero de parte, pero no existe cantidad disponible en PICS."
+                "Material agotado. El Plan Diario requiere este numero de parte, pero no existe cantidad disponible en PICS."
         };
     }
 
     // Surte todo el pendiente de un material Tape
-    // confirmando Ãºnicamente su nÃºmero de parte.
+    // confirmando unicamente su numero de parte.
     // No modifica kits ni inventario PICS.
     public async Task<ResultadoEscaneoDto>
         SurtirTapeAsync(
@@ -434,7 +434,7 @@ public sealed partial class PlanDiarioRepository
         {
             return CrearError(
                 "Debe capturar o escanear "
-                + "el nÃºmero de parte Tape."
+                + "el numero de parte Tape."
             );
         }
 
@@ -804,7 +804,7 @@ public sealed partial class PlanDiarioRepository
 
             //             return CrearError(
             //                 "No puede omitir el material actual. "
-            //                 + "Primero debe atender el nÃºmero "
+            //                 + "Primero debe atender el numero "
             //                 + "de parte habilitado."
             //             );
             //         }
@@ -1005,7 +1005,7 @@ public sealed partial class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El arnes estÃ¡ inactivo, obsoleto o el material no estÃ¡ configurado como Tape."
+                        "El arnes esta inactivo, obsoleto o el material no esta configurado como Tape."
                     );
                 }
 
@@ -1092,7 +1092,7 @@ public sealed partial class PlanDiarioRepository
                 await transaction.RollbackAsync();
 
                 return CrearError(
-                    "El nÃºmero de parte capturado "
+                    "El numero de parte capturado "
                     + "no corresponde al Tape actual."
                 );
             }
@@ -1174,7 +1174,7 @@ public sealed partial class PlanDiarioRepository
 
                 return CrearError(
                     "El Tape seleccionado "
-                    + "ya estÃ¡ completamente surtido."
+                    + "ya esta completamente surtido."
                    );
             }
 
@@ -1522,7 +1522,7 @@ public sealed partial class PlanDiarioRepository
 
 
     // Registra que el material actual no tiene
-    // ningÃºn kit disponible en PICS.
+    // ningun kit disponible en PICS.
 }
 
 

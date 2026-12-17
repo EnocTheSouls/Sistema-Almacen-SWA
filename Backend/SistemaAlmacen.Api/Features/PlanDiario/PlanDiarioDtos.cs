@@ -880,13 +880,15 @@ public sealed class RegistroEntregaDto
 }
 
 public sealed class DeshacerEscaneoDto
-{
-    public long IdBomDetalle { get; set; }
+    {
+        public long IdBomDetalle { get; set; }
 
-    public DateTime FechaSurtido { get; set; }
+        public DateTime FechaSurtido { get; set; }
 
-    public int IdUsuario { get; set; }
-}
+        public int IdUsuario { get; set; }
+
+        public string? SerialKit { get; set; }
+    }
 
 public sealed class ResultadoDeshacerEscaneoDto
 {

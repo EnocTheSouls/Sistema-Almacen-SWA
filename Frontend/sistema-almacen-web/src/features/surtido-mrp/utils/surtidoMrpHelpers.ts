@@ -167,8 +167,9 @@ export function esMaterialEnProceso(material: MaterialPlanDiario): boolean {
 }
 
 // Ordena materiales: primero los pendientes, luego los
-// en proceso y al final los completados. Dentro de cada
-// grupo se respeta el orden original de la fila.
+// en proceso, luego los completados y al final los
+// omitidos (sin kit en PICS). Dentro de cada grupo se
+// respeta el orden original de la fila.
 
 export function ordenarMaterialesPlan(materiales: MaterialPlanDiario[]): MaterialPlanDiario[] {
     const indice = new Map<number, number>();
@@ -179,6 +180,10 @@ export function ordenarMaterialesPlan(materiales: MaterialPlanDiario[]): Materia
     const prioridad = (material: MaterialPlanDiario) => {
         if (esMaterialCompletado(material)) {
             return 2;
+        }
+
+        if (material.sinKitPics) {
+            return 3;
         }
 
         if (esMaterialEnProceso(material)) {

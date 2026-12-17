@@ -129,7 +129,7 @@ public sealed class ArnesRepository
             WHERE a.id_arnes = @idArnes;
             """;
 
-        // EnvÃ­a el identificador mediante un parÃ¡metro seguro.
+        // Envi­a el identificador mediante un parametro seguro.
         command.Parameters.AddWithValue(
             "@idArnes",
             idArnes
@@ -184,7 +184,7 @@ public sealed class ArnesRepository
     }
 
 
-    // Busca un arnes por nÃºmero de parte y nivel de diseÃ±o.
+    // Busca un arnes por numero de parte y nivel de disei±o.
     public async Task<Arnes?> ObtenerPorNumeroYDisenoAsync(
         string numeroParteArnes,
         string nivelDiseno)
@@ -327,7 +327,7 @@ public sealed class ArnesRepository
     await CrearAsync(
             idFamilia,
             numeroParteLimpio,
-            "Creado automÃ¡ticamente desde importacion 5MF",
+            "Creado automaticamente desde importacion 5MF",
             nivelDisenoLimpio,
             fechaVigencia
         );
@@ -395,7 +395,7 @@ public sealed class ArnesRepository
         );
         """;
 
-        // EnvÃ­a los valores mediante parÃ¡metros seguros.
+        // Envi­a los valores mediante parametros seguros.
         command.Parameters.AddWithValue(
             "@idFamilia",
             idFamilia
@@ -480,7 +480,7 @@ public sealed class ArnesRepository
         WHERE id_arnes = @idArnes;
         """;
 
-        // EnvÃ­a los valores mediante parÃ¡metros seguros.
+        // Envi­a los valores mediante parametros seguros.
         command.Parameters.AddWithValue(
             "@idArnes",
             idArnes
@@ -703,8 +703,8 @@ public sealed class ArnesRepository
             );
         }
 
-        // Si no existe o tiene varios diseÃ±os,
-        // no se puede decidir automÃ¡ticamente.
+        // Si no existe o tiene varios disei±os,
+        // no se puede decidir automaticamente.
         return encontrados.Count == 1
             ? encontrados[0]
             : null;

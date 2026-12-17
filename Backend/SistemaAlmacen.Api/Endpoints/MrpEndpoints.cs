@@ -61,7 +61,7 @@ public static class MrpEndpoints
                     );
                 }
 
-                // Limita el tamaÃ±o del archivo a 20 MB.
+                // Limita el tamai±o del archivo a 20 MB.
                 const long tamanoMaximo =
                     20 * 1024 * 1024;
 
@@ -74,7 +74,7 @@ public static class MrpEndpoints
                         new
                         {
                             mensaje =
-                                "El archivo supera el lÃ­mite de 20 MB."
+                                "El archivo supera el li­mite de 20 MB."
                         }
                     );
                 }
@@ -138,7 +138,7 @@ public static class MrpEndpoints
                             new
                             {
                                 mensaje =
-                                    "La hoja MRPFI230 estÃ¡ vacÃ­a."
+                                    "La hoja MRPFI230 esta vaci­a."
                             }
                         );
                     }
@@ -149,7 +149,7 @@ public static class MrpEndpoints
                         );
 
                     // Solo estas columnas son indispensables.
-                    // Las demÃ¡s columnas del Excel se ignoran
+                    // Las demas columnas del Excel se ignoran
                     // o se leen como opcionales.
                     var columnasObligatorias =
                         new[]
@@ -270,7 +270,7 @@ public static class MrpEndpoints
                         )
                         {
                             errores.Add(
-                                $"Fila {numeroFila}: Material Number estÃ¡ vacÃ­o."
+                                $"Fila {numeroFila}: Material Number esta vaci­o."
                             );
 
                             continue;
@@ -286,7 +286,7 @@ public static class MrpEndpoints
                         )
                         {
                             errores.Add(
-                                $"Fila {numeroFila}: Due Date (ETA) no es vÃ¡lida."
+                                $"Fila {numeroFila}: Due Date (ETA) no es valida."
                             );
 
                             continue;
@@ -305,7 +305,7 @@ public static class MrpEndpoints
                         )
                         {
                             errores.Add(
-                                $"Fila {numeroFila}: Reqd. Qty. no es vÃ¡lida."
+                                $"Fila {numeroFila}: Reqd. Qty. no es valida."
                             );
 
                             continue;
@@ -495,7 +495,7 @@ public static class MrpEndpoints
                             advertenciaPeriodo =
                                 $"El archivo no contiene registros para el viernes " +
                                 $"{viernesEsperado:dd/MM/yyyy}. " +
-                                $"La Ãºltima fecha detectada fue " +
+                                $"La ultima fecha detectada fue " +
                                 $"{fechaMaxima.Value:dd/MM/yyyy}.";
                         }
                     }
@@ -510,7 +510,7 @@ public static class MrpEndpoints
                             new
                             {
                                 mensaje =
-                                    "El archivo no contiene registros vÃ¡lidos para importar.",
+                                    "El archivo no contiene registros validos para importar.",
 
                                 totalErrores =
                                     errores.Count,
@@ -699,7 +699,7 @@ public static class MrpEndpoints
         );
     }
 
-    // Asocia cada encabezado con su nÃºmero de columna.
+    // Asocia cada encabezado con su numero de columna.
     private static Dictionary<string, int>
         ObtenerColumnas(
             IXLRow filaEncabezados)
@@ -945,7 +945,7 @@ public static class MrpEndpoints
             return string.Empty;
         }
 
-        // Elimina saltos de lÃ­nea y espacios duplicados.
+        // Elimina saltos de li­nea y espacios duplicados.
         return string.Join(
             " ",
             texto

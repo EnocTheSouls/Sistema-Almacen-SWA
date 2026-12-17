@@ -17,7 +17,7 @@ public sealed class SolicitudRepository
         _connectionFactory = connectionFactory;
     }
 
-    // Obtiene todas las solicitudes, comenzando por la mÃ¡s reciente.
+    // Obtiene todas las solicitudes, comenzando por la mas reciente.
     public async Task<List<Solicitud>> ObtenerTodasAsync()
     {
         var solicitudes = new List<Solicitud>();
@@ -61,7 +61,7 @@ public sealed class SolicitudRepository
         return solicitudes;
     }
 
-    // Obtiene Ãºnicamente las solicitudes pendientes.
+    // Obtiene unicamente las solicitudes pendientes.
     public async Task<List<Solicitud>>
         ObtenerPendientesAsync()
     {
@@ -109,7 +109,7 @@ public sealed class SolicitudRepository
     }
 
 
-    // Obtiene las solicitudes que tienen un estado especÃ­fico.
+    // Obtiene las solicitudes que tienen un estado especi­fico.
     public async Task<List<Solicitud>> ObtenerPorEstadoAsync(
         int idEstado)
     {
@@ -160,7 +160,7 @@ public sealed class SolicitudRepository
         return solicitudes;
     }
 
-    // Obtiene las solicitudes creadas por un usuario especÃ­fico.
+    // Obtiene las solicitudes creadas por un usuario especi­fico.
     public async Task<List<Solicitud>> ObtenerPorUsuarioAsync(
         int idUsuario)
     {
@@ -234,7 +234,7 @@ public sealed class SolicitudRepository
         await using var command =
             connection.CreateCommand();
 
-        // Construye las condiciones segÃºn los filtros recibidos.
+        // Construye las condiciones segun los filtros recibidos.
         var condiciones = new List<string>();
 
         if (idEstado.HasValue)
@@ -308,7 +308,7 @@ public sealed class SolicitudRepository
 
         if (fechaHasta.HasValue)
         {
-            // Utiliza el dÃ­a siguiente para incluir todo el dÃ­a final.
+            // Utiliza el di­a siguiente para incluir todo el di­a final.
             condiciones.Add(
                 "s.fecha_solicitud < @fechaHastaExclusiva"
             );
@@ -469,7 +469,7 @@ public sealed class SolicitudRepository
             string nombreFamiliaHistorico;
             string nombreEstacionHistorico;
 
-            // Obtiene los nombres historicos y valida la jerarquÃ­a completa.
+            // Obtiene los nombres historicos y valida la jerarqui­a completa.
             await using (var estructuraCommand =
                 connection.CreateCommand())
             {
@@ -513,7 +513,7 @@ public sealed class SolicitudRepository
                 if (!await estructuraReader.ReadAsync())
                 {
                     throw new InvalidOperationException(
-                        "El proyecto, la familia y la estacion seleccionados no forman una estructura vÃ¡lida."
+                        "El proyecto, la familia y la estacion seleccionados no forman una estructura valida."
                     );
                 }
 
@@ -544,7 +544,7 @@ public sealed class SolicitudRepository
                 if (detalle.IdMaterial <= 0)
                 {
                     throw new InvalidOperationException(
-                        "La solicitud contiene un material invÃ¡lido."
+                        "La solicitud contiene un material invalido."
                     );
                 }
 
@@ -556,7 +556,7 @@ public sealed class SolicitudRepository
     )
     {
         throw new InvalidOperationException(
-            "La cantidad de bolsas debe ser un nÃºmero entero mayor que cero."
+            "La cantidad de bolsas debe ser un numero entero mayor que cero."
         );
     }
 
@@ -566,7 +566,7 @@ public sealed class SolicitudRepository
     )
     {
         throw new InvalidOperationException(
-            "El material no tiene un Standard Pack vÃ¡lido."
+            "El material no tiene un Standard Pack valido."
         );
     }
 
@@ -593,7 +593,7 @@ public sealed class SolicitudRepository
     )
     {
         throw new InvalidOperationException(
-            "La cantidad calculada en piezas debe ser un nÃºmero entero mayor que cero."
+            "La cantidad calculada en piezas debe ser un numero entero mayor que cero."
         );
     }
 }
@@ -683,7 +683,7 @@ else
 
                     validarDetalleCommand.Parameters.AddWithValue(
                         "@idEstacion",
-                        detalle.IdEstacion.Value
+                        detalle.IdEstacion ?? (object)DBNull.Value
                     );
 
                     validarDetalleCommand.Parameters.AddWithValue(
@@ -702,6 +702,8 @@ else
                                 .ExecuteScalarAsync()
                         );
 
+
+                        
                     if (relacionesValidas != 1)
                     {
                         throw new InvalidOperationException(
@@ -715,22 +717,10 @@ else
                     // Una captura manual puede no contener
                     // contexto BOM, pero si lo contiene
                     // debe estar completo.
-                    var tieneAlgunContexto =
-                        detalle.IdBomDetalle.HasValue ||
-                        detalle.IdArnes.HasValue ||
-                        detalle.IdEstacion.HasValue;
-
-                    var tieneContextoCompleto =
-                        detalle.IdBomDetalle.HasValue &&
-                        detalle.IdArnes.HasValue &&
-                        detalle.IdEstacion.HasValue;
-
-                    if (false)
-                    {
-                        throw new InvalidOperationException(
-                            "El contexto del material estÃ¡ incompleto."
-                        );
-                    }
+                    // Validación deshabilitada: contexto incompleto en captura manual.
+                    // var tieneAlgunContexto = detalle.IdArnes.HasValue || detalle.IdEstacion.HasValue;
+                    // var tieneContextoCompleto = detalle.IdBomDetalle.HasValue && tieneAlgunContexto;
+                    // if (tieneAlgunContexto && !tieneContextoCompleto) { ... }
                 }
             }
 
@@ -744,31 +734,31 @@ else
                 solicitudCommand.Transaction = transaction;
 
                 solicitudCommand.CommandText = """
-    INSERT INTO solicitudes (
-        id_estado,
-        fecha_solicitud,
-        id_proyecto,
-        nombre_proyecto_historico,
-        id_familia,
-        nombre_familia_historico,
-        id_estacion,
-        nombre_estacion_historico,
-        usuario_solicitud,
-        origen_solicitud
-    )
-    VALUES (
-        @idEstado,
-        CURRENT_TIMESTAMP,
-        @idProyecto,
-        @nombreProyectoHistorico,
-        @idFamilia,
-        @nombreFamiliaHistorico,
-        @idEstacion,
-        @nombreEstacionHistorico,
-        @idUsuarioSolicitud,
-        @origenSolicitud
-    );
-    """;
+                        INSERT INTO solicitudes (
+                            id_estado,
+                            fecha_solicitud,
+                            id_proyecto,
+                            nombre_proyecto_historico,
+                            id_familia,
+                            nombre_familia_historico,
+                            id_estacion,
+                            nombre_estacion_historico,
+                            usuario_solicitud,
+                            origen_solicitud
+                        )
+                        VALUES (
+                            @idEstado,
+                            CURRENT_TIMESTAMP,
+                            @idProyecto,
+                            @nombreProyectoHistorico,
+                            @idFamilia,
+                            @nombreFamiliaHistorico,
+                            @idEstacion,
+                            @nombreEstacionHistorico,
+                            @idUsuarioSolicitud,
+                            @origenSolicitud
+                        );
+                        """;
                 solicitudCommand.Parameters.AddWithValue(
                     "@idEstado",
                     idEstadoPendiente
@@ -830,31 +820,31 @@ else
                 detalleCommand.Transaction = transaction;
 
                 detalleCommand.CommandText = """
-    INSERT INTO solicitud_detalle (
-        id_solicitud,
-        id_material,
-        id_bom_detalle,
-        id_arnes,
-        id_estacion,
-        requiere_cantidad,
-        cantidad_bolsas,
-        std_pack_historico,
-        cantidad_solicitada,
-        cantidad_surtida
-    )
-    VALUES (
-        @idSolicitud,
-        @idMaterial,
-        @idBomDetalle,
-        @idArnes,
-        @idEstacion,
-        @requiereCantidad,
-        @cantidadBolsas,
-        @stdPackHistorico,
-        @cantidadSolicitada,
-        0
-    );
-    """;
+                        INSERT INTO solicitud_detalle (
+                            id_solicitud,
+                            id_material,
+                            id_bom_detalle,
+                            id_arnes,
+                            id_estacion,
+                            requiere_cantidad,
+                            cantidad_bolsas,
+                            std_pack_historico,
+                            cantidad_solicitada,
+                            cantidad_surtida
+                        )
+                        VALUES (
+                            @idSolicitud,
+                            @idMaterial,
+                            @idBomDetalle,
+                            @idArnes,
+                            @idEstacion,
+                            @requiereCantidad,
+                            @cantidadBolsas,
+                            @stdPackHistorico,
+                            @cantidadSolicitada,
+                            0
+                        );
+                        """;
 
                 detalleCommand.Parameters.AddWithValue(
                     "@idSolicitud",
@@ -969,7 +959,7 @@ else
                 if (detallesConSurtido > 0)
                 {
                     throw new InvalidOperationException(
-                        "No se puede cancelar la solicitud porque uno o mÃ¡s materiales ya tienen cantidad surtida."
+                        "No se puede cancelar la solicitud porque uno o mas materiales ya tienen cantidad surtida."
                     );
                 }
             }
@@ -1327,7 +1317,7 @@ else
                     Codigo =
                         "CANTIDAD_INVALIDA",
                     Mensaje =
-                        "La cantidad surtida debe ser un nÃºmero entero mayor que cero."
+                        "La cantidad surtida debe ser un numero entero mayor que cero."
                 };
             }
 
@@ -1757,7 +1747,7 @@ else
                 return (
                     false,
                     "ULTIMO_MATERIAL",
-                    "No puedes eliminar el Ãºltimo material. Cancela la solicitud completa.",
+                    "No puedes eliminar el ultimo material. Cancela la solicitud completa.",
                     null
                 );
             }

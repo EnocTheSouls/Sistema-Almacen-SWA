@@ -784,13 +784,24 @@ public sealed partial class PlanDiarioRepository
                 AND inventario_linea_actual.id_material =
                     bd.id_material
 
-            -- Fallback: buscar inventario solo por proyecto + material
-            LEFT JOIN inventario_linea
-                    AS inventario_linea_fallback
+            -- Fallback: una sola línea de inventario por proyecto + material
+            -- (y solo cuando no existe la línea exacta del BOM), para
+            -- no duplicar los materiales del plan.
+            LEFT JOIN (
+                SELECT
+                    id_proyecto,
+                    id_material,
+                    MIN(id_inventario_linea) AS id_inventario_linea
+                FROM inventario_linea
+                GROUP BY
+                    id_proyecto,
+                    id_material
+            ) AS inventario_linea_fallback
                 ON inventario_linea_fallback.id_proyecto =
                     p.id_proyecto
                 AND inventario_linea_fallback.id_material =
                     bd.id_material
+                AND inventario_linea_actual.id_inventario_linea IS NULL
 
             LEFT JOIN historico_saldo AS hs
                   ON hs.id_bom_detalle = bd.id_detalle

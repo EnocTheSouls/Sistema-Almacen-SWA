@@ -72,7 +72,7 @@ public static class MaterialEndpoints
             "ObtenerMaterialPorId"
         );
 
-        // Obtiene un material por nÃºmero de parte.
+        // Obtiene un material por numero de parte.
         grupo.MapGet(
             "/numero-parte/{numeroParte}",
             async (
@@ -89,7 +89,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El nÃºmero de parte es obligatorio."
+                                "El numero de parte es obligatorio."
                         }
                     );
                 }
@@ -106,7 +106,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                $"No existe el material con nÃºmero de parte {numeroParte}."
+                                $"No existe el material con numero de parte {numeroParte}."
                         }
                     );
                 }
@@ -254,7 +254,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El material o la estacion no son vÃ¡lidos."
+                                "El material o la estacion no son validos."
                         }
                     );
                 }
@@ -541,7 +541,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El material no es vÃ¡lido."
+                                "El material no es valido."
                         }
                     );
                 }
@@ -596,7 +596,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El material no es vÃ¡lido."
+                                "El material no es valido."
                         }
                     );
                 }
@@ -607,7 +607,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "Selecciona una estacion vÃ¡lida."
+                                "Selecciona una estacion valida."
                         }
                     );
                 }
@@ -688,7 +688,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El material o la estacion no son vÃ¡lidos."
+                                "El material o la estacion no son validos."
                         }
                     );
                 }
@@ -741,7 +741,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El nÃºmero de parte del material es obligatorio."
+                                "El numero de parte del material es obligatorio."
                         }
                     );
                 }
@@ -756,7 +756,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El nÃºmero de parte no puede exceder 100 caracteres."
+                                "El numero de parte no puede exceder 100 caracteres."
                         }
                     );
                 }
@@ -861,7 +861,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El codigo generico debe contener exactamente un carÃ¡cter."
+                                "El codigo generico debe contener exactamente un caracter."
                         }
                     );
                 }
@@ -917,7 +917,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "La cantidad estÃ¡ndar por empaque debe ser mayor que cero."
+                                "La cantidad estandar por empaque debe ser mayor que cero."
                         }
                     );
                 }
@@ -938,7 +938,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El tipo de empaque y el estÃ¡ndar de empaque deben capturarse juntos."
+                                "El tipo de empaque y el estandar de empaque deben capturarse juntos."
                         }
                     );
                 }
@@ -985,7 +985,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "Ya existe un material con el mismo nÃºmero de parte, codigo QR o serial de kits."
+                                "Ya existe un material con el mismo numero de parte, codigo QR o serial de kits."
                         }
                     );
                 }
@@ -1036,7 +1036,7 @@ public static class MaterialEndpoints
                         new
                         {
                             mensaje =
-                                "El nÃºmero de parte es obligatorio."
+                                "El numero de parte es obligatorio."
                         }
                     );
                 }
@@ -1274,7 +1274,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El codigo escaneado no es una etiqueta QR vÃ¡lida del Sistema Web de Almacen."
+                "El codigo escaneado no es una etiqueta QR valida del Sistema Web de Almacen."
             );
         }
 
@@ -1296,7 +1296,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "La estructura de la etiqueta QR no es vÃ¡lida."
+                "La estructura de la etiqueta QR no es valida."
             );
         }
 
@@ -1320,7 +1320,7 @@ public static class MaterialEndpoints
             )
             {
                 return ResultadoLecturaQr.Error(
-                    $"El segmento '{segmento}' del QR no es vÃ¡lido."
+                    $"El segmento '{segmento}' del QR no es valido."
                 );
             }
 
@@ -1422,7 +1422,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El identificador del detalle BOM no es vÃ¡lido."
+                "El identificador del detalle BOM no es valido."
             );
         }
 
@@ -1435,7 +1435,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El identificador del proyecto no es vÃ¡lido."
+                "El identificador del proyecto no es valido."
             );
         }
 
@@ -1448,7 +1448,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El identificador de la familia no es vÃ¡lido."
+                "El identificador de la familia no es valido."
             );
         }
 
@@ -1461,7 +1461,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El identificador del arnes no es vÃ¡lido."
+                "El identificador del arnes no es valido."
             );
         }
 
@@ -1474,7 +1474,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El identificador de la estacion no es vÃ¡lido."
+                "El identificador de la estacion no es valido."
             );
         }
 
@@ -1487,7 +1487,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El identificador del material no es vÃ¡lido."
+                "El identificador del material no es valido."
             );
         }
 
@@ -1504,7 +1504,7 @@ public static class MaterialEndpoints
         )
         {
             return ResultadoLecturaQr.Error(
-                "El nÃºmero de parte contenido en el QR no es vÃ¡lido."
+                "El numero de parte contenido en el QR no es valido."
             );
         }
 

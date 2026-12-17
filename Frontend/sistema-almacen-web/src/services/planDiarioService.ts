@@ -154,6 +154,7 @@ export type RegistrarSinKitPicsRequest = {
     proyecto: string;
     familia: string;
     fechaSurtido: string;
+    fechaProduccion: string;
     idUsuario: number;
     observaciones?: string;
 };
@@ -422,6 +423,7 @@ export type DeshacerEscaneoRequest = {
     idBomDetalle: number;
     fechaSurtido: string;
     idUsuario: number;
+    serialKit?: string;
 };
 
 export type DeshacerEscaneoResultado = {

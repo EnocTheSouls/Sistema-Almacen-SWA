@@ -40,7 +40,9 @@ public sealed partial class PlanDiarioRepository
                 .ToUpperInvariant();
 
         var fechaProduccion =
-            request.FechaProduccion.Date;
+            request.FechaProduccion == default
+                ? request.FechaSurtido.Date
+                : request.FechaProduccion.Date;
 
         if (
             proyectoConsulta == "RIVIAN" ||
@@ -271,7 +273,7 @@ public sealed partial class PlanDiarioRepository
                     await transaction.RollbackAsync();
 
                     return CrearError(
-                        "El material sÃ­ tiene un kit disponible en PICS. Escanea el serial correspondiente."
+                        "El material si­ tiene un kit disponible en PICS. Escanea el serial correspondiente."
                     );
                 }
             }
@@ -428,7 +430,9 @@ public sealed partial class PlanDiarioRepository
         .ToUpperInvariant();
 
         var fechaProduccion =
-            request.FechaProduccion.Date;
+            request.FechaProduccion == default
+                ? request.FechaSurtido.Date
+                : request.FechaProduccion.Date;
 
         if (string.IsNullOrWhiteSpace(
             serialReferencia
@@ -453,11 +457,11 @@ public sealed partial class PlanDiarioRepository
         )
         {
             return CrearError(
-                "La cantidad manual debe ser un nÃºmero entero."
+                "La cantidad manual debe ser un numero entero."
             );
         }
 
-        // El escÃ¡ner puede convertir KITS... en SKITS...
+        // El escaner puede convertir KITS... en SKITS...
         // Solo se elimina la S para ese patron conocido.
         var serialReferenciaSinPrefijo =
             serialReferencia.StartsWith(
@@ -638,7 +642,7 @@ public sealed partial class PlanDiarioRepository
             }
 
             // Evita registrar como alternativo
-            // un Serial Kit que sÃ­ existe.
+            // un Serial Kit que si­ existe.
             await using (
                 var serialCommand =
                     connection.CreateCommand()
@@ -793,7 +797,7 @@ public sealed partial class PlanDiarioRepository
                     string.IsNullOrWhiteSpace(
                         request.Observaciones
                     )
-                        ? "Caja identificada Ãºnicamente mediante serial alternativo. No se descontoinventario PICS."
+                        ? "Caja identificada unicamente mediante serial alternativo. No se descontoinventario PICS."
                         : request.Observaciones.Trim()
                 );
 
@@ -1191,11 +1195,15 @@ public sealed partial class PlanDiarioRepository
                 .ToList();
 
         var totales =
-            conPlanTipoC.Count;
+            conPlanTipoC
+                .Count(m => !m.SinKitPics);
 
         var completados =
             conPlanTipoC
-                .Count(m => m.Pendiente <= 0);
+                .Count(m =>
+                    !m.SinKitPics &&
+                    m.Pendiente <= 0
+                );
 
         var porcentaje =
             totales > 0
@@ -1214,7 +1222,7 @@ public sealed partial class PlanDiarioRepository
 
         var faltantes =
             conPlan
-                .Where(m => m.Pendiente > 0)
+                .Where(m => m.Pendiente > 0 && !m.SinKitPics)
                 .ToList();
 
         var tipo =

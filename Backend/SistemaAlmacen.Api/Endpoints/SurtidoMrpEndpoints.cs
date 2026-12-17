@@ -84,13 +84,13 @@ public static class SurtidoMrpEndpoints
         );
 
         // Devuelve cada kit PICS
-        // separado por nÃºmero de serie.
+        // separado por numero de serie.
         grupo.MapGet(
             "/kits-individuales",
             ObtenerKitsIndividualesAsync
         );
         // Devuelve el proximo kit
-        // segÃºn el orden FIFO.
+        // segun el orden FIFO.
         grupo.MapGet(
             "/requerimientos/{idRequerimiento:long}/siguiente-kit",
             ObtenerSiguienteKitFifoAsync
@@ -104,7 +104,7 @@ public static class SurtidoMrpEndpoints
     }
 
 
-    // Devuelve los dÃ­as cubiertos
+    // Devuelve los di­as cubiertos
     private static async Task<IResult>
     ObtenerFechasAsync(
         MySqlConnectionFactory connectionFactory)
@@ -843,7 +843,7 @@ public static class SurtidoMrpEndpoints
         }
 
         // Primer material cuya cantidad pendiente
-        // todavÃ­a sea mayor que cero.
+        // todavi­a sea mayor que cero.
         var indiceMaterialActual =
             materiales.FindIndex(
                 material =>
@@ -1070,11 +1070,11 @@ public static class SurtidoMrpEndpoints
             );
         }
 
-        // VacÃ­o significa todos los proyectos.
+        // Vaci­o significa todos los proyectos.
         var proyectoNormalizado =
             proyecto?.Trim() ?? "";
 
-        // VacÃ­o significa todas las familias.
+        // Vaci­o significa todas las familias.
         var familiaNormalizada =
             familia?.Trim() ?? "";
 
@@ -2209,7 +2209,7 @@ public static class SurtidoMrpEndpoints
                 new
                 {
                     mensaje =
-                        "El requerimiento del dÃ­a ya estÃ¡ completado."
+                        "El requerimiento del di­a ya esta completado."
                 }
             );
         }
@@ -2350,7 +2350,7 @@ public static class SurtidoMrpEndpoints
                     new
                     {
                         mensaje =
-                            "El requerimiento MRP no es vÃ¡lido."
+                            "El requerimiento MRP no es valido."
                     }
                 );
 
@@ -2399,7 +2399,7 @@ public static class SurtidoMrpEndpoints
             );
         }
 
-        // Se utilizarÃ¡ cuando agreguemos
+        // Se utilizara cuando agreguemos
         // la transaccion FIFO real.
         _ = connectionFactory;
 
@@ -2408,7 +2408,7 @@ public static class SurtidoMrpEndpoints
                 new
                 {
                     mensaje =
-                        "La solicitud de escaneo es vÃ¡lida. Falta habilitar el descuento FIFO.",
+                        "La solicitud de escaneo es valida. Falta habilitar el descuento FIFO.",
 
                     idRequerimiento =
                         request.IdRequerimiento,
