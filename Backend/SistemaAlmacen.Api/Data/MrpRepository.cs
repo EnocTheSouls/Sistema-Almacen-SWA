@@ -923,6 +923,154 @@ public sealed class MrpRepository
         """
         );
 
+        // 6.5. Intenta relacionar por número de arnés
+        // contenido en el texto de familia o material.
+        await EjecutarRelacionAsync(
+            connection,
+            transaction,
+            idImportacion,
+            """
+        UPDATE requerimientos_mrp AS r
+
+        INNER JOIN (
+            SELECT
+                r2.id_requerimiento,
+                MIN(f.id_familia)     AS id_familia,
+                MIN(f.id_proyecto)    AS id_proyecto
+
+            FROM requerimientos_mrp AS r2
+
+            INNER JOIN arneses AS a
+                ON REGEXP_REPLACE(
+                       UPPER(TRIM(r2.familia)),
+                       '[^A-Z0-9]',
+                       ''
+                   ) LIKE CONCAT(
+                       '%',
+                       REGEXP_REPLACE(
+                           UPPER(TRIM(a.numero_parte_arnes)),
+                           '[^A-Z0-9]',
+                           ''
+                       ),
+                       '%'
+                   )
+                OR REGEXP_REPLACE(
+                       UPPER(TRIM(a.numero_parte_arnes)),
+                       '[^A-Z0-9]',
+                       ''
+                   ) LIKE CONCAT(
+                       '%',
+                       REGEXP_REPLACE(
+                           UPPER(TRIM(r2.familia)),
+                           '[^A-Z0-9]',
+                           ''
+                       ),
+                       '%'
+                   )
+
+            INNER JOIN familias AS f
+                ON f.id_familia = a.id_familia
+               AND f.activo = TRUE
+
+            WHERE r2.id_importacion = @idImportacion
+              AND r2.id_familia IS NULL
+              AND r2.familia IS NOT NULL
+              AND TRIM(r2.familia) <> ''
+              AND CHAR_LENGTH(TRIM(r2.familia)) >= 3
+              AND a.activo = TRUE
+
+            GROUP BY r2.id_requerimiento
+
+            HAVING COUNT(DISTINCT f.id_familia) = 1
+            LIMIT 2000
+        ) AS coincidencia
+            ON coincidencia.id_requerimiento = r.id_requerimiento
+
+        INNER JOIN familias AS f
+            ON f.id_familia = coincidencia.id_familia
+
+        SET
+            r.id_familia         = coincidencia.id_familia,
+            r.id_proyecto        = coincidencia.id_proyecto,
+            r.tipo_coincidencia  = 'ARNES_CONTENIDO'
+
+        WHERE r.id_importacion = @idImportacion
+          AND r.id_familia IS NULL;
+        """
+        );
+
+        // 6.6. Intenta relacionar por coincidencia parcial
+        // del nombre de familia (contención bidireccional).
+        await EjecutarRelacionAsync(
+            connection,
+            transaction,
+            idImportacion,
+            """
+        UPDATE requerimientos_mrp AS r
+
+        INNER JOIN (
+            SELECT
+                r2.id_requerimiento,
+                MIN(f.id_familia)     AS id_familia,
+                MIN(f.id_proyecto)    AS id_proyecto
+
+            FROM requerimientos_mrp AS r2
+
+            INNER JOIN familias AS f
+                ON REGEXP_REPLACE(
+                       UPPER(TRIM(f.nombre)),
+                       '[^A-Z0-9]',
+                       ''
+                   ) LIKE CONCAT(
+                       '%',
+                       REGEXP_REPLACE(
+                           UPPER(TRIM(r2.familia)),
+                           '[^A-Z0-9]',
+                           ''
+                       ),
+                       '%'
+                   )
+                OR REGEXP_REPLACE(
+                       UPPER(TRIM(r2.familia)),
+                       '[^A-Z0-9]',
+                       ''
+                   ) LIKE CONCAT(
+                       '%',
+                       REGEXP_REPLACE(
+                           UPPER(TRIM(f.nombre)),
+                           '[^A-Z0-9]',
+                           ''
+                       ),
+                       '%'
+                   )
+
+            WHERE r2.id_importacion = @idImportacion
+              AND r2.id_familia IS NULL
+              AND r2.familia IS NOT NULL
+              AND TRIM(r2.familia) <> ''
+              AND CHAR_LENGTH(TRIM(r2.familia)) >= 3
+              AND f.activo = TRUE
+
+            GROUP BY r2.id_requerimiento
+
+            HAVING COUNT(DISTINCT f.id_familia) = 1
+            LIMIT 2000
+        ) AS coincidencia
+            ON coincidencia.id_requerimiento = r.id_requerimiento
+
+        INNER JOIN familias AS f
+            ON f.id_familia = coincidencia.id_familia
+
+        SET
+            r.id_familia         = coincidencia.id_familia,
+            r.id_proyecto        = coincidencia.id_proyecto,
+            r.tipo_coincidencia  = 'FAMILIA_CONTENIDA'
+
+        WHERE r.id_importacion = @idImportacion
+          AND r.id_familia IS NULL;
+        """
+        );
+
         // 7. Marca los materiales que aparecen
         // relacionados con varias familias.
         await EjecutarRelacionAsync(
@@ -1608,91 +1756,100 @@ public sealed class MrpRepository
         await using var command =
             connection.CreateCommand();
 
-        command.CommandText = """
-        SELECT DISTINCT
-            p.nombre AS proyecto,
-            f.nombre AS familia
+        // Proyectos y familias por separado para evitar
+        // un DISTINCT + ORDER BY sobre un JOIN grande.
+        await using var proyectoCommand =
+            connection.CreateCommand();
 
+        proyectoCommand.CommandText = """
+        SELECT DISTINCT
+            p.nombre AS proyecto
         FROM requerimientos_mrp AS r
 
         INNER JOIN importaciones_mrp AS i
-            ON i.id_importacion =
-               r.id_importacion
+            ON i.id_importacion = r.id_importacion
 
-        LEFT JOIN proyectos AS p
-            ON p.id_proyecto =
-               r.id_proyecto
-
-        LEFT JOIN familias AS f
-            ON f.id_familia =
-               r.id_familia
+        INNER JOIN proyectos AS p
+            ON p.id_proyecto = r.id_proyecto
 
         WHERE i.vigente = TRUE
+          AND p.activo = TRUE
 
         ORDER BY
-            p.nombre,
-            f.nombre;
+            p.nombre
+        LIMIT 500;
         """;
 
-        await using var reader =
-            await command.ExecuteReaderAsync();
+        await using var proyectoReader =
+            await proyectoCommand.ExecuteReaderAsync();
 
         var proyectos =
             new HashSet<string>(
                 StringComparer.OrdinalIgnoreCase
             );
 
+        while (await proyectoReader.ReadAsync())
+        {
+            var nombre =
+                ObtenerStringOpcional(
+                    proyectoReader,
+                    "proyecto"
+                );
+
+            if (!string.IsNullOrWhiteSpace(nombre))
+            {
+                proyectos.Add(nombre);
+            }
+        }
+
+        await proyectoReader.DisposeAsync();
+
+        await using var familiaCommand =
+            connection.CreateCommand();
+
+        familiaCommand.CommandText = """
+        SELECT DISTINCT
+            f.nombre AS familia
+        FROM requerimientos_mrp AS r
+
+        INNER JOIN importaciones_mrp AS i
+            ON i.id_importacion = r.id_importacion
+
+        INNER JOIN familias AS f
+            ON f.id_familia = r.id_familia
+
+        WHERE i.vigente = TRUE
+          AND r.id_familia IS NOT NULL
+          AND f.activo = TRUE
+
+        ORDER BY
+            f.nombre
+        LIMIT 500;
+        """;
+
+        await using var familiaReader =
+            await familiaCommand.ExecuteReaderAsync();
+
         var familias =
             new HashSet<string>(
                 StringComparer.OrdinalIgnoreCase
             );
 
-        while (await reader.ReadAsync())
+        while (await familiaReader.ReadAsync())
         {
-            var proyecto =
+            var nombre =
                 ObtenerStringOpcional(
-                    reader,
-                    "proyecto"
-                );
-
-            var familia =
-                ObtenerStringOpcional(
-                    reader,
+                    familiaReader,
                     "familia"
                 );
 
-            if (!string.IsNullOrWhiteSpace(
-                proyecto))
+            if (!string.IsNullOrWhiteSpace(nombre))
             {
-                proyectos.Add(
-                    proyecto
-                );
-            }
-
-            if (!string.IsNullOrWhiteSpace(
-                familia))
-            {
-                familias.Add(
-                    familia
-                );
+                familias.Add(nombre);
             }
         }
 
-        resultado.Proyectos =
-            proyectos
-                .OrderBy(
-                    valor => valor
-                )
-                .ToList();
-
-        resultado.Familias =
-            familias
-                .OrderBy(
-                    valor => valor
-                )
-                .ToList();
-
-        await reader.DisposeAsync();
+        await familiaReader.DisposeAsync();
 
         await using var fechaCommand =
             connection.CreateCommand();

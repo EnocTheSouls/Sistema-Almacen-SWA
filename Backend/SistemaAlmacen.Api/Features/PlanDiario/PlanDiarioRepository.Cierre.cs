@@ -1980,6 +1980,7 @@ public sealed partial class PlanDiarioRepository
                     ON kits.id_material = bd.id_material
                 WHERE UPPER(TRIM(COALESCE(m.generic_code, ''))) = 'C'
                 AND UPPER(TRIM(COALESCE(f.descripcion, ''))) NOT LIKE 'TP%'
+                AND UPPER(TRIM(COALESCE(m.descripcion, ''))) NOT LIKE '%SQUIB%'
                 ORDER BY f.id_completado, f.numero_parte;
                 ";
 

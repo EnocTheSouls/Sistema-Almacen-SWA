@@ -425,6 +425,14 @@ public static class SurtidoMrpEndpoints
                 @familia
             )
 
+            AND tipo_material <> 'T'
+
+            AND UPPER(TRIM(nombre_material)) NOT LIKE '%SQUIB%'
+
+            AND UPPER(TRIM(nombre_material)) NOT LIKE '%TAPE%'
+
+            AND UPPER(TRIM(nombre_material)) NOT LIKE '%TPEE%'
+
             ORDER BY
                 numero_material,
                 id_requerimiento;
@@ -691,6 +699,14 @@ public static class SurtidoMrpEndpoints
         ) = UPPER(
             TRIM(@familia)
         )
+
+        AND tipo_material <> 'T'
+
+        AND UPPER(TRIM(nombre_material)) NOT LIKE '%SQUIB%'
+
+        AND UPPER(TRIM(nombre_material)) NOT LIKE '%TAPE%'
+
+        AND UPPER(TRIM(nombre_material)) NOT LIKE '%TPEE%'
 
         ORDER BY
             id_requerimiento;
@@ -1363,6 +1379,14 @@ public static class SurtidoMrpEndpoints
                     OR UPPER(TRIM(familia)) =
                         UPPER(TRIM(@familia))
                 )
+
+                AND tipo_material <> 'T'
+
+                AND UPPER(TRIM(nombre_material)) NOT LIKE '%SQUIB%'
+
+                AND UPPER(TRIM(nombre_material)) NOT LIKE '%TAPE%'
+
+                AND UPPER(TRIM(nombre_material)) NOT LIKE '%TPEE%'
             ) AS mrp
                 ON UPPER(
                     TRIM(mrp.numero_material)
@@ -2071,6 +2095,14 @@ public static class SurtidoMrpEndpoints
               ) = UPPER(
                   TRIM(@familia)
               )
+
+              AND vista.tipo_material <> 'T'
+
+              AND UPPER(TRIM(vista.nombre_material)) NOT LIKE '%SQUIB%'
+
+              AND UPPER(TRIM(vista.nombre_material)) NOT LIKE '%TAPE%'
+
+              AND UPPER(TRIM(vista.nombre_material)) NOT LIKE '%TPEE%'
         ) AS secuencia
 
         ORDER BY

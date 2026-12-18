@@ -863,6 +863,8 @@ public sealed partial class PlanDiarioRepository
                 )
                 AND a.estado = 'ACTIVO'
                 AND a.mostrar_plan_diario = 1
+                AND UPPER(TRIM(COALESCE(m.generic_code, ''))) = 'C'
+                AND UPPER(TRIM(COALESCE(m.descripcion, ''))) NOT LIKE '%SQUIB%'
                 -- AND pss.id_plan_semanal IS NULL
 
                 AND UPPER(
