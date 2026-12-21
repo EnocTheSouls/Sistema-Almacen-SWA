@@ -765,12 +765,41 @@ public sealed partial class PlanDiarioRepository
         .Trim()
         .ToUpperInvariant();
 
+        // Variantes del serial para tolerar prefijos distintos
+        // (ej: "JM27813999" en PICS vs "SJM27813999" escaneado,
+        // o "SKJM27813999"). Se consultan ambas formas.
+        var variantesSerial = new List<string> { serialLimpio };
+
+        void AgregarVariante(string variante)
+        {
+            if (!string.IsNullOrEmpty(variante) &&
+                !variantesSerial.Contains(variante, StringComparer.Ordinal))
+            {
+                variantesSerial.Add(variante);
+            }
+        }
+
+        // Si empieza con 'S', agregar sin la 'S'
+        if (serialLimpio.StartsWith("S", StringComparison.Ordinal))
+        {
+            AgregarVariante(serialLimpio.Substring(1));
+        }
+
+        // Si empieza con 'SK', agregar sin 'SK'
+        if (serialLimpio.StartsWith("SK", StringComparison.Ordinal))
+        {
+            AgregarVariante(serialLimpio.Substring(2));
+        }
+
+        // Si empieza con 'SKITS', agregar sin 'SKITS'
+        if (serialLimpio.StartsWith("SKITS", StringComparison.Ordinal))
+        {
+            AgregarVariante(serialLimpio.Substring(5));
+        }
+
         var serialAlternativo =
-            serialLimpio.StartsWith(
-                "SKITS",
-                StringComparison.Ordinal
-            )
-                ? serialLimpio[1..]
+            variantesSerial.Count > 1
+                ? variantesSerial[1]
                 : serialLimpio;
 
         var proyectoLimpio =
@@ -928,7 +957,7 @@ public sealed partial class PlanDiarioRepository
                 kitCommand.Transaction =
                     transaction;
 
-                kitCommand.CommandText = @"
+                kitCommand.CommandText = $@"
                     SELECT
                         mk.id_material_kit,
                         mk.id_material,
@@ -954,8 +983,7 @@ public sealed partial class PlanDiarioRepository
                         mk.id_material
 
                     WHERE mk.serial_caja IN (
-                        @serialKit,
-                        @serialAlternativo
+                        {string.Join(", ", variantesSerial.Select((_, i) => $"@serialVariante{i}"))}
                     )
 
                     AND mk.activo = TRUE
@@ -980,14 +1008,17 @@ public sealed partial class PlanDiarioRepository
                     FOR UPDATE;
                     ";
 
+                for (var i = 0; i < variantesSerial.Count; i++)
+                {
+                    kitCommand.Parameters.AddWithValue(
+                        $"@serialVariante{i}",
+                        variantesSerial[i]
+                    );
+                }
+
                 kitCommand.Parameters.AddWithValue(
                     "@serialKit",
                     serialLimpio
-                );
-
-                kitCommand.Parameters.AddWithValue(
-                    "@serialAlternativo",
-                    serialAlternativo
                 );
 
                 await using var reader =
@@ -1004,25 +1035,22 @@ public sealed partial class PlanDiarioRepository
                     validarConsumidoCommand.Transaction =
                         transaction;
 
-                    validarConsumidoCommand.CommandText = """
+                    validarConsumidoCommand.CommandText = $"""
                         SELECT estado_kit
                         FROM material_kit
                         WHERE serial_caja IN (
-                            @serialKit,
-                            @serialAlternativo
+                            {string.Join(", ", variantesSerial.Select((_, i) => $"@serialVariante{i}"))}
                         )
                         LIMIT 1;
                         """;
 
-                    validarConsumidoCommand.Parameters.AddWithValue(
-                        "@serialKit",
-                        serialLimpio
-                    );
-
-                    validarConsumidoCommand.Parameters.AddWithValue(
-                        "@serialAlternativo",
-                        serialAlternativo
-                    );
+                    for (var i = 0; i < variantesSerial.Count; i++)
+                    {
+                        validarConsumidoCommand.Parameters.AddWithValue(
+                            $"@serialVariante{i}",
+                            variantesSerial[i]
+                        );
+                    }
 
                     var estadoKitConsumido =
                         await validarConsumidoCommand
@@ -1627,7 +1655,12 @@ public sealed partial class PlanDiarioRepository
                                 0
                             ),
                             0
-                        ) AS pendiente_mrp
+                        ) AS pendiente_mrp,
+
+                        CASE
+                            WHEN r.id_familia = @idFamilia THEN 0
+                            ELSE 1
+                        END AS prioridad_familia
 
                     FROM requerimientos_mrp AS r
 
@@ -1643,13 +1676,16 @@ public sealed partial class PlanDiarioRepository
                       AND r.id_proyecto =
                           @idProyecto
 
-                      AND r.id_familia =
-                          @idFamilia
+                      AND (
+                          r.id_familia = @idFamilia
+                          OR r.id_familia IS NULL
+                      )
                 ) AS requerimiento
 
                 WHERE requerimiento.pendiente_mrp > 0
 
                 ORDER BY
+                    requerimiento.prioridad_familia,
                     requerimiento.fecha_due,
                     requerimiento.id_requerimiento
                 LIMIT 1;
@@ -1709,7 +1745,7 @@ public sealed partial class PlanDiarioRepository
                 pendienteMrp =
                     reader.GetDecimal(
                         "pendiente_mrp"
-                    );
+                        );
             }
             // No se permite aplicar inventario de línea sin un serial
             // de kit PICS válido. Siempre se requiere un kit real para
@@ -2336,8 +2372,8 @@ public sealed partial class PlanDiarioRepository
             {
                 Exitoso = true,
 
-                Mensaje = $"Plan: {planDiario:N0} | " + $"Aplicado desde lÃ­nea: {cantidadAplicadaLinea:N0} | " + $"Surtido desde PICS: {cantidadConsumir:N0} | " +
-                $"Plan restante: {nuevoPendiente:N0} | " + $"Restante en lÃ­nea: {saldoFinalLinea:N0}.",
+                Mensaje = $"Plan: {planDiario:N0} | " + $"Aplicado desde lI­nea: {cantidadAplicadaLinea:N0} | " + $"Surtido desde PICS: {cantidadConsumir:N0} | " +
+                $"Plan restante: {nuevoPendiente:N0} | " + $"Restante en lI­nea: {saldoFinalLinea:N0}.",
 
                 IdMaterialKit = idMaterialKit,
 
