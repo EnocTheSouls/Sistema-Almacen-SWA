@@ -16,7 +16,9 @@ import type {
 
 import {
     obtenerDisponibilidadPics,
+    obtenerKitsAnteriores,
     obtenerSerialesSurtidos,
+    type KitAnterior,
     type SerialSurtido,
 } from "../../../services/planDiarioService";
 
@@ -118,6 +120,11 @@ export function ModalEscaneoPlanDiario({
         errorSeriales,
         setErrorSeriales,
     ] = useState("");
+
+    const [
+        kitsAnteriores,
+        setKitsAnteriores,
+    ] = useState<KitAnterior[]>([]);
 
     // Palomita verde de confirmacion tras surtir correctamente.
     const [
@@ -367,6 +374,7 @@ export function ModalEscaneoPlanDiario({
             !fechaSurtido
         ) {
             setSeriales([]);
+            setKitsAnteriores([]);
             setErrorSeriales("");
             setCargandoSeriales(false);
 
@@ -390,8 +398,19 @@ export function ModalEscaneoPlanDiario({
                     if (cancelado) {
                         return;
                     }
-
                     setSeriales(datos);
+
+                    const datosKitsAnteriores =
+                        await obtenerKitsAnteriores(
+                            material.idBomDetalle,
+                            fechaSurtido
+                        );
+
+                    if (cancelado) {
+                        return;
+                    }
+
+                    setKitsAnteriores(datosKitsAnteriores);
 
 
                 } catch (errorActual) {
@@ -405,6 +424,7 @@ export function ModalEscaneoPlanDiario({
                     );
 
                     setSeriales([]);
+                    setKitsAnteriores([]);
 
                     setErrorSeriales(
                         "No se pudo cargar la lista de seriales."
@@ -708,208 +728,417 @@ export function ModalEscaneoPlanDiario({
                 </header>
                 <div style={resumenStyle}>
                     <Dato
-                        etiqueta="Plan diario"
+                        etiqueta="Plan Diario"
                         valor={
                             resultado?.planDiario ??
                             material.planDiario
                         }
                     />
-
-                    <Dato
-                        etiqueta="Aplicado al plan"
-                          valor={
-                              (resultado?.consumido ?? material.consumido) > 0
-                                  ? (resultado?.consumido ?? material.consumido)
-                                  : Math.max(
-                                        (material.planDiario ?? 0) -
-                                            (material.pendiente ?? 0),
-                                        0
-                                    )
-                          }
-                    />
-
                     <Dato
                         etiqueta="Pendiente"
                         valor={
-                            resultado?.pendiente ??
-                            material.pendiente
+                            (() => {
+                                const consumidoTotal =
+                                    seriales.reduce(
+                                        (acc, s) =>
+                                            acc + (s.cantidadConsumida ?? 0),
+                                        0
+                                    );
+                                const plan =
+                                    resultado?.planDiario ??
+                                    material.planDiario ??
+                                    0;
+                                const sobranteAnterior =
+                                    resultado?.sobranteAnterior ??
+                                    material.sobranteAnterior ??
+                                    0;
+                                return Math.max(
+                                    0,
+                                    plan - sobranteAnterior - consumidoTotal
+                                );
+                            })()
                         }
                     />
 
                     <Dato
-                        etiqueta="Sobrante en línea"
+                        etiqueta="Aplicado"
                         valor={
-                            resultado?.enLinea ??
-                            material.enLinea ??
+                            (() => {
+                                const consumidoTotal =
+                                    seriales.reduce(
+                                        (acc, s) =>
+                                            acc + (s.cantidadConsumida ?? 0),
+                                        0
+                                    );
+                                const plan =
+                                    resultado?.planDiario ?? material.planDiario ?? 0;
+                                const sobranteAnterior =
+                                    resultado?.sobranteAnterior ??
+                                    material.sobranteAnterior ??
+                                    0;
+                                if (sobranteAnterior >= plan) {
+                                    return plan;
+                                }
+                                const pendienteAntesDeKits = Math.max(
+                                    plan - sobranteAnterior,
+                                    0
+                                );
+                                return Math.min(
+                                    consumidoTotal,
+                                    pendienteAntesDeKits
+                                );
+                            })()
+                        }
+                    />
+
+
+                    <Dato
+                        etiqueta={
+                            ((resultado?.sobranteAnterior ??
+                                material.sobranteAnterior ??
+                                0) >
+                                0 &&
+                                ((resultado?.pendiente ??
+                                    material.pendiente ??
+                                    0) <=
+                                    0))
+                                ? "Saldo Anterior"
+                                : "Saldo Anterior"
+                        }
+                        valor={
+                            resultado?.sobranteAnterior ??
+                            material.sobranteAnterior ??
                             0
                         }
                     />
-                </div>
-                {material.kitEnLinea &&
-                    (
-                        resultado?.consumido ??
-                        material.consumido
-                    ) > 0 && (
-                        <div style={kitSobranteStyle}>
-                            <span style={kitSobranteLabelStyle}>
-                                Kit del sobrante en línea
-                            </span>
 
-                            <strong style={kitSobranteValorStyle}>
-                                {material.kitEnLinea}
-                            </strong>
+                    <Dato
+                        etiqueta="Excedente Total"
+                        valor={
+                            (() => {
+                                const consumidoTotal =
+                                    seriales.reduce(
+                                        (acc, s) =>
+                                            acc + (s.cantidadConsumida ?? 0),
+                                        0
+                                    );
+                                const plan =
+                                    resultado?.planDiario ??
+                                    material.planDiario ??
+                                    0;
+                                const sobranteAnterior =
+                                    resultado?.sobranteAnterior ??
+                                    material.sobranteAnterior ??
+                                    0;
+                                return Math.max(
+                                    0,
+                                    sobranteAnterior + consumidoTotal - plan
+                                );
+                            })()
+                        }
+                    />
+
+
+                </div>
+
+                <section style={serialesSeccionStyle}>
+                    <div style={serialesEncabezadoStyle}>
+                        <h3 style={serialesTituloStyle}>
+                            Kits surtidos
+                        </h3>
+
+                        {!cargandoSeriales &&
+                            seriales.length > 0 && (
+                                <span style={serialesContadorStyle}>
+                                    {seriales.length}
+                                </span>
+                            )}
+                    </div>
+
+                    {cargandoSeriales && (
+                        <div style={mensajeSerialesStyle}>
+                            Cargando seriales...
                         </div>
                     )}
-                {(
-                    (resultado?.consumido ??
-                        material.consumido) > 0
-                ) && (
-                        <section style={serialesSeccionStyle}>
-                            <div style={serialesEncabezadoStyle}>
-                                <h3 style={serialesTituloStyle}>
-                                    Kits surtidos
-                                </h3>
 
-                                {!cargandoSeriales &&
-                                    seriales.length > 0 && (
-                                        <span style={serialesContadorStyle}>
-                                            {seriales.length}
-                                        </span>
-                                    )}
+                    {!cargandoSeriales &&
+                        errorSeriales && (
+                            <div
+                                style={errorSerialesStyle}
+                                role="alert"
+                            >
+                                {errorSeriales}
                             </div>
+                        )}
 
-                            {cargandoSeriales && (
+                    {!cargandoSeriales &&
+                        !errorSeriales &&
+                        seriales.length === 0 && (
+                            <>
                                 <div style={mensajeSerialesStyle}>
-                                    Cargando seriales...
+                                    No hay seriales registrados
+                                    para esta fecha.
                                 </div>
-                            )}
 
-                            {!cargandoSeriales &&
-                                errorSeriales && (
-                                    <div
-                                        style={errorSerialesStyle}
-                                        role="alert"
-                                    >
-                                        {errorSeriales}
-                                    </div>
-                                )}
-
-                            {!cargandoSeriales &&
-                                !errorSeriales &&
-                                seriales.length === 0 && (
-                                    <div style={mensajeSerialesStyle}>
-                                        No hay seriales registrados
-                                        para esta fecha.
-                                    </div>
-                                )}
-
-                            {!cargandoSeriales &&
-                                !errorSeriales &&
-                                seriales.length > 0 && (
-                                    <div style={listaSerialesStyle}>
-                                        {seriales.map(
-                                            (
-                                                item,
-                                                indice
-                                            ) => (
-                                                <div
-                                                    key={
-                                                        `${item.serialKit}-${indice}`
-                                                    }
-                                                    style={filaSerialStyle}
-                                                >
-                                                    <div style={serialInfoStyle}>
-                                                        <strong style={serialCodigoStyle}>
-                                                            {item.serialKit}
-                                                        </strong>
-
-                                                        <span style={serialFechaStyle}>
-                                                            {new Date(
-                                                                item.fechaSurtido
-                                                            ).toLocaleDateString(
-                                                                "es-MX"
-                                                            )}
+                                {(material.sobranteAnterior ?? 0) > 0 && (
+                                    <div style={kitsAnteriorStyle}>
+                                        <span style={kitsAnteriorEtiquetaStyle}>
+                                            Kits Anterior
+                                        </span>
+                                        {kitsAnteriores.length > 0 ? (
+                                            kitsAnteriores.map(
+                                                (kit, indice) => (
+                                                    <div
+                                                        key={
+                                                            `kit-anterior-${indice}`
+                                                        }
+                                                        style={{
+                                                            display: "flex",
+                                                            justifyContent:
+                                                                "space-between",
+                                                            gap: "8px",
+                                                            fontSize: "13px",
+                                                            color: "#64748b",
+                                                            marginTop: "2px",
+                                                        }}
+                                                    >
+                                                        <span>
+                                                            {kit.serialKit ??
+                                                                "Kit anterior"}
                                                         </span>
+                                                        <strong>
+                                                            {kit.cantidadExcedente
+                                                                .toLocaleString(
+                                                                    "es-MX"
+                                                                )}
+                                                        </strong>
                                                     </div>
-
-                                                    <div style={detalleCantidadesStyle}>
-                                                        <div style={cantidadDetalleStyle}>
-                                                            <span style={cantidadEtiquetaStyle}>
-                                                                Std. Pack
-                                                            </span>
-
-                                                            <strong>
-                                                                {item.cantidadEntregada
-                                                                    .toLocaleString(
-                                                                        "es-MX"
-                                                                    )}
-                                                            </strong>
-                                                        </div>
-
-                                                        <div style={cantidadDetalleStyle}>
-                                                            <span style={cantidadEtiquetaStyle}>
-                                                                Aplicado
-                                                            </span>
-
-                                                            <strong style={aplicadoValorStyle}>
-                                                                {item.cantidadConsumida
-                                                                    .toLocaleString(
-                                                                        "es-MX"
-                                                                    )}
-                                                            </strong>
-                                                        </div>
-
-                                                        <div style={cantidadDetalleStyle}>
-                                                            <span style={cantidadEtiquetaStyle}>
-                                                                Excedente
-                                                            </span>
-
-                                                            <strong
-                                                                style={
-                                                                    item.cantidadExcedenteLinea > 0
-                                                                        ? excedenteValorStyle
-                                                                        : cantidadCeroStyle
-                                                                }
-                                                            >
-                                                                {item.cantidadExcedenteLinea
-                                                                    .toLocaleString(
-                                                                        "es-MX"
-                                                                    )}
-                                                            </strong>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                                )
                                             )
+                                        ) : (
+                                            <strong style={kitsAnteriorValorStyle}>
+                                                {(material.sobranteAnterior ??
+                                                    0).toLocaleString(
+                                                    "es-MX"
+                                                )}
+                                            </strong>
                                         )}
                                     </div>
                                 )}
+                            </>
+                        )}
 
-                            {!cargandoSeriales &&
-                                seriales.length > 0 && (
-                                    <div style={totalSerialesStyle}>
-                                        <span>
-                                            Total aplicado
-                                        </span>
+                    {!cargandoSeriales &&
+                        !errorSeriales &&
+                        seriales.length > 0 && (
+                            <div style={listaSerialesStyle}>
+                                {seriales.map(
+                                    (
+                                        item,
+                                        indice
+                                    ) => (
+                                        <div
+                                            key={
+                                                `${item.serialKit}-${indice}`
+                                            }
+                                            style={filaSerialStyle}
+                                        >
+                                            <div style={serialInfoStyle}>
+                                                <strong style={serialCodigoStyle}>
+                                                    {item.serialKit}
+                                                </strong>
 
-                                        <strong>
-                                            {seriales
-                                                .reduce(
-                                                    (
-                                                        total,
-                                                        item
-                                                    ) =>
-                                                        total +
-                                                        item.cantidadConsumida,
-                                                    0
-                                                )
-                                                .toLocaleString(
-                                                    "es-MX"
-                                                )}
-                                        </strong>
-                                    </div>
+                                                <span style={serialFechaStyle}>
+                                                    {new Date(
+                                                        item.fechaSurtido
+                                                    ).toLocaleDateString(
+                                                        "es-MX"
+                                                    )}
+                                                </span>
+                                            </div>
+
+                                            <div style={detalleCantidadesStyle}>
+                                                <div style={cantidadDetalleStyle}>
+                                                    <span style={cantidadEtiquetaStyle}>
+                                                        Std. Pack
+                                                    </span>
+
+                                                    <strong>
+                                                        {item.cantidadEntregada
+                                                            .toLocaleString(
+                                                                "es-MX"
+                                                            )}
+                                                    </strong>
+                                                </div>
+
+                                                <div style={cantidadDetalleStyle}>
+                                                    <span style={cantidadEtiquetaStyle}>
+                                                        Aplicado
+                                                    </span>
+
+                                                    <strong style={aplicadoValorStyle}>
+                                                        {(() => {
+                                                            const consumido =
+                                                                item.cantidadConsumida;
+                                                            const plan =
+                                                                (resultado?.planDiario ??
+                                                                    material.planDiario ??
+                                                                    0);
+                                                            const sobranteAnterior =
+                                                                (resultado?.sobranteAnterior ??
+                                                                    material.sobranteAnterior ??
+                                                                    0);
+                                                            if (
+                                                                sobranteAnterior >=
+                                                                plan
+                                                            ) {
+                                                                return plan
+                                                                    .toLocaleString(
+                                                                        "es-MX"
+                                                                    );
+                                                            }
+                                                            const pendienteAntesDeKit =
+                                                                Math.max(
+                                                                    plan -
+                                                                    sobranteAnterior,
+                                                                    0
+                                                                );
+                                                            return Math.min(
+                                                                consumido,
+                                                                pendienteAntesDeKit
+                                                            )
+                                                                .toLocaleString(
+                                                                    "es-MX"
+                                                                );
+                                                        })()}
+                                                    </strong>
+                                                </div>
+
+                                                <div style={cantidadDetalleStyle}>
+                                                    <span style={cantidadEtiquetaStyle}>
+                                                        Excedente
+                                                    </span>
+
+                                                    <strong
+                                                        style={
+                                                            (() => {
+                                                                const consumido =
+                                                                    item.cantidadConsumida;
+                                                                const plan =
+                                                                    (resultado?.planDiario ??
+                                                                        material.planDiario ??
+                                                                        0);
+                                                                const sobranteAnterior =
+                                                                    (resultado?.sobranteAnterior ??
+                                                                        material.sobranteAnterior ??
+                                                                        0);
+                                                                let aplicadoAlPlan;
+                                                                if (
+                                                                    sobranteAnterior >=
+                                                                    plan
+                                                                ) {
+                                                                    aplicadoAlPlan =
+                                                                        plan;
+                                                                } else {
+                                                                    const pendienteAntesDeKit =
+                                                                        Math.max(
+                                                                            plan -
+                                                                            sobranteAnterior,
+                                                                            0
+                                                                        );
+                                                                    aplicadoAlPlan =
+                                                                        Math.min(
+                                                                            consumido,
+                                                                            pendienteAntesDeKit
+                                                                        );
+                                                                }
+                                                                const excedenteKit = Math.max(
+                                                                    0,
+                                                                    consumido -
+                                                                    aplicadoAlPlan
+                                                                );
+                                                                return excedenteKit > 0
+                                                                    ? excedenteValorStyle
+                                                                    : cantidadCeroStyle;
+                                                            })()
+                                                        }
+                                                    >
+                                                        {(() => {
+                                                            const consumido =
+                                                                item.cantidadConsumida;
+                                                            const plan =
+                                                                (resultado?.planDiario ??
+                                                                    material.planDiario ??
+                                                                    0);
+                                                            const sobranteAnterior =
+                                                                (resultado?.sobranteAnterior ??
+                                                                    material.sobranteAnterior ??
+                                                                    0);
+                                                            let aplicadoAlPlan;
+                                                            if (
+                                                                sobranteAnterior >=
+                                                                plan
+                                                            ) {
+                                                                aplicadoAlPlan =
+                                                                    plan;
+                                                            } else {
+                                                                const pendienteAntesDeKit =
+                                                                    Math.max(
+                                                                        plan -
+                                                                        sobranteAnterior,
+                                                                        0
+                                                                    );
+                                                                aplicadoAlPlan =
+                                                                    Math.min(
+                                                                        consumido,
+                                                                        pendienteAntesDeKit
+                                                                    );
+                                                            }
+                                                            const excedenteKit = Math.max(
+                                                                0,
+                                                                consumido -
+                                                                aplicadoAlPlan
+                                                            );
+                                                            return excedenteKit
+                                                                .toLocaleString(
+                                                                    "es-MX"
+                                                                );
+                                                        })()}
+                                                    </strong>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )
                                 )}
-                        </section>
-                    )}
+                            </div>
+                        )}
+
+                    {!cargandoSeriales &&
+                        seriales.length > 0 && (
+                            <div style={totalSerialesStyle}>
+                                <span>
+                                    Total aplicado
+                                </span>
+
+                                <strong>
+                                    {seriales
+                                        .reduce(
+                                            (
+                                                total,
+                                                item
+                                            ) =>
+                                                total +
+                                                item.cantidadConsumida,
+                                            0
+                                        )
+                                        .toLocaleString(
+                                            "es-MX"
+                                        )}
+                                </strong>
+                            </div>
+                        )}
+                </section>
+
 
 
 
@@ -1471,7 +1700,7 @@ const resumenStyle = {
     display: "grid",
 
     gridTemplateColumns:
-        "repeat(4, minmax(0, 1fr))",
+        "repeat(5, minmax(0, 1fr))",
 
     gap: "10px",
     width: "100%",
@@ -1749,6 +1978,31 @@ const mensajeSerialesStyle = {
     background: "#f8fafc",
     color: "#64748b",
     fontSize: "13px",
+} as const;
+
+const kitsAnteriorStyle = {
+    padding: "8px 10px",
+    borderRadius: "8px",
+    background: "#f1f5f9",
+    border: "1px dashed #cbd5e1",
+    marginTop: "8px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "3px",
+} as const;
+
+const kitsAnteriorEtiquetaStyle = {
+    color: "#94a3b8",
+    fontSize: "11px",
+    fontWeight: 600,
+    textTransform: "uppercase",
+    letterSpacing: "0.5px",
+} as const;
+
+const kitsAnteriorValorStyle = {
+    color: "#64748b",
+    fontSize: "15px",
+    fontWeight: 700,
 } as const;
 
 const errorSerialesStyle = {

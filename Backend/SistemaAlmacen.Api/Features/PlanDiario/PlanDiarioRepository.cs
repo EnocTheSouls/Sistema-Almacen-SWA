@@ -684,7 +684,12 @@ public sealed partial class PlanDiarioRepository
                     COALESCE(
                         consumos.consumido,
                         0
-                    ) AS cantidad_escaneada
+                    ) AS cantidad_escaneada,
+
+                    COALESCE(
+                        consumos.excedente_hoy,
+                        0
+                    ) AS excedente_hoy
 
                 
             FROM bom_detalle AS bd
@@ -748,7 +753,14 @@ public sealed partial class PlanDiarioRepository
                                 rollos_aplicados,
                                 0
                             )
-                        ) AS rollos_consumidos
+                        ) AS rollos_consumidos,
+
+                        SUM(
+                            COALESCE(
+                                cantidad_excedente_linea,
+                                0
+                            )
+                        ) AS excedente_hoy
 
                     FROM plan_diario_consumos
 
@@ -1212,9 +1224,79 @@ public sealed partial class PlanDiarioRepository
 
             await reader.DisposeAsync();
 
-            // Auto-descuento deshabilitado: mutaba el inventario real en cada
-            // carga (GET) y generaba consumos no reales. Se reemplaza por una
-            // accion explicita de confirmacion (ver endpoint dedicado).
+            // Sobrante disponible de días anteriores: SUM(cantidad_excedente_linea)
+            // de plan_diario_consumos para fechas anteriores a la consultada.
+            // Este es el saldo acumulado real de sobrantes de cajas escaneadas.
+            var saldosIniciales = new Dictionary<long, decimal>();
+
+            if (materiales.Count > 0)
+            {
+                await using var saldoCommand = connection.CreateCommand();
+
+                var idParams = new List<string>();
+                for (var i = 0; i < materiales.Count; i++)
+                {
+                    var nombre = $"@id{i}";
+                    idParams.Add(nombre);
+                    saldoCommand.Parameters.AddWithValue(nombre, materiales[i].IdBomDetalle);
+                }
+
+                saldoCommand.CommandText = $$"""
+                    SELECT
+                        id_bom_detalle,
+                        SUM(COALESCE(cantidad_excedente_linea, 0)) AS saldo_disponible_inicio
+                    FROM plan_diario_consumos
+                    WHERE id_bom_detalle IN ({{string.Join(",", idParams)}})
+                      AND fecha_produccion < @fechaProduccion
+                    GROUP BY id_bom_detalle
+                    """;
+
+                saldoCommand.Parameters.AddWithValue(
+                    "@fechaProduccion",
+                    fechaProduccion.Date
+                );
+
+                await using var saldoReader = await saldoCommand.ExecuteReaderAsync();
+                while (await saldoReader.ReadAsync())
+                {
+                    var idBomDetalle = saldoReader.GetInt64("id_bom_detalle");
+                    var saldo = Convert.ToDecimal(saldoReader["saldo_disponible_inicio"]);
+                    saldosIniciales[idBomDetalle] = saldo;
+                }
+            }
+
+            // Recalcular campos del DTO usando las fórmulas del negocio
+            // Sobrante heredado se aplica INTERNAMENTE, NO se muestra como entregado nuevo.
+            for (var i = 0; i < materiales.Count; i++)
+            {
+                var material = materiales[i];
+                var saldoDisponibleInicio = saldosIniciales.TryGetValue(
+                    material.IdBomDetalle,
+                    out var s
+                )
+                    ? s
+                    : 0m;
+
+                var cubiertoConSaldoAnterior = Math.Min(material.PlanDiario, saldoDisponibleInicio);
+                var totalCubierto = cubiertoConSaldoAnterior + material.Consumido;
+                var pendiente = Math.Max(material.PlanDiario - totalCubierto, 0);
+                var sobranteEnLinea = Math.Max(
+                    saldoDisponibleInicio + material.Consumido - material.PlanDiario,
+                    0
+                );
+                var estado = pendiente == 0 ? "COMPLETADO" : material.Consumido > 0 ? "PARCIAL" : "PENDIENTE";
+
+                material.SaldoDisponibleInicio = saldoDisponibleInicio;
+                material.CubiertoConSaldoAnterior = cubiertoConSaldoAnterior;
+                material.AplicadoConKitsNuevos = material.Consumido;
+                material.TotalCubierto = totalCubierto;
+                material.Pendiente = pendiente;
+                material.SobranteEnLinea = sobranteEnLinea;
+                material.SobranteAnterior = saldoDisponibleInicio;
+                material.ExcedenteKitHoy = 0m;
+                material.Estado = estado;
+                material.EnLinea = sobranteEnLinea;
+            }
 
             return materiales;
         }
@@ -1222,10 +1304,62 @@ public sealed partial class PlanDiarioRepository
         {
             throw;
         }
-
-
-
     }
 
-   
+    public async Task<List<KitAnteriorDto>>
+        ObtenerKitsAnterioresConExcedenteAsync(
+            long idBomDetalle,
+            DateTime fechaProduccion
+        )
+    {
+        var kits = new List<KitAnteriorDto>();
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = """
+            SELECT
+                serial_kit,
+                fecha_produccion,
+                cantidad_excedente_linea
+            FROM plan_diario_consumos
+            WHERE id_bom_detalle = @idBomDetalle
+              AND fecha_produccion < @fechaProduccion
+              AND COALESCE(cantidad_excedente_linea, 0) > 0
+            ORDER BY fecha_produccion ASC, serial_kit ASC
+            """;
+
+        command.Parameters.AddWithValue("@idBomDetalle", idBomDetalle);
+        command.Parameters.AddWithValue("@fechaProduccion", fechaProduccion.Date);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            kits.Add(
+                new KitAnteriorDto
+                {
+                    SerialKit = reader.IsDBNull(
+                        reader.GetOrdinal("serial_kit")
+                    )
+                        ? null
+                        : Convert.ToString(reader["serial_kit"]),
+                    FechaSurtido = reader.IsDBNull(
+                        reader.GetOrdinal("fecha_produccion")
+                    )
+                        ? null
+                        : Convert.ToDateTime(reader["fecha_produccion"]),
+                    CantidadExcedente = reader.IsDBNull(
+                        reader.GetOrdinal("cantidad_excedente_linea")
+                    )
+                        ? 0m
+                        : Convert.ToDecimal(reader["cantidad_excedente_linea"])
+                }
+            );
+        }
+
+        return kits;
+    }
 }

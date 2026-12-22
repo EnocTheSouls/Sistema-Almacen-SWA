@@ -63,6 +63,10 @@ public sealed class ResultadoEscaneoDto
 
     public decimal? EnLinea { get; set; }
 
+    public decimal? SobranteAnterior { get; set; }
+
+    public decimal? ExcedenteKitHoy { get; set; }
+
     public decimal? CantidadReportada
     {
         get;
@@ -408,6 +412,22 @@ public sealed class MaterialPlanDiarioDto
         get;
         set;
     }
+
+    public decimal SaldoDisponibleInicio { get; set; }
+
+    public decimal CubiertoConSaldoAnterior { get; set; }
+
+    public decimal AplicadoConKitsNuevos { get; set; }
+
+    public decimal TotalCubierto { get; set; }
+
+    public decimal SobranteEnLinea { get; set; }
+
+    public decimal SobranteAnterior { get; set; }
+
+    public decimal ExcedenteKitHoy { get; set; }
+
+    public string Estado { get; set; } = string.Empty;
 }
 
 public sealed class RegistrarIncidenciaPlanDiarioDto
@@ -903,6 +923,15 @@ public sealed class ResultadoDeshacerEscaneoDto
     public decimal? CantidadRevertida { get; set; }
 
     public decimal? NuevoPendiente { get; set; }
-
     public decimal? NuevoSaldoLinea { get; set; }
+
+}
+
+public sealed class KitAnteriorDto
+{
+    public string? SerialKit { get; set; }
+
+    public DateTime? FechaSurtido { get; set; }
+
+    public decimal CantidadExcedente { get; set; }
 }

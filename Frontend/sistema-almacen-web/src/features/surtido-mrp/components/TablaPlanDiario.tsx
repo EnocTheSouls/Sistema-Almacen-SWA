@@ -808,7 +808,7 @@ return (
                                         width: "8%",
                                     }}
                                 >
-                                    Entregado
+                                    Aplicado
                                 </th>
 
                                 <th
@@ -818,6 +818,15 @@ return (
                                     }}
                                 >
                                     Pendiente
+                                </th>
+
+                                <th
+                                    style={{
+                                        ...centroEncabezadoStyle,
+                                        width: "11%",
+                                    }}
+                                >
+                                    Saldo anterior
                                 </th>
 
                                 <th
@@ -973,11 +982,35 @@ return (
                                             }
                                         >
                                             {formatearCantidad(
-                                                Math.max(
-                                                    material.planDiario -
-                                                        material.pendiente,
-                                                    0
-                                                ),
+                                                (() => {
+                                                    const consumido =
+                                                        material.consumido;
+                                                    const plan =
+                                                        material.planDiario;
+                                                    const sobranteAnterior =
+                                                        material
+                                                            .sobranteAnterior ??
+                                                        0;
+                                                    if (material.pendiente === 0) {
+                                                        return plan;
+                                                    }
+                                                    if (
+                                                        sobranteAnterior >=
+                                                        plan
+                                                    ) {
+                                                        return plan;
+                                                    }
+                                                    const pendienteAntesDeKit =
+                                                        Math.max(
+                                                            plan -
+                                                                sobranteAnterior,
+                                                            0
+                                                        );
+                                                    return Math.min(
+                                                        consumido,
+                                                        pendienteAntesDeKit
+                                                    );
+                                                })(),
                                                 material
                                             )}
                                         </td>
@@ -988,6 +1021,19 @@ return (
                                         >
                                             {formatearCantidad(
                                                 material.pendiente,
+                                                material
+                                            )}
+                                        </td>
+
+                                        <td
+                                            style={
+                                                numeroCeldaStyle
+                                            }
+                                        >
+                                            {formatearCantidad(
+                                                material.sobranteAnterior ??
+                                                    material.sobranteEnLinea ??
+                                                0,
                                                 material
                                             )}
                                         </td>

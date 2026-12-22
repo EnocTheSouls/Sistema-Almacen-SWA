@@ -48,6 +48,9 @@ export interface MaterialPlanDiario {
     pospuesto: boolean;
     posposicionPendiente: boolean;
     programadoHoy: boolean;
+    sobranteEnLinea: number;
+    sobranteAnterior?: number;
+    excedenteKitHoy?: number;
 
 }
 
@@ -80,6 +83,8 @@ export type ResultadoEscaneoPlanDiario = {
     consumido: number | null;
     pendiente: number | null;
     enLinea?: number | null;
+    sobranteAnterior?: number | null;
+    excedenteKitHoy?: number | null;
 
 };
 
@@ -240,6 +245,12 @@ export type SerialSurtido = {
     fechaSurtido: string;
 };
 
+export type KitAnterior = {
+    serialKit: string | null;
+    fechaSurtido: string | null;
+    cantidadExcedente: number;
+};
+
 export async function obtenerSerialesSurtidos(
     idBomDetalle: number,
     fechaSurtido: string
@@ -256,6 +267,24 @@ export async function obtenerSerialesSurtidos(
 
     return response.data;
 }
+
+export async function obtenerKitsAnteriores(
+    idBomDetalle: number,
+    fechaProduccion: string
+): Promise<KitAnterior[]> {
+    const response =
+        await apiClient.get<KitAnterior[]>(
+            `/plan-diario/${idBomDetalle}/kits-anteriores`,
+            {
+                params: {
+                    fechaProduccion,
+                },
+            }
+        );
+
+    return response.data;
+}
+
 export async function reactivarPosposicion(
     payload: {
         idPosposicion: number;
