@@ -231,6 +231,25 @@ public static class PlanDiarioEndpoints
     }
 ).RequireAuthorization();
 
+        app.MapGet(
+    "/api/plan-diario/{idBomDetalle:long}/kits-anteriores",
+    async (
+        long idBomDetalle,
+        DateTime fechaProduccion,
+        PlanDiarioRepository repository
+    ) =>
+    {
+        var kits =
+            await repository
+                .ObtenerKitsAnterioresConExcedenteAsync(
+                    idBomDetalle,
+                    fechaProduccion
+                );
+
+        return Results.Ok(kits);
+    }
+).RequireAuthorization();
+
         // Guarda un registro (snapshot) del surtido actual.
         app.MapPost(
             "/api/plan-diario/cerrar",

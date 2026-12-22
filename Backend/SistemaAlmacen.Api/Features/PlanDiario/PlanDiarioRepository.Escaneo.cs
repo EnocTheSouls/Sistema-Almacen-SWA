@@ -1577,6 +1577,52 @@ public sealed partial class PlanDiarioRepository
                         );
             }
 
+            // Sobrante acumulado de días anteriores (excedentes de kits
+            // escaneados en jornadas previas para este mismo material).
+            decimal saldoSobranteAnterior = 0m;
+            await using (
+                var saldoAnteriorCommand =
+                    connection.CreateCommand()
+            )
+            {
+                saldoAnteriorCommand.Transaction = transaction;
+
+                saldoAnteriorCommand.CommandText = """
+                    SELECT
+                        COALESCE(
+                            SUM(
+                                COALESCE(cantidad_excedente_linea, 0)
+                            ),
+                            0
+                        )
+                    FROM plan_diario_consumos
+                    WHERE id_bom_detalle = @idBomDetalle
+                      AND fecha_produccion < @fechaProduccion;
+                    """;
+
+                saldoAnteriorCommand.Parameters.AddWithValue(
+                    "@idBomDetalle",
+                    request.IdBomDetalle
+                );
+
+                saldoAnteriorCommand.Parameters.AddWithValue(
+                    "@fechaProduccion",
+                    fechaProduccion
+                );
+
+                var resultadoSaldoAnterior =
+                    await saldoAnteriorCommand
+                        .ExecuteScalarAsync();
+
+                saldoSobranteAnterior =
+                    resultadoSaldoAnterior is null ||
+                    resultadoSaldoAnterior is DBNull
+                        ? 0m
+                        : Convert.ToDecimal(
+                            resultadoSaldoAnterior
+                        );
+            }
+
             var pendienteAntesDeLinea =
                 Math.Max(
                     planDiario -
@@ -2400,6 +2446,10 @@ public sealed partial class PlanDiarioRepository
                 Consumido = nuevoConsumido,
 
                 Pendiente = nuevoPendiente,
+
+                SobranteAnterior = saldoSobranteAnterior,
+
+                ExcedenteKitHoy = cantidadExcedenteLinea,
 
                 EnLinea = saldoFinalLinea
             };
