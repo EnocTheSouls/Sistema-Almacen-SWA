@@ -1598,7 +1598,8 @@ public sealed partial class PlanDiarioRepository
             var pendienteAntesDeLinea =
                 Math.Max(
                     planDiario -
-                    consumidoPlan,
+                    consumidoPlan -
+                    saldoSobranteAnterior,
                     0
                 );
 
@@ -2382,7 +2383,7 @@ public sealed partial class PlanDiarioRepository
             {
                 Exitoso = true,
 
-                Mensaje = $"Plan: {planDiario:N0} | " + $"Aplicado desde lÃ­nea: {cantidadAplicadaLinea:N0} | " + $"Surtido desde PICS: {cantidadConsumir:N0} | " +
+                Mensaje = $"Plan: {planDiario:N0} | " + $"Aplicado desde lÃ­nea: {cantidadExcedenteLinea:N0} | " + $"Surtido desde PICS: {cantidadConsumir:N0} | " +
                 $"Plan restante: {nuevoPendiente:N0} | " + $"Restante en lÃ­nea: {saldoFinalLinea:N0}.",
 
                 IdMaterialKit = idMaterialKit,
@@ -2469,6 +2470,8 @@ public sealed partial class PlanDiarioRepository
                     pc.serial_kit,
                     pc.cantidad_consumida,
                     pc.cantidad_aplicada_linea,
+                    pc.cantidad_entregada,
+                    pc.cantidad_excedente_linea,
                     pc.id_material,
                     pc.id_material_kit,
                     pc.id_proyecto,
@@ -2525,6 +2528,16 @@ public sealed partial class PlanDiarioRepository
 
             decimal cantidadAplicadaLinea =
                 Convert.ToDecimal(reader["cantidad_aplicada_linea"]);
+
+            decimal cantidadEntregadaKit =
+                reader.IsDBNull(reader.GetOrdinal("cantidad_entregada"))
+                    ? 0m
+                    : Convert.ToDecimal(reader["cantidad_entregada"]);
+
+            decimal cantidadExcedenteLinea =
+                reader.IsDBNull(reader.GetOrdinal("cantidad_excedente_linea"))
+                    ? 0m
+                    : Convert.ToDecimal(reader["cantidad_excedente_linea"]);
 
             int idMaterial =
                 Convert.ToInt32(reader["id_material"]);
@@ -2630,7 +2643,7 @@ public sealed partial class PlanDiarioRepository
             await lineaReader.CloseAsync();
 
             decimal saldoNuevoLinea =
-                saldoAnteriorLinea + cantidadAplicadaLinea;
+                saldoAnteriorLinea + cantidadExcedenteLinea;
 
             // Restaura el saldo de lnea.
             await using var restaurarLineaCmd =
@@ -2732,7 +2745,7 @@ public sealed partial class PlanDiarioRepository
 
             movimientoReversionCmd.Parameters.AddWithValue(
                 "@cantidad",
-                cantidadAplicadaLinea
+                cantidadExcedenteLinea
             );
 
             movimientoReversionCmd.Parameters.AddWithValue(
@@ -2768,7 +2781,7 @@ public sealed partial class PlanDiarioRepository
                 WHERE id_inventario_linea = @idInventarioLinea
                   AND fecha_operacion = @fechaOperacion
                   AND id_bom_detalle = @idBomDetalle
-                  AND tipo_movimiento = 'APLICACION_PLAN'
+                  AND tipo_movimiento = 'EXCEDENTE_ENTREGA'
                   AND cantidad = @cantidad
                   AND id_usuario = @idUsuario
                 LIMIT 1;
@@ -2791,7 +2804,7 @@ public sealed partial class PlanDiarioRepository
 
             eliminarMovimientoCmd.Parameters.AddWithValue(
                 "@cantidad",
-                cantidadAplicadaLinea
+                cantidadExcedenteLinea
             );
 
             eliminarMovimientoCmd.Parameters.AddWithValue(
@@ -2820,7 +2833,7 @@ public sealed partial class PlanDiarioRepository
 
                 restaurarKitCmd.Parameters.AddWithValue(
                     "@cantidad",
-                    cantidadConsumida
+                    cantidadEntregadaKit
                 );
 
                 restaurarKitCmd.Parameters.AddWithValue(
@@ -2863,7 +2876,7 @@ public sealed partial class PlanDiarioRepository
                         bd.plan_diario,
                         0
                     ) - COALESCE((
-                        SELECT SUM(pc.cantidad_aplicada_linea)
+                        SELECT SUM(pc.cantidad_consumida)
                         FROM plan_diario_consumos pc
                         WHERE pc.id_bom_detalle = @idBomDetalle
                           AND pc.fecha_produccion = @fechaProduccion
@@ -2900,7 +2913,7 @@ public sealed partial class PlanDiarioRepository
                 Mensaje = $"Escaneo revertido. Serial {serialKit} deshacido.",
                 IdBomDetalle = request.IdBomDetalle,
                 SerialKitRevertido = serialKit,
-                CantidadRevertida = cantidadAplicadaLinea,
+                CantidadRevertida = cantidadConsumida,
                 NuevoPendiente = nuevoPendiente,
                 NuevoSaldoLinea = saldoNuevoLinea
             };
