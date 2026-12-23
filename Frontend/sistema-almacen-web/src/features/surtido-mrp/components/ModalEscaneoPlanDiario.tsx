@@ -842,31 +842,103 @@ export function ModalEscaneoPlanDiario({
                 </div>
 
                 <section style={serialesSeccionStyle}>
-                    <div style={serialesEncabezadoStyle}>
-                        <h3 style={serialesTituloStyle}>
-                            Seriales Escaneados
-                        </h3>
-
-                        {!cargandoSeriales &&
-                            seriales.length > 0 && (
+                    {!cargandoSeriales &&
+                        !errorSeriales &&
+                        seriales.length > 0 && (
+                            <div style={bloqueSerialesStyle}>
+                                <h3 style={serialesTituloStyle}>
+                                    Seriales Escaneados
+                                </h3>
                                 <span style={serialesContadorStyle}>
                                     {seriales.length}
                                 </span>
-                            )}
-                    </div>
-
-                    {cargandoSeriales && (
-                        <div style={mensajeSerialesStyle}>
-                            Cargando seriales...
-                        </div>
-                    )}
+                                <div style={listaSerialesStyle}>
+                                    {seriales.map(
+                                        (item, indice) => (
+                                            <div
+                                                key={
+                                                    `${item.serialKit}-${indice}`
+                                                }
+                                                style={filaSerialStyle}
+                                            >
+                                                <strong style={serialCodigoStyle}>
+                                                    {item.serialKit}
+                                                </strong>
+                                                <span style={serialFechaStyle}>
+                                                    {new Date(
+                                                        item.fechaSurtido
+                                                    ).toLocaleDateString(
+                                                        "es-MX"
+                                                    )}
+                                                </span>
+                                                <strong
+                                                    style={aplicadoValorStyle}
+                                                >
+                                                    {(() => {
+                                                        const consumido =
+                                                            item.cantidadConsumida;
+                                                        const plan =
+                                                            (resultado?.planDiario ??
+                                                                material.planDiario ??
+                                                                0);
+                                                        const sobranteAnterior =
+                                                            (resultado?.sobranteAnterior ??
+                                                                material.sobranteAnterior ??
+                                                                0);
+                                                        if (
+                                                            sobranteAnterior >=
+                                                            plan
+                                                        ) {
+                                                            return plan
+                                                                .toLocaleString(
+                                                                    "es-MX"
+                                                                );
+                                                        }
+                                                        const pendienteAntesDeKit =
+                                                            Math.max(
+                                                                plan -
+                                                                    sobranteAnterior,
+                                                                0
+                                                            );
+                                                        return Math.min(
+                                                            consumido,
+                                                            pendienteAntesDeKit
+                                                        )
+                                                            .toLocaleString(
+                                                                "es-MX"
+                                                            );
+                                                    })()}
+                                                </strong>
+                                            </div>
+                                        )
+                                    )}
+                                </div>
+                                <div style={totalSerialesStyle}>
+                                    <span>
+                                        Total aplicado
+                                    </span>
+                                    <strong>
+                                        {seriales
+                                            .reduce(
+                                                (
+                                                    total,
+                                                    item
+                                                ) =>
+                                                    total +
+                                                    item.cantidadConsumida,
+                                                0
+                                            )
+                                            .toLocaleString(
+                                                "es-MX"
+                                            )}
+                                    </strong>
+                                </div>
+                            </div>
+                        )}
 
                     {!cargandoSeriales &&
                         errorSeriales && (
-                            <div
-                                style={errorSerialesStyle}
-                                role="alert"
-                            >
+                            <div style={errorSerialesStyle} role="alert">
                                 {errorSeriales}
                             </div>
                         )}
@@ -880,162 +952,56 @@ export function ModalEscaneoPlanDiario({
                             </div>
                         )}
 
-                    {!cargandoSeriales &&
-                        !errorSeriales &&
-                        seriales.length > 0 && (
-                            <div style={listaSerialesStyle}>
-                                {seriales.map(
-                                    (
-                                        item,
-                                        indice
-                                    ) => (
-                                        <div
-                                            key={
-                                                `${item.serialKit}-${indice}`
-                                            }
-                                            style={filaSerialStyle}
-                                        >
-                                            <div style={serialInfoStyle}>
-                                                <strong style={serialCodigoStyle}>
-                                                    {item.serialKit}
-                                                </strong>
-
-                                                <span style={serialFechaStyle}>
-                                                    {new Date(
-                                                        item.fechaSurtido
-                                                    ).toLocaleDateString(
-                                                        "es-MX"
-                                                    )}
-                                                </span>
-                                            </div>
-
-                                            <strong
-                                                style={aplicadoValorStyle}
+                    {(material.sobranteAnterior ?? 0) > 0 && (
+                        <div style={bloqueAntiguosStyle}>
+                            <h3 style={serialesTituloStyle}>
+                                Seriales Antiguos
+                            </h3>
+                            {kitsAnteriores.length > 0 ? (
+                                <div style={listaSerialesStyle}>
+                                    {kitsAnteriores.map(
+                                        (kit, indice) => (
+                                            <div
+                                                key={
+                                                    `kit-anterior-${indice}`
+                                                }
+                                                style={filaSerialStyle}
                                             >
-                                                {(() => {
-                                                    const consumido =
-                                                        item.cantidadConsumida;
-                                                    const plan =
-                                                        (resultado?.planDiario ??
-                                                            material.planDiario ??
-                                                            0);
-                                                    const sobranteAnterior =
-                                                        (resultado?.sobranteAnterior ??
-                                                            material.sobranteAnterior ??
-                                                            0);
-                                                    if (
-                                                        sobranteAnterior >=
-                                                        plan
-                                                    ) {
-                                                        return plan
-                                                            .toLocaleString(
-                                                                "es-MX"
-                                                            );
-                                                    }
-                                                    const pendienteAntesDeKit =
-                                                        Math.max(
-                                                            plan -
-                                                                sobranteAnterior,
-                                                            0
-                                                        );
-                                                    return Math.min(
-                                                        consumido,
-                                                        pendienteAntesDeKit
-                                                    )
+                                                <span>
+                                                    {kit.serialKit ??
+                                                        "Serial anterior"}
+                                                </span>
+                                                <strong>
+                                                    {kit.cantidadExcedente
                                                         .toLocaleString(
                                                             "es-MX"
-                                                        );
-                                                })()}
-                                            </strong>
-                                        </div>
-                                    )
-                                )}
-                            </div>
-                        )}
-
-                    {(material.sobranteAnterior ?? 0) > 0 && (
-                        <div style={kitsAnteriorStyle}>
-                            <span style={kitsAnteriorEtiquetaStyle}>
-                                Seriales Antiguos
-                            </span>
-                            {kitsAnteriores.length > 0 ? (
-                                kitsAnteriores.map(
-                                    (kit, indice) => (
-                                        <div
-                                            key={
-                                                `kit-anterior-${indice}`
-                                            }
-                                            style={{
-                                                display: "flex",
-                                                justifyContent:
-                                                    "space-between",
-                                                gap: "8px",
-                                                fontSize: "13px",
-                                                color: "#64748b",
-                                                marginTop: "2px",
-                                            }}
-                                        >
-                                            <span>
-                                                {kit.serialKit ??
-                                                    "Serial anterior"}
-                                            </span>
-                                            <strong>
-                                                {kit.cantidadExcedente
-                                                    .toLocaleString(
-                                                        "es-MX"
-                                                    )}
-                                            </strong>
-                                        </div>
-                                    )
-                                )
+                                                        )}
+                                                </strong>
+                                            </div>
+                                        )
+                                    )}
+                                </div>
                             ) : (
-                                <>
-                                    <span
-                                        style={
-                                            kitsAnteriorEtiquetaStyle
-                                        }
-                                    >
+                                <div style={kitsAnteriorValorStyle}>
+                                    <span style={kitsAnteriorEtiquetaStyle}>
                                         Saldo Anterior
                                     </span>
-                                    <strong
-                                        style={
-                                            kitsAnteriorValorStyle
-                                        }
-                                    >
+                                    <strong>
                                         {(material.sobranteAnterior ??
                                             0).toLocaleString(
                                             "es-MX"
                                         )}
                                     </strong>
-                                </>
+                                </div>
                             )}
                         </div>
                     )}
 
-                    {!cargandoSeriales &&
-                        seriales.length > 0 && (
-                            <div style={totalSerialesStyle}>
-                                <span>
-                                    Total aplicado
-                                </span>
-
-                                <strong>
-                                    {seriales
-                                        .reduce(
-                                            (
-                                                total,
-                                                item
-                                            ) =>
-                                                total +
-                                                item.cantidadConsumida,
-                                            0
-                                        )
-                                        .toLocaleString(
-                                            "es-MX"
-                                        )}
-                                </strong>
-                            </div>
-                        )}
+                    {cargandoSeriales && (
+                        <div style={mensajeSerialesStyle}>
+                            Cargando seriales...
+                        </div>
+                    )}
                 </section>
 
 
@@ -1793,6 +1759,21 @@ const serialesSeccionStyle = {
     marginTop: "18px",
     paddingTop: "15px",
     borderTop: "1px solid #e2e8f0",
+} as const;
+
+const bloqueSerialesStyle = {
+    marginBottom: "16px",
+    padding: "12px 14px",
+    borderRadius: "10px",
+    border: "1px solid #dbe3ee",
+    background: "#f8fafc",
+} as const;
+
+const bloqueAntiguosStyle = {
+    padding: "12px 14px",
+    borderRadius: "10px",
+    border: "1px dashed #cbd5e1",
+    background: "#f1f5f9",
 } as const;
 
 const serialesEncabezadoStyle = {
