@@ -1658,8 +1658,14 @@ public sealed partial class PlanDiarioRepository
                         )
                         LIMIT 1
                     )
-                ),
-                requerimiento AS (
+                )
+                SELECT
+                    requerimiento.id_requerimiento,
+                    requerimiento.numero_requisicion,
+                    requerimiento.fecha_due,
+                    requerimiento.pendiente_mrp
+
+                FROM (
                     SELECT
                         r.id_requerimiento,
                         r.numero_requisicion,
@@ -1728,7 +1734,7 @@ public sealed partial class PlanDiarioRepository
                                   )
                             )
                       )
-                )
+                ) AS requerimiento
 
                 WHERE requerimiento.pendiente_mrp > 0
 
