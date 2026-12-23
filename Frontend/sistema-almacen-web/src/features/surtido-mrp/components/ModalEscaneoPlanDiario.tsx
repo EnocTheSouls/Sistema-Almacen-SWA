@@ -861,54 +861,55 @@ export function ModalEscaneoPlanDiario({
                                                 }
                                                 style={filaSerialStyle}
                                             >
-                                                <strong style={serialCodigoStyle}>
-                                                    {item.serialKit}
-                                                </strong>
-                                                <span style={serialFechaStyle}>
-                                                    {new Date(
-                                                        item.fechaSurtido
-                                                    ).toLocaleDateString(
-                                                        "es-MX"
-                                                    )}
+                                                <span>
+                                                    Kit Serial:{" "}
+                                                    <strong>
+                                                        {item.serialKit}
+                                                    </strong>
                                                 </span>
-                                                <strong
-                                                    style={aplicadoValorStyle}
-                                                >
-                                                    {(() => {
-                                                        const consumido =
-                                                            item.cantidadConsumida;
-                                                        const plan =
-                                                            (resultado?.planDiario ??
-                                                                material.planDiario ??
-                                                                0);
-                                                        const sobranteAnterior =
-                                                            (resultado?.sobranteAnterior ??
-                                                                material.sobranteAnterior ??
-                                                                0);
-                                                        if (
-                                                            sobranteAnterior >=
-                                                            plan
-                                                        ) {
-                                                            return plan
+                                                <span>
+                                                    Saldo Anterior:{" "}
+                                                    <strong
+                                                        style={
+                                                            aplicadoValorStyle
+                                                        }
+                                                    >
+                                                        {(() => {
+                                                            const consumido =
+                                                                item.cantidadConsumida;
+                                                            const plan =
+                                                                (resultado?.planDiario ??
+                                                                    material.planDiario ??
+                                                                    0);
+                                                            const sobranteAnterior =
+                                                                (resultado?.sobranteAnterior ??
+                                                                    material.sobranteAnterior ??
+                                                                    0);
+                                                            if (
+                                                                sobranteAnterior >=
+                                                                plan
+                                                            ) {
+                                                                return plan
+                                                                    .toLocaleString(
+                                                                        "es-MX"
+                                                                    );
+                                                            }
+                                                            const pendienteAntesDeKit =
+                                                                Math.max(
+                                                                    plan -
+                                                                        sobranteAnterior,
+                                                                    0
+                                                                );
+                                                            return Math.min(
+                                                                consumido,
+                                                                pendienteAntesDeKit
+                                                            )
                                                                 .toLocaleString(
                                                                     "es-MX"
                                                                 );
-                                                        }
-                                                        const pendienteAntesDeKit =
-                                                            Math.max(
-                                                                plan -
-                                                                    sobranteAnterior,
-                                                                0
-                                                            );
-                                                        return Math.min(
-                                                            consumido,
-                                                            pendienteAntesDeKit
-                                                        )
-                                                            .toLocaleString(
-                                                                "es-MX"
-                                                            );
-                                                    })()}
-                                                </strong>
+                                                        })()}
+                                                    </strong>
+                                                </span>
                                             </div>
                                         )
                                     )}
@@ -968,23 +969,29 @@ export function ModalEscaneoPlanDiario({
                                                 style={filaSerialStyle}
                                             >
                                                 <span>
-                                                    {kit.serialKit ??
-                                                        "Serial anterior"}
+                                                    Kit Serial:{" "}
+                                                    <strong>
+                                                        {kit.serialKit ??
+                                                            "Serial anterior"}
+                                                    </strong>
                                                 </span>
-                                                <strong>
-                                                    {kit.cantidadExcedente
-                                                        .toLocaleString(
-                                                            "es-MX"
-                                                        )}
-                                                </strong>
+                                                <span>
+                                                    Saldo Anterior:{" "}
+                                                    <strong>
+                                                        {kit.cantidadExcedente
+                                                            .toLocaleString(
+                                                                "es-MX"
+                                                            )}
+                                                    </strong>
+                                                </span>
                                             </div>
                                         )
                                     )}
                                 </div>
                             ) : (
                                 <div style={kitsAnteriorValorStyle}>
-                                    <span style={kitsAnteriorEtiquetaStyle}>
-                                        Saldo Anterior
+                                    <span>
+                                        Saldo Anterior:{" "}
                                     </span>
                                     <strong>
                                         {(material.sobranteAnterior ??
@@ -1811,9 +1818,8 @@ const listaSerialesStyle = {
 
 const filaSerialStyle = {
     display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "14px",
+    flexDirection: "column",
+    gap: "4px",
     padding: "10px 12px",
     border: "1px solid #dbe3ee",
     borderRadius: "9px",
