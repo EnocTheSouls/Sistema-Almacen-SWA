@@ -851,85 +851,80 @@ export function ModalEscaneoPlanDiario({
                                 </h3>
                                 <div style={listaSerialesStyle}>
                                     {seriales.map(
-                                        (item, indice) => (
-                                            <div
-                                                key={
-                                                    `${item.serialKit}-${indice}`
-                                                }
-                                                style={filaSerialStyle}
-                                            >
-                                                <span>
-                                                    Kit Serial:{" "}
-                                                    <strong>
-                                                        {item.serialKit}
-                                                    </strong>
-                                                </span>
-                                                <span>
-                                                    Saldo Anterior:{" "}
-                                                    <strong
-                                                        style={
-                                                            aplicadoValorStyle
-                                                        }
-                                                    >
-                                                        {(() => {
-                                                            const consumido =
-                                                                item.cantidadConsumida;
-                                                            const plan =
-                                                                (resultado?.planDiario ??
-                                                                    material.planDiario ??
-                                                                    0);
-                                                            const sobranteAnterior =
-                                                                (resultado?.sobranteAnterior ??
-                                                                    material.sobranteAnterior ??
-                                                                    0);
-                                                            if (
-                                                                sobranteAnterior >=
-                                                                plan
-                                                            ) {
-                                                                return plan
-                                                                    .toLocaleString(
-                                                                        "es-MX"
-                                                                    );
-                                                            }
-                                                            const pendienteAntesDeKit =
-                                                                Math.max(
-                                                                    plan -
-                                                                        sobranteAnterior,
-                                                                    0
-                                                                );
-                                                            return Math.min(
-                                                                consumido,
-                                                                pendienteAntesDeKit
-                                                            )
-                                                                .toLocaleString(
+                                        (item, indice) => {
+                                            const standardPack =
+                                                Number(
+                                                    item.cantidadEntregada ?? 0
+                                                );
+                                            const aplicado = Number(
+                                                item.cantidadConsumida ?? 0
+                                            );
+                                            const excedente = Math.max(
+                                                0,
+                                                standardPack - aplicado
+                                            );
+
+                                            return (
+                                                <div
+                                                    key={
+                                                        `${item.serialKit}-${indice}`
+                                                    }
+                                                    style={filaSerialStyle}
+                                                >
+                                                    <span>
+                                                        Kit Serial:{" "}
+                                                        <strong>
+                                                            {item.serialKit}
+                                                        </strong>
+                                                    </span>
+
+                                                    <div style={detalleKitStyle}>
+                                                        <span>
+                                                            Standard Pack:{" "}
+                                                            <strong
+                                                                style={{
+                                                                    color:
+                                                                        "#2563eb",
+                                                                }}
+                                                            >
+                                                                {standardPack.toLocaleString(
                                                                     "es-MX"
-                                                                );
-                                                        })()}
-                                                    </strong>
-                                                </span>
-                                            </div>
-                                        )
+                                                                )}
+                                                            </strong>
+                                                        </span>
+
+                                                        <span>
+                                                            Aplicado:{" "}
+                                                            <strong
+                                                                style={{
+                                                                    color:
+                                                                        "#15803d",
+                                                                }}
+                                                            >
+                                                                {aplicado.toLocaleString(
+                                                                    "es-MX"
+                                                                )}
+                                                            </strong>
+                                                        </span>
+
+                                                        <span>
+                                                            Excedente:{" "}
+                                                            <strong
+                                                                style={{
+                                                                    color:
+                                                                        "#ea580c",
+                                                                }}
+                                                            >
+                                                                {excedente.toLocaleString(
+                                                                    "es-MX"
+                                                                )}
+                                                            </strong>
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            );
+                                        }
                                     )}
-                                </div>
-                                <div style={totalSerialesStyle}>
-                                    <span>
-                                        Total aplicado
-                                    </span>
-                                    <strong>
-                                        {seriales
-                                            .reduce(
-                                                (
-                                                    total,
-                                                    item
-                                                ) =>
-                                                    total +
-                                                    item.cantidadConsumida,
-                                                0
-                                            )
-                                            .toLocaleString(
-                                                "es-MX"
-                                            )}
-                                    </strong>
                                 </div>
                             </>
                         )}
@@ -1767,15 +1762,11 @@ const filaSerialStyle = {
     color: "#17345c",
 } as const;
 
-const totalSerialesStyle = {
+const detalleKitStyle = {
     display: "flex",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: "9px",
-    padding: "10px 12px",
-    borderRadius: "9px",
-    background: "#eff6ff",
-    color: "#17335f",
+    flexWrap: "wrap",
+    gap: "16px",
     fontSize: "13px",
 } as const;
 
@@ -1793,11 +1784,6 @@ const errorSerialesStyle = {
     background: "#fee2e2",
     color: "#991b1b",
     fontSize: "13px",
-} as const;
-
-const aplicadoValorStyle = {
-    color: "#166534",
-    fontSize: "14px",
 } as const;
 
 const botonPasarSiguienteStyle = {
