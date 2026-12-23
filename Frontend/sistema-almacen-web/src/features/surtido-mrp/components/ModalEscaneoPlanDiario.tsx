@@ -909,156 +909,44 @@ export function ModalEscaneoPlanDiario({
                                                 </span>
                                             </div>
 
-                                            <div style={detalleCantidadesStyle}>
-                                                <div style={cantidadDetalleStyle}>
-                                                    <span style={cantidadEtiquetaStyle}>
-                                                        Std. Pack
-                                                    </span>
-
-                                                    <strong>
-                                                        {item.cantidadEntregada
+                                            <strong
+                                                style={aplicadoValorStyle}
+                                            >
+                                                {(() => {
+                                                    const consumido =
+                                                        item.cantidadConsumida;
+                                                    const plan =
+                                                        (resultado?.planDiario ??
+                                                            material.planDiario ??
+                                                            0);
+                                                    const sobranteAnterior =
+                                                        (resultado?.sobranteAnterior ??
+                                                            material.sobranteAnterior ??
+                                                            0);
+                                                    if (
+                                                        sobranteAnterior >=
+                                                        plan
+                                                    ) {
+                                                        return plan
                                                             .toLocaleString(
                                                                 "es-MX"
-                                                            )}
-                                                    </strong>
-                                                </div>
-
-                                                <div style={cantidadDetalleStyle}>
-                                                    <span style={cantidadEtiquetaStyle}>
-                                                        Aplicado
-                                                    </span>
-
-                                                    <strong style={aplicadoValorStyle}>
-                                                        {(() => {
-                                                            const consumido =
-                                                                item.cantidadConsumida;
-                                                            const plan =
-                                                                (resultado?.planDiario ??
-                                                                    material.planDiario ??
-                                                                    0);
-                                                            const sobranteAnterior =
-                                                                (resultado?.sobranteAnterior ??
-                                                                    material.sobranteAnterior ??
-                                                                    0);
-                                                            if (
-                                                                sobranteAnterior >=
-                                                                plan
-                                                            ) {
-                                                                return plan
-                                                                    .toLocaleString(
-                                                                        "es-MX"
-                                                                    );
-                                                            }
-                                                            const pendienteAntesDeKit =
-                                                                Math.max(
-                                                                    plan -
-                                                                        sobranteAnterior,
-                                                                    0
-                                                                );
-                                                            return Math.min(
-                                                                consumido,
-                                                                pendienteAntesDeKit
-                                                            )
-                                                                .toLocaleString(
-                                                                    "es-MX"
-                                                                );
-                                                        })()}
-                                                    </strong>
-                                                </div>
-
-                                                <div style={cantidadDetalleStyle}>
-                                                    <span style={cantidadEtiquetaStyle}>
-                                                        Excedente
-                                                    </span>
-
-                                                    <strong
-                                                        style={
-                                                            (() => {
-                                                                const consumido =
-                                                                    item.cantidadConsumida;
-                                                                const plan =
-                                                                    (resultado?.planDiario ??
-                                                                        material.planDiario ??
-                                                                        0);
-                                                                const sobranteAnterior =
-                                                                    (resultado?.sobranteAnterior ??
-                                                                        material.sobranteAnterior ??
-                                                                        0);
-                                                                let aplicadoAlPlan;
-                                                                if (
-                                                                    sobranteAnterior >=
-                                                                    plan
-                                                                ) {
-                                                                    aplicadoAlPlan =
-                                                                        plan;
-                                                                } else {
-                                                                    const pendienteAntesDeKit =
-                                                                        Math.max(
-                                                                            plan -
-                                                                                sobranteAnterior,
-                                                                            0
-                                                                        );
-                                                                    aplicadoAlPlan =
-                                                                        Math.min(
-                                                                            consumido,
-                                                                            pendienteAntesDeKit
-                                                                        );
-                                                                }
-                                                                const excedenteKit = Math.max(
-                                                                    0,
-                                                                    consumido -
-                                                                        aplicadoAlPlan
-                                                                );
-                                                                return excedenteKit > 0
-                                                                    ? excedenteValorStyle
-                                                                    : cantidadCeroStyle;
-                                                            })()
-                                                        }
-                                                    >
-                                                        {(() => {
-                                                            const consumido =
-                                                                item.cantidadConsumida;
-                                                            const plan =
-                                                                (resultado?.planDiario ??
-                                                                    material.planDiario ??
-                                                                    0);
-                                                            const sobranteAnterior =
-                                                                (resultado?.sobranteAnterior ??
-                                                                    material.sobranteAnterior ??
-                                                                    0);
-                                                            let aplicadoAlPlan;
-                                                            if (
-                                                                sobranteAnterior >=
-                                                                plan
-                                                            ) {
-                                                                aplicadoAlPlan =
-                                                                    plan;
-                                                            } else {
-                                                                const pendienteAntesDeKit =
-                                                                    Math.max(
-                                                                        plan -
-                                                                            sobranteAnterior,
-                                                                        0
-                                                                    );
-                                                                aplicadoAlPlan =
-                                                                    Math.min(
-                                                                        consumido,
-                                                                        pendienteAntesDeKit
-                                                                    );
-                                                            }
-                                                            const excedenteKit = Math.max(
-                                                                0,
-                                                                consumido -
-                                                                    aplicadoAlPlan
                                                             );
-                                                            return excedenteKit
-                                                                .toLocaleString(
-                                                                    "es-MX"
-                                                                );
-                                                        })()}
-                                                    </strong>
-                                                </div>
-                                            </div>
+                                                    }
+                                                    const pendienteAntesDeKit =
+                                                        Math.max(
+                                                            plan -
+                                                                sobranteAnterior,
+                                                            0
+                                                        );
+                                                    return Math.min(
+                                                        consumido,
+                                                        pendienteAntesDeKit
+                                                    )
+                                                        .toLocaleString(
+                                                            "es-MX"
+                                                        );
+                                                })()}
+                                            </strong>
                                         </div>
                                     )
                                 )}
@@ -1068,7 +956,7 @@ export function ModalEscaneoPlanDiario({
                     {(material.sobranteAnterior ?? 0) > 0 && (
                         <div style={kitsAnteriorStyle}>
                             <span style={kitsAnteriorEtiquetaStyle}>
-                                Seriales Anteriores
+                                Seriales Antiguos
                             </span>
                             {kitsAnteriores.length > 0 ? (
                                 kitsAnteriores.map(
