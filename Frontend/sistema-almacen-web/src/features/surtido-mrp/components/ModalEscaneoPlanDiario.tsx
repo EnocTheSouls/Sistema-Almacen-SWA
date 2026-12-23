@@ -845,13 +845,10 @@ export function ModalEscaneoPlanDiario({
                     {!cargandoSeriales &&
                         !errorSeriales &&
                         seriales.length > 0 && (
-                            <div style={bloqueSerialesStyle}>
+                            <>
                                 <h3 style={serialesTituloStyle}>
                                     Seriales Escaneados
                                 </h3>
-                                <span style={serialesContadorStyle}>
-                                    {seriales.length}
-                                </span>
                                 <div style={listaSerialesStyle}>
                                     {seriales.map(
                                         (item, indice) => (
@@ -934,7 +931,7 @@ export function ModalEscaneoPlanDiario({
                                             )}
                                     </strong>
                                 </div>
-                            </div>
+                            </>
                         )}
 
                     {!cargandoSeriales &&
@@ -954,13 +951,13 @@ export function ModalEscaneoPlanDiario({
                         )}
 
                     {(material.sobranteAnterior ?? 0) > 0 && (
-                        <div style={bloqueAntiguosStyle}>
+                        <>
                             <h3 style={serialesTituloStyle}>
                                 Seriales Antiguos
                             </h3>
-                            {kitsAnteriores.length > 0 ? (
-                                <div style={listaSerialesStyle}>
-                                    {kitsAnteriores.map(
+                            <div style={listaSerialesStyle}>
+                                {kitsAnteriores.length > 0 ? (
+                                    kitsAnteriores.map(
                                         (kit, indice) => (
                                             <div
                                                 key={
@@ -986,22 +983,22 @@ export function ModalEscaneoPlanDiario({
                                                 </span>
                                             </div>
                                         )
-                                    )}
-                                </div>
-                            ) : (
-                                <div style={kitsAnteriorValorStyle}>
-                                    <span>
-                                        Saldo Anterior:{" "}
-                                    </span>
-                                    <strong>
-                                        {(material.sobranteAnterior ??
-                                            0).toLocaleString(
-                                            "es-MX"
-                                        )}
-                                    </strong>
-                                </div>
-                            )}
-                        </div>
+                                    )
+                                ) : (
+                                    <div style={filaSerialStyle}>
+                                        <span>
+                                            Saldo Anterior:{" "}
+                                        </span>
+                                        <strong>
+                                            {(material.sobranteAnterior ??
+                                                0).toLocaleString(
+                                                "es-MX"
+                                            )}
+                                        </strong>
+                                    </div>
+                                )}
+                            </div>
+                        </>
                     )}
 
                     {cargandoSeriales && (
@@ -1611,29 +1608,6 @@ const consultandoStyle = {
     fontWeight: 700,
 } as const;
 
-const kitSobranteStyle = {
-    marginTop: "14px",
-    padding: "12px 14px",
-    borderRadius: "10px",
-    border: "1px solid #dbe3ee",
-    background: "#f8fafc",
-    display: "flex",
-    flexDirection: "column",
-    gap: "3px",
-} as const;
-
-const kitSobranteLabelStyle = {
-    color: "#64748b",
-    fontSize: "12px",
-    fontWeight: 600,
-} as const;
-
-const kitSobranteValorStyle = {
-    color: "#17335f",
-    fontSize: "16px",
-    fontWeight: 800,
-} as const;
-
 const noDisponibleStyle = {
     display: "flex",
     flexDirection: "column",
@@ -1762,88 +1736,35 @@ const botonAgotadoStyle = {
     fontWeight: 800,
 } as const;
 
+const serialesTituloStyle = {
+    fontSize: "14px",
+    fontWeight: "700",
+    color: "#17345c",
+    margin: "16px 0 8px",
+} as const;
+
 const serialesSeccionStyle = {
     marginTop: "18px",
     paddingTop: "15px",
     borderTop: "1px solid #e2e8f0",
 } as const;
 
-const bloqueSerialesStyle = {
-    marginBottom: "16px",
-    padding: "12px 14px",
-    borderRadius: "10px",
-    border: "1px solid #dbe3ee",
-    background: "#f8fafc",
-} as const;
-
-const bloqueAntiguosStyle = {
-    padding: "12px 14px",
-    borderRadius: "10px",
-    border: "1px dashed #cbd5e1",
-    background: "#f1f5f9",
-} as const;
-
-const serialesEncabezadoStyle = {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "10px",
-    marginBottom: "10px",
-} as const;
-
-const serialesTituloStyle = {
-    margin: 0,
-    color: "#17335f",
-    fontSize: "15px",
-} as const;
-
-const serialesContadorStyle = {
-    minWidth: "26px",
-    padding: "3px 8px",
-    borderRadius: "999px",
-    background: "#dbeafe",
-    color: "#1d4ed8",
-    fontSize: "12px",
-    fontWeight: 800,
-    textAlign: "center",
-} as const;
-
 const listaSerialesStyle = {
     display: "flex",
     flexDirection: "column",
-    gap: "7px",
-    maxHeight: "220px",
-    overflowY: "auto",
+    gap: "0",
 } as const;
 
 const filaSerialStyle = {
     display: "flex",
-    flexDirection: "column",
-    gap: "4px",
-    padding: "10px 12px",
-    border: "1px solid #dbe3ee",
-    borderRadius: "9px",
-    background: "#f8fafc",
-} as const;
-
-const serialInfoStyle = {
-    display: "flex",
-    flexDirection: "column",
-    gap: "2px",
-    minWidth: 0,
-} as const;
-
-const serialCodigoStyle = {
-    overflow: "hidden",
-    color: "#17335f",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "8px",
+    padding: "9px 4px",
+    borderBottom: "1px solid #e5eaf1",
     fontSize: "13px",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-} as const;
-
-const serialFechaStyle = {
-    color: "#64748b",
-    fontSize: "11px",
+    color: "#17345c",
 } as const;
 
 const totalSerialesStyle = {
@@ -1866,30 +1787,6 @@ const mensajeSerialesStyle = {
     fontSize: "13px",
 } as const;
 
-const kitsAnteriorStyle = {
-    padding: "8px 10px",
-    borderRadius: "8px",
-    background: "#f1f5f9",
-    border: "1px dashed #cbd5e1",
-    marginTop: "8px",
-    display: "flex",
-    flexDirection: "column",
-    gap: "3px",
-} as const;
-
-const kitsAnteriorEtiquetaStyle = {
-    color: "#94a3b8",
-    fontSize: "11px",
-    fontWeight: 600,
-    letterSpacing: "0.5px",
-} as const;
-
-const kitsAnteriorValorStyle = {
-    color: "#64748b",
-    fontSize: "15px",
-    fontWeight: 700,
-} as const;
-
 const errorSerialesStyle = {
     padding: "12px",
     borderRadius: "9px",
@@ -1898,41 +1795,8 @@ const errorSerialesStyle = {
     fontSize: "13px",
 } as const;
 
-const detalleCantidadesStyle = {
-    display: "grid",
-
-    gridTemplateColumns:
-        "repeat(3, minmax(58px, auto))",
-
-    alignItems: "center",
-    gap: "16px",
-} as const;
-
-const cantidadDetalleStyle = {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "flex-end",
-    gap: "2px",
-} as const;
-
-const cantidadEtiquetaStyle = {
-    color: "#64748b",
-    fontSize: "11px",
-    fontWeight: 600,
-} as const;
-
 const aplicadoValorStyle = {
     color: "#166534",
-    fontSize: "14px",
-} as const;
-
-const excedenteValorStyle = {
-    color: "#c2410c",
-    fontSize: "14px",
-} as const;
-
-const cantidadCeroStyle = {
-    color: "#94a3b8",
     fontSize: "14px",
 } as const;
 
