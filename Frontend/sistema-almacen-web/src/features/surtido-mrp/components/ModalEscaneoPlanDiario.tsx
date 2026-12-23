@@ -843,9 +843,9 @@ export function ModalEscaneoPlanDiario({
 
                 <section style={serialesSeccionStyle}>
                     <div style={serialesEncabezadoStyle}>
-                        <h3 style={serialesTituloStyle}>
-                            Kits surtidos
-                        </h3>
+                            <h3 style={serialesTituloStyle}>
+                                Seriales escaneados
+                            </h3>
 
                         {!cargandoSeriales &&
                             seriales.length > 0 && (
@@ -882,9 +882,9 @@ export function ModalEscaneoPlanDiario({
 
                                 {(material.sobranteAnterior ?? 0) > 0 && (
                                     <div style={kitsAnteriorStyle}>
-                                        <span style={kitsAnteriorEtiquetaStyle}>
-                                            Kits Anterior
-                                        </span>
+                                            <span style={kitsAnteriorEtiquetaStyle}>
+                                                Seriales Anteriores
+                                            </span>
                                         {kitsAnteriores.length > 0 ? (
                                             kitsAnteriores.map(
                                                 (kit, indice) => (
@@ -916,12 +916,25 @@ export function ModalEscaneoPlanDiario({
                                                 )
                                             )
                                         ) : (
-                                            <strong style={kitsAnteriorValorStyle}>
-                                                {(material.sobranteAnterior ??
-                                                    0).toLocaleString(
-                                                    "es-MX"
-                                                )}
-                                            </strong>
+                                            <>
+                                                <span
+                                                    style={
+                                                        kitsAnteriorEtiquetaStyle
+                                                    }
+                                                >
+                                                    Saldo Anterior
+                                                </span>
+                                                <strong
+                                                    style={
+                                                        kitsAnteriorValorStyle
+                                                    }
+                                                >
+                                                    {(material.sobranteAnterior ??
+                                                        0).toLocaleString(
+                                                        "es-MX"
+                                                    )}
+                                                </strong>
+                                            </>
                                         )}
                                     </div>
                                 )}
@@ -1995,7 +2008,6 @@ const kitsAnteriorEtiquetaStyle = {
     color: "#94a3b8",
     fontSize: "11px",
     fontWeight: 600,
-    textTransform: "uppercase",
     letterSpacing: "0.5px",
 } as const;
 
