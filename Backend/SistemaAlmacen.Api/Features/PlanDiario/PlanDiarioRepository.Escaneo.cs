@@ -1295,18 +1295,9 @@ public sealed partial class PlanDiarioRepository
                       TRIM(p.nombre)
                   ) = @proyecto
 
-                  AND (
-                    UPPER(
-                        TRIM(f.nombre)
-                    ) = @familia
-
-                    OR UPPER(
-                        TRIM(f.nombre)
-                    ) LIKE CONCAT(
-                        @familia,
-                        ' %'
-                    )
-                )
+                  /* El bom_detalle es único; la familia NO se filtra aquí
+                     para que el escaneo encuentre el material aunque el
+                     frontend envíe una familia distinta (o global). */
 
                   /* AND bd.plan_diario > 0 */
                   AND UPPER(
