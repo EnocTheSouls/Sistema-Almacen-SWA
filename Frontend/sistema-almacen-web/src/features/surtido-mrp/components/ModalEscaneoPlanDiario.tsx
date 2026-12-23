@@ -843,9 +843,9 @@ export function ModalEscaneoPlanDiario({
 
                 <section style={serialesSeccionStyle}>
                     <div style={serialesEncabezadoStyle}>
-                            <h3 style={serialesTituloStyle}>
-                                Seriales escaneados
-                            </h3>
+                        <h3 style={serialesTituloStyle}>
+                            Seriales Escaneados
+                        </h3>
 
                         {!cargandoSeriales &&
                             seriales.length > 0 && (
@@ -874,71 +874,10 @@ export function ModalEscaneoPlanDiario({
                     {!cargandoSeriales &&
                         !errorSeriales &&
                         seriales.length === 0 && (
-                            <>
-                                <div style={mensajeSerialesStyle}>
-                                    No hay seriales registrados
-                                    para esta fecha.
-                                </div>
-
-                                {(material.sobranteAnterior ?? 0) > 0 && (
-                                    <div style={kitsAnteriorStyle}>
-                                            <span style={kitsAnteriorEtiquetaStyle}>
-                                                Seriales Anteriores
-                                            </span>
-                                        {kitsAnteriores.length > 0 ? (
-                                            kitsAnteriores.map(
-                                                (kit, indice) => (
-                                                    <div
-                                                        key={
-                                                            `kit-anterior-${indice}`
-                                                        }
-                                                        style={{
-                                                            display: "flex",
-                                                            justifyContent:
-                                                                "space-between",
-                                                            gap: "8px",
-                                                            fontSize: "13px",
-                                                            color: "#64748b",
-                                                            marginTop: "2px",
-                                                        }}
-                                                    >
-                                                        <span>
-                                                            {kit.serialKit ??
-                                                                "Kit anterior"}
-                                                        </span>
-                                                        <strong>
-                                                            {kit.cantidadExcedente
-                                                                .toLocaleString(
-                                                                    "es-MX"
-                                                                )}
-                                                        </strong>
-                                                    </div>
-                                                )
-                                            )
-                                        ) : (
-                                            <>
-                                                <span
-                                                    style={
-                                                        kitsAnteriorEtiquetaStyle
-                                                    }
-                                                >
-                                                    Saldo Anterior
-                                                </span>
-                                                <strong
-                                                    style={
-                                                        kitsAnteriorValorStyle
-                                                    }
-                                                >
-                                                    {(material.sobranteAnterior ??
-                                                        0).toLocaleString(
-                                                        "es-MX"
-                                                    )}
-                                                </strong>
-                                            </>
-                                        )}
-                                    </div>
-                                )}
-                            </>
+                            <div style={mensajeSerialesStyle}>
+                                No hay seriales registrados
+                                para esta fecha.
+                            </div>
                         )}
 
                     {!cargandoSeriales &&
@@ -1013,7 +952,7 @@ export function ModalEscaneoPlanDiario({
                                                             const pendienteAntesDeKit =
                                                                 Math.max(
                                                                     plan -
-                                                                    sobranteAnterior,
+                                                                        sobranteAnterior,
                                                                     0
                                                                 );
                                                             return Math.min(
@@ -1056,7 +995,7 @@ export function ModalEscaneoPlanDiario({
                                                                     const pendienteAntesDeKit =
                                                                         Math.max(
                                                                             plan -
-                                                                            sobranteAnterior,
+                                                                                sobranteAnterior,
                                                                             0
                                                                         );
                                                                     aplicadoAlPlan =
@@ -1068,7 +1007,7 @@ export function ModalEscaneoPlanDiario({
                                                                 const excedenteKit = Math.max(
                                                                     0,
                                                                     consumido -
-                                                                    aplicadoAlPlan
+                                                                        aplicadoAlPlan
                                                                 );
                                                                 return excedenteKit > 0
                                                                     ? excedenteValorStyle
@@ -1098,7 +1037,7 @@ export function ModalEscaneoPlanDiario({
                                                                 const pendienteAntesDeKit =
                                                                     Math.max(
                                                                         plan -
-                                                                        sobranteAnterior,
+                                                                            sobranteAnterior,
                                                                         0
                                                                     );
                                                                 aplicadoAlPlan =
@@ -1110,7 +1049,7 @@ export function ModalEscaneoPlanDiario({
                                                             const excedenteKit = Math.max(
                                                                 0,
                                                                 consumido -
-                                                                aplicadoAlPlan
+                                                                    aplicadoAlPlan
                                                             );
                                                             return excedenteKit
                                                                 .toLocaleString(
@@ -1125,6 +1064,65 @@ export function ModalEscaneoPlanDiario({
                                 )}
                             </div>
                         )}
+
+                    {(material.sobranteAnterior ?? 0) > 0 && (
+                        <div style={kitsAnteriorStyle}>
+                            <span style={kitsAnteriorEtiquetaStyle}>
+                                Seriales Anteriores
+                            </span>
+                            {kitsAnteriores.length > 0 ? (
+                                kitsAnteriores.map(
+                                    (kit, indice) => (
+                                        <div
+                                            key={
+                                                `kit-anterior-${indice}`
+                                            }
+                                            style={{
+                                                display: "flex",
+                                                justifyContent:
+                                                    "space-between",
+                                                gap: "8px",
+                                                fontSize: "13px",
+                                                color: "#64748b",
+                                                marginTop: "2px",
+                                            }}
+                                        >
+                                            <span>
+                                                {kit.serialKit ??
+                                                    "Serial anterior"}
+                                            </span>
+                                            <strong>
+                                                {kit.cantidadExcedente
+                                                    .toLocaleString(
+                                                        "es-MX"
+                                                    )}
+                                            </strong>
+                                        </div>
+                                    )
+                                )
+                            ) : (
+                                <>
+                                    <span
+                                        style={
+                                            kitsAnteriorEtiquetaStyle
+                                        }
+                                    >
+                                        Saldo Anterior
+                                    </span>
+                                    <strong
+                                        style={
+                                            kitsAnteriorValorStyle
+                                        }
+                                    >
+                                        {(material.sobranteAnterior ??
+                                            0).toLocaleString(
+                                            "es-MX"
+                                        )}
+                                    </strong>
+                                </>
+                            )}
+                        </div>
+                    )}
 
                     {!cargandoSeriales &&
                         seriales.length > 0 && (
