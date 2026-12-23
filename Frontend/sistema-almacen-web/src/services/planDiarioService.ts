@@ -1,9 +1,12 @@
 // Cliente HTTP del plan diario de surtido (materiales, escaneo,
 // consumos, incidencias y posposiciones).
 import {
-
     apiClient,
 } from "../api/apiClient";
+
+import {
+    buscarRequerimientoMrpFlexible,
+} from "./mrpService";
 
 export interface ArnesPlanDiario {
     idArnes: number;
@@ -63,6 +66,8 @@ export type EscaneoPlanDiarioRequest = {
     fechaSurtido: string;
     idUsuario: number;
     modoPrueba?: boolean;
+    numeroParte?: string;
+    idArnes?: number;
 };
 
 export type ResultadoEscaneoPlanDiario = {
@@ -119,12 +124,28 @@ export async function obtenerPlanDiario(
 export async function escanearPlanDiario(
     solicitud: EscaneoPlanDiarioRequest
 ) {
+    // Buscar requerimiento MRP flexiblemente antes de escanear
+    // para obtener el nombre exacto de la familia según el MRP
+    const requerimiento = await buscarRequerimientoMrpFlexible({
+        numeroParte: solicitud.numeroParte,
+        idArnes: solicitud.idArnes,
+        proyecto: solicitud.proyecto,
+        familia: solicitud.familia,
+        fechaDesde: solicitud.fechaSurtido,
+        fechaHasta: solicitud.fechaSurtido,
+    });
+
+    // Si encontramos el requerimiento, usar la familia exacta del MRP
+    const solicitudConFamiliaExacta = requerimiento
+        ? { ...solicitud, familia: requerimiento.familia ?? solicitud.familia }
+        : solicitud;
+
     const respuesta =
         await apiClient.post<
             ResultadoEscaneoPlanDiario
         >(
             "/plan-diario/escanear",
-            solicitud
+            solicitudConFamiliaExacta
         );
     return respuesta.data;
 }

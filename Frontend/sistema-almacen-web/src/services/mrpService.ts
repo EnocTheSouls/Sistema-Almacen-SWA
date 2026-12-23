@@ -49,6 +49,8 @@ export interface ImportacionMrpResultado {
 
 export interface ConsultarMrpParametros {
   busqueda?: string;
+  numeroParte?: string;
+  idArnes?: number;
   proyecto?: string;
   familia?: string;
   fechaDesde?: string;
@@ -93,6 +95,12 @@ export async function obtenerRequerimientosMrp(
           busqueda:
             parametros.busqueda,
 
+          numeroParte:
+            parametros.numeroParte,
+
+          idArnes:
+            parametros.idArnes,
+
           proyecto:
             parametros.proyecto,
 
@@ -119,6 +127,86 @@ export async function obtenerRequerimientosMrp(
     );
 
   return respuesta.data;
+}
+
+// Busca un requerimiento MRP usando múltiples criterios en orden de prioridad:
+// 1. Por número de parte (más específico)
+// 2. Por ID de arnes
+// 3. Por coincidencia difusa de familia
+// 4. Por familia exacta
+export async function buscarRequerimientoMrpFlexible(
+  parametros: {
+    numeroParte?: string;
+    idArnes?: number;
+    proyecto?: string;
+    familia?: string;
+    fechaDesde?: string;
+    fechaHasta?: string;
+  }
+): Promise<RequerimientoMrp | null> {
+  // 1. Buscar por número de parte (más específico)
+  if (parametros.numeroParte) {
+    const resp = await obtenerRequerimientosMrp({
+      numeroParte: parametros.numeroParte,
+      proyecto: parametros.proyecto,
+      fechaDesde: parametros.fechaDesde,
+      fechaHasta: parametros.fechaHasta,
+      tamanoPagina: 1,
+    });
+    if (resp.registros.length > 0) {
+      return resp.registros[0];
+    }
+  }
+
+  // 2. Buscar por ID de arnes
+  if (parametros.idArnes) {
+    const resp = await obtenerRequerimientosMrp({
+      busqueda: parametros.idArnes.toString(),
+      proyecto: parametros.proyecto,
+      fechaDesde: parametros.fechaDesde,
+      fechaHasta: parametros.fechaHasta,
+      tamanoPagina: 1,
+    });
+    if (resp.registros.length > 0) {
+      return resp.registros[0];
+    }
+  }
+
+  // 3. Buscar por coincidencia difusa de familia
+  if (parametros.familia) {
+    const resp = await obtenerRequerimientosMrp({
+      busqueda: parametros.familia,
+      proyecto: parametros.proyecto,
+      fechaDesde: parametros.fechaDesde,
+      fechaHasta: parametros.fechaHasta,
+      tamanoPagina: 5,
+    });
+    // Buscar coincidencia difusa (contiene o contenido)
+    const familiaLower = parametros.familia.toLowerCase();
+    const match = resp.registros.find(r => 
+      r.familia?.toLowerCase().includes(familiaLower) ||
+      familiaLower.includes(r.familia?.toLowerCase() || '')
+    );
+    if (match) {
+      return match;
+    }
+  }
+
+  // 4. Fallback: familia exacta
+  if (parametros.familia) {
+    const resp = await obtenerRequerimientosMrp({
+      familia: parametros.familia,
+      proyecto: parametros.proyecto,
+      fechaDesde: parametros.fechaDesde,
+      fechaHasta: parametros.fechaHasta,
+      tamanoPagina: 1,
+    });
+    if (resp.registros.length > 0) {
+      return resp.registros[0];
+    }
+  }
+
+  return null;
 }
 
 

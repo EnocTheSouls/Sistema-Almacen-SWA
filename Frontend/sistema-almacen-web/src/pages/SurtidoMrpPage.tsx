@@ -2099,7 +2099,6 @@ export function SurtidoMrpPage() {
                     materialPlanSeleccionado
                         .idBomDetalle;
 
-
                 const resultado =
                     await escanearPlanDiario({
 
@@ -2121,6 +2120,14 @@ export function SurtidoMrpPage() {
 
                         modoPrueba:
                             puedeEscanearLibre,
+
+                        numeroParte:
+                            materialPlanSeleccionado
+                                .numeroParte,
+
+                        idArnes:
+                            materialPlanSeleccionado
+                                .idArnes,
                     });
 
 

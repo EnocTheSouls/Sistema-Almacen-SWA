@@ -1640,13 +1640,35 @@ public sealed partial class PlanDiarioRepository
                     transaction;
 
                 mrpCommand.CommandText = """
-                SELECT
-                    requerimiento.id_requerimiento,
-                    requerimiento.numero_requisicion,
-                    requerimiento.fecha_due,
-                    requerimiento.pendiente_mrp
-
-                FROM (
+                WITH arnes_actual AS (
+                    SELECT
+                        a.id_arnes,
+                        a.id_familia,
+                        a.numero_parte_arnes,
+                        f.nombre AS familia,
+                        RIGHT(
+                            REGEXP_REPLACE(
+                                UPPER(TRIM(a.numero_parte_arnes)),
+                                '[^0-9]',
+                                ''
+                            ),
+                            4
+                        ) AS arnes_4d
+                    FROM arneses AS a
+                    INNER JOIN familias AS f
+                        ON f.id_familia = a.id_familia
+                    WHERE a.id_arnes = (
+                        SELECT b.id_arnes
+                        FROM bom b
+                        WHERE b.id_bom = (
+                            SELECT bd.id_bom
+                            FROM bom_detalle bd
+                            WHERE bd.id_detalle = @idBomDetalle
+                        )
+                        LIMIT 1
+                    )
+                ),
+                requerimiento AS (
                     SELECT
                         r.id_requerimiento,
                         r.numero_requisicion,
@@ -1682,6 +1704,9 @@ public sealed partial class PlanDiarioRepository
                         ON i.id_importacion =
                            r.id_importacion
 
+                    INNER JOIN arnes_actual AS act
+                        ON 1 = 1
+
                     WHERE i.vigente = TRUE
 
                       AND r.id_material =
@@ -1690,9 +1715,29 @@ public sealed partial class PlanDiarioRepository
                       AND r.id_proyecto =
                           @idProyecto
 
-                      AND r.id_familia =
-                          @idFamilia
-                ) AS requerimiento
+                      AND (
+                            r.id_familia = @idFamilia
+
+                            OR (
+                                  r.id_familia IS NULL
+                                  AND NULLIF(TRIM(r.familia), '') IS NOT NULL
+                                  AND (
+                                        UPPER(TRIM(r.familia)) =
+                                            UPPER(TRIM(act.numero_parte_arnes))
+                                        OR UPPER(TRIM(act.familia)) =
+                                            UPPER(TRIM(CONCAT(r.familia, ' ', act.arnes_4d)))
+                                        OR UPPER(TRIM(act.familia)) LIKE
+                                            CONCAT(UPPER(TRIM(r.familia)), '%')
+                                        OR UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')) =
+                                            UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER'))
+                                        OR UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')) LIKE
+                                            CONCAT(UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER')), '%')
+                                        OR TRIM(REPLACE(REPLACE(UPPER(REPLACE(TRIM(act.familia),'CNR','CORNER')),' RR ',' '),' FR ',' '))
+                                           = TRIM(REPLACE(REPLACE(UPPER(REPLACE(TRIM(r.familia),'CNR','CORNER')),' RR ',' '),' FR ',' '))
+                                  )
+                            )
+                      )
+                )
 
                 WHERE requerimiento.pendiente_mrp > 0
 
@@ -1715,6 +1760,11 @@ public sealed partial class PlanDiarioRepository
                 mrpCommand.Parameters.AddWithValue(
                     "@idFamilia",
                     idFamilia
+                );
+
+                mrpCommand.Parameters.AddWithValue(
+                    "@idBomDetalle",
+                    request.IdBomDetalle
                 );
 
                 await using var reader =
